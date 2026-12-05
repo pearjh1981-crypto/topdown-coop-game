@@ -7,29 +7,188 @@ const crypto = require("crypto");
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: "*" } });
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : undefined });
+pool.on("error", err => console.error("PostgreSQL:", err.message));
+app.use(express.json({ limit: "20kb" }));
 app.use(express.static("public"));
-app.get("/health", (_, res) => res.json({ ok: true }));
 
 const rooms = new Map();
 const MAX_PLAYERS = 5;
 const ARENA = { w: 1800, h: 1200 };
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
+const tokenHash = token => crypto.createHash("sha256").update(token).digest("hex");
+const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString("hex");
+const WEAPONS = {
+  sword: { name: "검", range: 105, damage: 55, cooldown: 650, area: 0 },
+  staff: { name: "지팡이", range: 270, damage: 26, cooldown: 950, area: 95 },
+  bow: { name: "활", range: 500, damage: 34, cooldown: 800, area: 0 }
+};
+const STARTER_WEAPONS = ["sword", "staff", "bow"];
+let dbReady = false;
 
-const publicRoom = r => ({
-  code: r.code,
-  hostId: r.hostId,
-  started: r.started,
-  players: [...r.players.values()].map(p => ({
-    id: p.id, name: p.name, x: p.x, y: p.y,
-    hp: p.hp, maxHp: p.maxHp, coins: p.coins || 0
-  })),
-  enemies: r.enemies.map(e => ({
-    id: e.id, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp
-  }))
+async function initDatabase() {
+  if (!process.env.DATABASE_URL) {
+    console.warn("DATABASE_URL is not configured. Account and persistent save features are disabled.");
+    return;
+  }
+  await pool.query(\`
+    CREATE TABLE IF NOT EXISTS game_accounts (
+      id BIGSERIAL PRIMARY KEY,
+      username VARCHAR(16) NOT NULL UNIQUE,
+      password_salt TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS game_sessions (
+      token_hash TEXT PRIMARY KEY,
+      account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS account_progress (
+      account_id BIGINT PRIMARY KEY REFERENCES game_accounts(id) ON DELETE CASCADE,
+      player_name VARCHAR(16) NOT NULL,
+      x REAL NOT NULL DEFAULT 900,
+      y REAL NOT NULL DEFAULT 600,
+      hp INTEGER NOT NULL DEFAULT 100,
+      coins INTEGER NOT NULL DEFAULT 0,
+      xp INTEGER NOT NULL DEFAULT 0,
+      equipped_weapon TEXT NOT NULL DEFAULT 'staff',
+      owned_weapons JSONB NOT NULL DEFAULT '["sword","staff","bow"]'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS game_sessions_expiry_idx ON game_sessions(expires_at);
+  \`);
+  dbReady = true;
+  console.log("Game account database ready");
+}
+
+function requireDatabase(req, res, next) {
+  if (!dbReady) return res.status(503).json({ ok: false, error: "저장 서버가 아직 연결되지 않았어요. 잠시 후 다시 시도해 주세요." });
+  next();
+}
+
+async function accountFromToken(token) {
+  if (!token || typeof token !== "string" || token.length > 200) return null;
+  const result = await pool.query(
+    "SELECT a.id, a.username FROM game_sessions s JOIN game_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",
+    [tokenHash(token)]
+  );
+  return result.rows[0] || null;
+}
+
+app.get("/health", (_, res) => res.json({ ok: true, database: dbReady }));
+app.post("/api/register", requireDatabase, async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  if (!/^[A-Za-z0-9_가-힣]{3,16}$/.test(username))
+    return res.status(400).json({ ok: false, error: "아이디는 한글·영문·숫자·밑줄로 3~16자여야 해요." });
+  if (password.length < 8 || password.length > 72)
+    return res.status(400).json({ ok: false, error: "비밀번호는 8~72자로 만들어 주세요." });
+  try {
+    const salt = crypto.randomBytes(16).toString("hex");
+    const hash = passwordHash(password, salt);
+    const created = await pool.query(
+      "INSERT INTO game_accounts(username,password_salt,password_hash) VALUES($1,$2,$3) RETURNING id,username",
+      [username, salt, hash]
+    );
+    const account = created.rows[0];
+    await pool.query(
+      "INSERT INTO account_progress(account_id,player_name,owned_weapons) VALUES($1,$2,$3::jsonb)",
+      [account.id, account.username, JSON.stringify(STARTER_WEAPONS)]
+    );
+    const token = crypto.randomBytes(32).toString("hex");
+    await pool.query(
+      "INSERT INTO game_sessions(token_hash,account_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",
+      [tokenHash(token), account.id]
+    );
+    res.json({ ok: true, token, username: account.username, starterWeapons: STARTER_WEAPONS });
+  } catch (err) {
+    if (err.code === "23505") return res.status(409).json({ ok: false, error: "이미 사용 중인 아이디예요." });
+    console.error("Register error:", err.message);
+    res.status(500).json({ ok: false, error: "계정을 만들지 못했어요. 잠시 후 다시 시도해 주세요." });
+  }
+});
+app.post("/api/login", requireDatabase, async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  try {
+    const found = await pool.query("SELECT id,username,password_salt,password_hash FROM game_accounts WHERE username=$1", [username]);
+    const account = found.rows[0];
+    if (!account) return res.status(401).json({ ok: false, error: "아이디 또는 비밀번호가 맞지 않아요." });
+    const actual = Buffer.from(passwordHash(password, account.password_salt), "hex");
+    const expected = Buffer.from(account.password_hash, "hex");
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected))
+      return res.status(401).json({ ok: false, error: "아이디 또는 비밀번호가 맞지 않아요." });
+    const token = crypto.randomBytes(32).toString("hex");
+    await pool.query("INSERT INTO game_sessions(token_hash,account_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')", [tokenHash(token), account.id]);
+    res.json({ ok: true, token, username: account.username });
+  } catch (err) {
+    console.error("Login error:", err.message);
+    res.status(500).json({ ok: false, error: "로그인에 실패했어요. 잠시 후 다시 시도해 주세요." });
+  }
+});
+app.post("/api/logout", requireDatabase, async (req, res) => {
+  const token = String(req.body.token || "");
+  if (token) await pool.query("DELETE FROM game_sessions WHERE token_hash=$1", [tokenHash(token)]);
+  res.json({ ok: true });
 });
 
+io.use(async (socket, next) => {
+  try {
+    if (!dbReady) return next(new Error("DATABASE_UNAVAILABLE"));
+    const account = await accountFromToken(socket.handshake.auth?.token);
+    if (!account) return next(new Error("AUTH_REQUIRED"));
+    socket.data.account = account;
+    next();
+  } catch (err) { next(new Error("AUTH_FAILED")); }
+});
+
+const publicRoom = r => ({
+  code: r.code, hostId: r.hostId, started: r.started,
+  players: [...r.players.values()].map(p => ({
+    id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
+    maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon
+  })),
+  enemies: r.enemies.map(e => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp }))
+});
+
+async function loadPlayer(socket) {
+  const account = socket.data.account;
+  const result = await pool.query("SELECT * FROM account_progress WHERE account_id=$1", [account.id]);
+  let row = result.rows[0];
+  if (!row) {
+    const inserted = await pool.query(
+      "INSERT INTO account_progress(account_id,player_name) VALUES($1,$2) RETURNING *",
+      [account.id, account.username]
+    );
+    row = inserted.rows[0];
+  }
+  const owned = Array.isArray(row.owned_weapons) ? row.owned_weapons : STARTER_WEAPONS;
+  return {
+    id: socket.id, accountId: account.id, name: row.player_name || account.username,
+    x: clamp(Number(row.x) || 900, 20, ARENA.w - 20),
+    y: clamp(Number(row.y) || 600, 20, ARENA.h - 20),
+    hp: 100, maxHp: 100, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
+    ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
+    weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
+    lastAttack: 0
+  };
+}
+
+async function savePlayer(p) {
+  if (!dbReady || !p?.accountId) return;
+  await pool.query(\`
+    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,updated_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,NOW())
+    ON CONFLICT(account_id) DO UPDATE SET player_name=EXCLUDED.player_name,x=EXCLUDED.x,y=EXCLUDED.y,
+      hp=EXCLUDED.hp,coins=EXCLUDED.coins,xp=EXCLUDED.xp,equipped_weapon=EXCLUDED.equipped_weapon,
+      owned_weapons=EXCLUDED.owned_weapons,updated_at=NOW()
+  \`, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS)])
+    .catch(err => console.error("Save error:", err.message));
+}
+
+function emitRoom(r) { io.to(r.code).emit("state", publicRoom(r)); }
 function spawnEnemy(r) {
   if (!r.started || r.enemies.length >= 35) return;
   const side = Math.floor(Math.random() * 4);
@@ -38,105 +197,105 @@ function spawnEnemy(r) {
   const hp = 55 + Math.min(45, r.players.size * 8);
   r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp });
 }
-
 function startSpawning(r) {
   for (let i = 0; i < 5; i++) spawnEnemy(r);
   r.spawnTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started) return;
-    spawnEnemy(r);
-    emitRoom(r);
+    spawnEnemy(r); emitRoom(r);
   }, 2600);
 }
-
-function emitRoom(r) {
-  io.to(r.code).emit("state", publicRoom(r));
-}
-
-async function savePlayer(p) {
-  await pool.query(`INSERT INTO players(id,name,xp,coins) VALUES($1,$2,$3,$4)
-    ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,xp=EXCLUDED.xp,coins=EXCLUDED.coins`,
-    [p.id, p.name, p.xp || 0, p.coins || 0]).catch(e => console.error("DB save:", e.message));
+async function removePlayer(socket, shouldDisconnect = false) {
+  const c = socket.data.room, r = rooms.get(c);
+  if (!r) return;
+  const p = r.players.get(socket.id);
+  if (p) await savePlayer(p);
+  r.players.delete(socket.id);
+  socket.leave(c);
+  socket.data.room = null;
+  if (!r.players.size) {
+    if (r.spawnTimer) clearInterval(r.spawnTimer);
+    rooms.delete(c);
+  } else {
+    if (r.hostId === socket.id) r.hostId = r.players.keys().next().value;
+    emitRoom(r);
+  }
+  if (shouldDisconnect) socket.disconnect(true);
 }
 
 io.on("connection", socket => {
-  socket.on("createRoom", ({ name }, cb = () => {}) => {
-    const roomCode = code();
-    const player = {
-      id: socket.id, name: String(name || "모험가").slice(0, 12),
-      x: ARENA.w / 2, y: ARENA.h / 2, hp: 100, maxHp: 100, xp: 0, coins: 0
-    };
-    const room = {
-      code: roomCode, hostId: socket.id,
-      players: new Map([[socket.id, player]]),
-      enemies: [], started: false, spawnTimer: null
-    };
-    rooms.set(roomCode, room);
-    socket.join(roomCode);
-    socket.data.room = roomCode;
-    cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true });
-    emitRoom(room);
+  socket.on("createRoom", async (cb = () => {}) => {
+    try {
+      const player = await loadPlayer(socket);
+      const roomCode = code();
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, spawnTimer: null };
+      rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
+      cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, player });
+      emitRoom(room);
+    } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
   });
-
-  socket.on("joinRoom", ({ code: raw, name }, cb = () => {}) => {
-    const c = String(raw || "").toUpperCase();
-    const r = rooms.get(c);
+  socket.on("joinRoom", async ({ code: raw }, cb = () => {}) => {
+    const c = String(raw || "").toUpperCase(), r = rooms.get(c);
     if (!r) return cb({ ok: false, error: "방을 찾을 수 없습니다." });
     if (r.started) return cb({ ok: false, error: "이미 게임이 시작된 방입니다." });
     if (r.players.size >= MAX_PLAYERS) return cb({ ok: false, error: "방이 가득 찼습니다. (최대 5명)" });
-    const p = {
-      id: socket.id, name: String(name || "모험가").slice(0, 12),
-      x: ARENA.w / 2 + (Math.random() - .5) * 120,
-      y: ARENA.h / 2 + (Math.random() - .5) * 120,
-      hp: 100, maxHp: 100, xp: 0, coins: 0
-    };
-    r.players.set(socket.id, p);
-    socket.join(c);
-    socket.data.room = c;
-    cb({ ok: true, code: c, playerId: socket.id, isHost: false });
-    emitRoom(r);
+    try {
+      const p = await loadPlayer(socket);
+      if ([...r.players.values()].some(existing => existing.accountId === p.accountId))
+        return cb({ ok: false, error: "이미 이 방에 접속한 계정이에요." });
+      p.x = clamp(900 + (Math.random() - .5) * 120, 20, ARENA.w - 20);
+      p.y = clamp(600 + (Math.random() - .5) * 120, 20, ARENA.h - 20);
+      r.players.set(socket.id, p); socket.join(c); socket.data.room = c;
+      cb({ ok: true, code: c, playerId: socket.id, isHost: false, player: p }); emitRoom(r);
+    } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
   });
-
   socket.on("startRoom", (cb = () => {}) => {
     const r = rooms.get(socket.data.room);
     if (!r) return cb({ ok: false, error: "방을 찾을 수 없습니다." });
     if (r.hostId !== socket.id) return cb({ ok: false, error: "방장만 시작할 수 있습니다." });
     if (r.started) return cb({ ok: false, error: "이미 시작된 게임입니다." });
-    r.started = true;
-    startSpawning(r);
-    emitRoom(r);
-    cb({ ok: true });
+    r.started = true; startSpawning(r); emitRoom(r); cb({ ok: true });
   });
-
+  socket.on("selectWeapon", async ({ weapon }, cb = () => {}) => {
+    const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
+    if (!p) return cb({ ok: false, error: "먼저 게임 방에 들어가 주세요." });
+    if (!p.ownedWeapons.includes(weapon) || !WEAPONS[weapon]) return cb({ ok: false, error: "보유하지 않은 무기예요." });
+    p.weapon = weapon; await savePlayer(p); emitRoom(r); cb({ ok: true });
+  });
   socket.on("move", ({ x, y }) => {
-    const r = rooms.get(socket.data.room);
-    const p = r?.players.get(socket.id);
+    const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     if (!r || !r.started || !p) return;
     p.x = clamp(Number(x) || p.x, 20, ARENA.w - 20);
     p.y = clamp(Number(y) || p.y, 20, ARENA.h - 20);
     emitRoom(r);
   });
-
   socket.on("attack", ({ targetId }) => {
-    const r = rooms.get(socket.data.room);
-    const p = r?.players.get(socket.id);
+    const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     if (!r || !r.started || !p) return;
-    const e = r.enemies.find(enemy => enemy.id === targetId);
-    if (!e || Math.hypot(p.x - e.x, p.y - e.y) > 145) return;
-    e.hp = Math.max(0, e.hp - 25);
-    if (e.hp === 0) {
-      r.enemies = r.enemies.filter(enemy => enemy.id !== e.id);
+    const weapon = WEAPONS[p.weapon];
+    const now = Date.now();
+    if (!weapon || now - p.lastAttack < weapon.cooldown) return;
+    const target = r.enemies.find(e => e.id === targetId);
+    if (!target || Math.hypot(p.x - target.x, p.y - target.y) > weapon.range) return;
+    p.lastAttack = now;
+    const hits = weapon.area
+      ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= weapon.range)
+      : [target];
+    for (const enemy of hits) enemy.hp = Math.max(0, enemy.hp - weapon.damage);
+    const defeated = r.enemies.filter(e => e.hp <= 0);
+    if (defeated.length) {
+      const defeatedIds = new Set(defeated.map(e => e.id));
+      r.enemies = r.enemies.filter(e => !defeatedIds.has(e.id));
       for (const pl of r.players.values()) {
-        pl.coins = (pl.coins || 0) + 5;
-        pl.xp = (pl.xp || 0) + 10;
+        pl.coins = (pl.coins || 0) + defeated.length * 5;
+        pl.xp = (pl.xp || 0) + defeated.length * 10;
         savePlayer(pl);
       }
     }
     emitRoom(r);
   });
-
+  socket.on("leaveRoom", async (cb = () => {}) => { await removePlayer(socket); cb({ ok: true }); });
   socket.on("claimMythic", async ({ itemId }, cb = () => {}) => {
-    const r = rooms.get(socket.data.room);
-    const p = r?.players.get(socket.id);
+    const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     if (!r || !p) return cb({ ok: false, error: "게임 방에 없습니다." });
     try {
       const result = await pool.query(
@@ -144,25 +303,20 @@ io.on("connection", socket => {
         [String(itemId), p.id]
       );
       cb(result.rowCount ? { ok: true } : { ok: false, error: "이미 다른 플레이어가 소유한 신화 장비입니다." });
-    } catch (e) {
-      cb({ ok: false, error: "데이터베이스 연결을 확인해 주세요." });
-    }
+    } catch (e) { cb({ ok: false, error: "신화 장비 데이터베이스를 확인해 주세요." }); }
   });
-
-  socket.on("disconnect", () => {
-    const c = socket.data.room;
-    const r = rooms.get(c);
-    if (!r) return;
-    r.players.delete(socket.id);
-    if (!r.players.size) {
-      if (r.spawnTimer) clearInterval(r.spawnTimer);
-      rooms.delete(c);
-    } else {
-      if (r.hostId === socket.id) r.hostId = r.players.keys().next().value;
-      emitRoom(r);
-    }
+  const saveTimer = setInterval(() => {
+    const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
+    if (p) savePlayer(p);
+  }, 10000);
+  socket.on("disconnect", async () => {
+    clearInterval(saveTimer);
+    await removePlayer(socket);
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Game server listening on \${PORT}`));
+server.listen(PORT, async () => {
+  console.log("Game server listening on " + PORT);
+  try { await initDatabase(); } catch (err) { dbReady = false; console.error("Database initialization failed:", err.message); }
+});
