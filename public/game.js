@@ -2,11 +2,12 @@ const socket = io({ autoConnect: false });
 let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
 let facing = 1, movingNow = false, lastFrameAt = 0;
-const weaponStats = { sword: { range: 105, cooldown: 650, label: "근거리 · 최고 공격력" }, staff: { range: 270, cooldown: 950, label: "중거리 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "장거리 · 원거리 공격" } };
+const weaponStats = { sword: { range: 105, cooldown: 650, label: "근거리 · 최고 공격력" }, staff: { range: 310, cooldown: 950, label: "중거리 · 폭발 범위 공격" }, bow: { range: 500, cooldown: 800, label: "장거리 · 원거리 공격" } };
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
+const explosionEffects = [];
 const terrain = Array.from({ length: 110 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
@@ -63,6 +64,10 @@ $("logout").onclick = async () => {
   $("password").value = ""; $("authMsg").textContent = "로그아웃했어요.";
 };
 socket.on("connect", () => $("lobbyMsg").textContent = "서버 연결 완료");
+socket.on("staffExplosion", impact => {
+  if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
+  explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 105, born: Date.now() });
+});
 socket.on("connect_error", error => {
   $("lobbyMsg").textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버가 연결되지 않았어요. Render 데이터베이스 설정이 필요해요." : "로그인 연결 실패. 다시 로그인해 주세요.";
   if (error.message === "AUTH_REQUIRED" || error.message === "AUTH_FAILED") {
@@ -263,6 +268,34 @@ function draw() {
     ctx.restore();
   }
 
+  // Staff impact explosions expand and fade at the hit monster.
+  for (let i = explosionEffects.length - 1; i >= 0; i--) {
+    const blast = explosionEffects[i], age = now - blast.born;
+    if (age > 430) { explosionEffects.splice(i, 1); continue; }
+    const q = pos(blast);
+    const progress = age / 430;
+    const radius = 10 + blast.radius * progress;
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    ctx.fillStyle = "#7defff";
+    ctx.shadowColor = "#54dfff";
+    ctx.shadowBlur = 22;
+    ctx.beginPath(); ctx.arc(q.x, q.y, radius * .42, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#d8fbff";
+    ctx.lineWidth = 5 - progress * 3;
+    ctx.beginPath(); ctx.arc(q.x, q.y, radius, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#8cecff";
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 8; k++) {
+      const angle = k * Math.PI / 4 + progress * .3;
+      ctx.beginPath();
+      ctx.moveTo(q.x + Math.cos(angle) * radius * .55, q.y + Math.sin(angle) * radius * .55);
+      ctx.lineTo(q.x + Math.cos(angle) * radius, q.y + Math.sin(angle) * radius);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Players with animated bobbing and a visible crystal staff.
   for (const p of state.players) {
     const isMe = p.id === me;
@@ -380,6 +413,16 @@ $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
 });
 
 let activeMainView = "lobby";
+let currentTheme = localStorage.getItem("endlessHunterTheme") === "light" ? "light" : "dark";
+function applyTheme(theme) {
+  currentTheme = theme === "light" ? "light" : "dark";
+  document.body.dataset.theme = currentTheme;
+  localStorage.setItem("endlessHunterTheme", currentTheme);
+}
+applyTheme(currentTheme);
+function renderThemeSettings() {
+  $("menuDetail").innerHTML = '<div><b>화면 테마</b><p>원하는 배경 테마를 선택해 줘.</p><div class="themeChoices"><button type="button" data-theme-choice="dark" class="' + (currentTheme === "dark" ? "active" : "") + '">🌙 블랙</button><button type="button" data-theme-choice="light" class="' + (currentTheme === "light" ? "active" : "") + '">☀️ 화이트</button></div><small class="themeHint">선택한 테마는 다음 접속에도 유지돼.</small></div>';
+}
 let inventoryCategory = "weapon";
 let inventoryItems = { weapon: [], armor: [], rune: [] };
 let equippedItems = { weapon: "staff", armor: null, rune1: null, rune2: null };
@@ -473,12 +516,17 @@ async function chooseInventoryItem(itemId) {
 $("navEquipment").onclick=()=>{showMainView("equipment");loadPersistentInventory();};
 $("navMenu").onclick=()=>showMainView("menu");
 $("navPlay").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
-$("backFromEquipment").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
-$("backFromMenu").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
 document.querySelectorAll(".inventoryTab").forEach(b=>b.onclick=()=>setInventoryCategory(b.dataset.category));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(b)chooseInventoryItem(b.dataset.item);});
+$("menuDetail").addEventListener("click", e => {
+  const choice = e.target.closest("[data-theme-choice]");
+  if (!choice) return;
+  applyTheme(choice.dataset.themeChoice);
+  renderThemeSettings();
+});
 document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
-  const content={friends:"친구 목록과 친구 초대 기능은 준비 중이야.",settings:"게임 설정 기능은 준비 중이야.",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
+  const content={friends:"친구 목록과 친구 초대 기능은 준비 중이야.",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
+  if(b.dataset.menu==="settings"){renderThemeSettings();return;}
   $("menuDetail").innerHTML=content[b.dataset.menu];
   const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
 });
