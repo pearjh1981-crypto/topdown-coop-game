@@ -7,7 +7,7 @@ const terrain = Array.from({ length: 110 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
   return { x: 55 + rand(1) * 1690, y: 55 + rand(2) * 1090, type: i % 5, size: 5 + rand(3) * 8, turn: rand(4) * Math.PI * 2 };
-};
+});
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
 
