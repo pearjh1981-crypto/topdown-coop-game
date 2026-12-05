@@ -27,7 +27,6 @@ const WEAPONS = {
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
 let dbReady = false;
 const onlineAccounts = new Map();
-const onlineAccounts = new Map();
 
 async function initDatabase() {
   if (!process.env.DATABASE_URL) {
