@@ -2,6 +2,12 @@ const socket = io();
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
+const attackEffects = [];
+const terrain = Array.from({ length: 110 }, (_, i) => {
+  const seed = (i * 9301 + 49297) % 233280;
+  const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
+  return { x: 55 + rand(1) * 1690, y: 55 + rand(2) * 1090, type: i % 5, size: 5 + rand(3) * 8, turn: rand(4) * Math.PI * 2 };
+};
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
 
@@ -93,7 +99,11 @@ function autoAttack() {
   const target = state.enemies
     .filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 145)
     .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-  if (target) socket.emit("attack", { targetId: target.id });
+  if (target) {
+    const dx = target.x - p.x, dy = target.y - p.y;
+    attackEffects.push({ x: p.x, y: p.y, tx: target.x, ty: target.y, born: Date.now(), angle: Math.atan2(dy, dx) });
+    socket.emit("attack", { targetId: target.id });
+  }
 }
 
 function loop() {
@@ -115,41 +125,101 @@ function loop() {
 
 function draw() {
   ctx.clearRect(0, 0, 900, 600);
-  ctx.fillStyle = "#1c2c47";
-  ctx.fillRect(0, 0, 900, 600);
-  ctx.strokeStyle = "#2c3e5d";
-  ctx.lineWidth = 1;
-  for (let x = 0; x < 900; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 600); ctx.stroke(); }
-  for (let y = 0; y < 600; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(900, y); ctx.stroke(); }
-  ctx.fillStyle = "#314a62";
-  for (let i = 0; i < 14; i++) {
-    const x = (i * 137 + 40) % 880, y = (i * 83 + 60) % 580;
-    ctx.beginPath(); ctx.arc(x, y, 3 + (i % 3), 0, Math.PI * 2); ctx.fill();
-  }
   if (!state) return;
   const meP = state.players.find(p => p.id === me);
   const camX = meP ? Math.max(0, Math.min(900, meP.x / 2 - 450)) : 0;
   const camY = meP ? Math.max(0, Math.min(600, meP.y / 2 - 300)) : 0;
   function pos(o) { return { x: o.x / 2 - camX, y: o.y / 2 - camY }; }
 
+  // Textured grass floor with alternating stone paths.
+  ctx.fillStyle = "#243b36"; ctx.fillRect(0, 0, 900, 600);
+  for (let y = 0; y < 600; y += 50) for (let x = 0; x < 900; x += 50) {
+    const n = ((Math.floor((x + camX) / 50) * 17 + Math.floor((y + camY) / 50) * 31) % 7);
+    ctx.fillStyle = n < 2 ? "#29443b" : n < 4 ? "#2b473c" : "#304b40";
+    ctx.fillRect(x, y, 49, 49);
+    ctx.strokeStyle = "#3b5948"; ctx.globalAlpha = .24;
+    ctx.strokeRect(x + 1, y + 1, 48, 48); ctx.globalAlpha = 1;
+    if (n === 3) {
+      ctx.fillStyle = "#45604b"; ctx.fillRect(x + 10, y + 12, 2, 2); ctx.fillRect(x + 34, y + 31, 2, 2);
+    }
+  }
+
+  // Decorative rocks, grass and glowing crystals placed consistently in the world.
+  for (const t of terrain) {
+    const q = pos(t);
+    if (q.x < -30 || q.x > 930 || q.y < -30 || q.y > 630) continue;
+    ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(t.turn);
+    if (t.type === 0 || t.type === 1) {
+      ctx.fillStyle = "#172b2b"; ctx.beginPath(); ctx.ellipse(0, 3, t.size * 1.15, t.size * .72, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#657b70"; ctx.beginPath(); ctx.moveTo(-t.size, 2); ctx.lineTo(-t.size * .4, -t.size); ctx.lineTo(t.size, -t.size * .35); ctx.lineTo(t.size * .8, t.size * .55); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#91a99a"; ctx.lineWidth = 1; ctx.stroke();
+    } else if (t.type === 2 || t.type === 3) {
+      ctx.strokeStyle = "#77a66e"; ctx.lineWidth = 2;
+      for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(0, 4); ctx.quadraticCurveTo(k * 5, -t.size, k * 8, -t.size * 1.2); ctx.stroke(); }
+    } else {
+      ctx.shadowColor = "#69e8ff"; ctx.shadowBlur = 12;
+      ctx.fillStyle = "#64d9e8"; ctx.beginPath(); ctx.moveTo(0, -t.size * 1.5); ctx.lineTo(t.size * .65, 0); ctx.lineTo(0, t.size); ctx.lineTo(-t.size * .55, 0); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.strokeStyle = "#d2fbff"; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Enemies: small shadow, layered body, eyes and health bar.
   for (const e of state.enemies) {
     const q = pos(e);
-    ctx.fillStyle = "#74d9a0";
-    ctx.beginPath(); ctx.arc(q.x, q.y, 13, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#20334a"; ctx.fillRect(q.x - 17, q.y - 25, 34, 5);
-    ctx.fillStyle = "#ff758d"; ctx.fillRect(q.x - 17, q.y - 25, 34 * e.hp / e.maxHp, 5);
+    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4b9b79"; ctx.beginPath(); ctx.arc(q.x, q.y, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#76d9a1"; ctx.beginPath(); ctx.arc(q.x - 4, q.y - 5, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(q.x - 4, q.y - 1, 2, 0, Math.PI * 2); ctx.arc(q.x + 5, q.y - 1, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#14251f"; ctx.fillRect(q.x - 17, q.y - 24, 34, 5);
+    ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 24, 34 * e.hp / e.maxHp, 5);
   }
+
+  // Attack trails and impact sparkles.
+  const now = Date.now();
+  for (let i = attackEffects.length - 1; i >= 0; i--) {
+    const a = attackEffects[i], age = now - a.born;
+    if (age > 280) { attackEffects.splice(i, 1); continue; }
+    const from = pos(a), to = pos({ x: a.tx, y: a.ty });
+    const progress = Math.min(1, age / 180);
+    const x = from.x + (to.x - from.x) * progress, y = from.y + (to.y - from.y) * progress;
+    ctx.save(); ctx.globalAlpha = 1 - age / 300;
+    ctx.strokeStyle = "#a9f4ff"; ctx.lineWidth = 5; ctx.shadowColor = "#5deaff"; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(x, y); ctx.stroke();
+    ctx.fillStyle = "#e8ffff"; ctx.beginPath(); ctx.arc(x, y, 5 + (age / 280) * 7, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Players with animated bobbing and a visible crystal staff.
   for (const p of state.players) {
-    const q = pos(p);
-    ctx.fillStyle = p.id === me ? "#ffd36f" : "#91a5ff";
-    ctx.beginPath(); ctx.arc(q.x, q.y, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#26314a"; ctx.beginPath(); ctx.arc(q.x, q.y - 4, 5, 0, Math.PI * 2); ctx.fill();
+    const q = pos(p), isMe = p.id === me;
+    const nearby = state.enemies.reduce((best, e) => {
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      return d < best.d ? { d, e } : best;
+    }, { d: Infinity, e: null }).e;
+    const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
+    const bob = Math.sin(now / 180 + p.x) * 1.5;
+    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 10, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(q.x, q.y + bob);
+    // Robe/body
+    ctx.fillStyle = isMe ? "#e8b85f" : "#879aff";
+    ctx.beginPath(); ctx.moveTo(-11, -4); ctx.lineTo(11, -4); ctx.lineTo(14, 12); ctx.lineTo(-14, 12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = isMe ? "#fff0b4" : "#d7ddff"; ctx.lineWidth = 2; ctx.stroke();
+    // Head and hood
+    ctx.fillStyle = "#f2c9a0"; ctx.beginPath(); ctx.arc(0, -9, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isMe ? "#8c6ad5" : "#5368bd";
+    ctx.beginPath(); ctx.arc(0, -12, 9, Math.PI, Math.PI * 2); ctx.lineTo(8, -8); ctx.lineTo(-8, -8); ctx.closePath(); ctx.fill();
+    // Staff held toward the nearest enemy
+    ctx.rotate(angle);
+    ctx.strokeStyle = "#b78b60"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(5, 3); ctx.lineTo(19, -8); ctx.stroke();
+    ctx.shadowColor = "#7defff"; ctx.shadowBlur = 12; ctx.fillStyle = "#9cf5ff";
+    ctx.beginPath(); ctx.arc(20, -9, 4 + Math.sin(now / 100) * .7, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.restore();
     ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(p.name, q.x, q.y - 23);
+    ctx.fillText(p.name, q.x, q.y - 27);
   }
   drawMinimap();
 }
-
 function drawMinimap() {
   mapCtx.clearRect(0, 0, 150, 100);
   mapCtx.fillStyle = "#17243a"; mapCtx.fillRect(0, 0, 150, 100);
