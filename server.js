@@ -27,6 +27,7 @@ const WEAPONS = {
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
 let dbReady = false;
 const onlineAccounts = new Map();
+const onlineAccounts = new Map();
 
 async function initDatabase() {
   if (!process.env.DATABASE_URL) {
@@ -407,7 +408,7 @@ const publicRoom = r => ({
     maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon,
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : []
   })),
-  enemies: r.enemies.map(e => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp }))
+  enemies: r.enemies.map(e => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now() }))
 });
 
 async function loadPlayer(socket) {
@@ -426,7 +427,7 @@ async function loadPlayer(socket) {
     id: socket.id, accountId: account.id, name: row.player_name || account.username,
     x: clamp(Number(row.x) || 900, 20, ARENA.w - 20),
     y: clamp(Number(row.y) || 600, 20, ARENA.h - 20),
-    hp: 100, maxHp: 100, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
+    hp: Number(row.hp) > 0 ? Number(row.hp) : 100, maxHp: 100, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
@@ -453,8 +454,8 @@ function spawnEnemy(r) {
   const side = Math.floor(Math.random() * 4);
   const x = side === 0 ? 35 : side === 1 ? ARENA.w - 35 : 100 + Math.random() * (ARENA.w - 200);
   const y = side === 2 ? 35 : side === 3 ? ARENA.h - 35 : 100 + Math.random() * (ARENA.h - 200);
-  const hp = 55 + Math.min(45, r.players.size * 8);
-  r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp });
+  const hp = 2;
+  r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {} });
 }
 function startSpawning(r) {
   for (let i = 0; i < 5; i++) spawnEnemy(r);
@@ -475,9 +476,17 @@ function startSpawning(r) {
       const dx = target.x - enemy.x, dy = target.y - enemy.y;
       const distance = Math.hypot(dx, dy) || 1;
       const speed = 3.4;
-      if (distance > 22) {
+      if (distance > 28) {
         enemy.x = clamp(enemy.x + dx / distance * speed, 20, ARENA.w - 20);
         enemy.y = clamp(enemy.y + dy / distance * speed, 20, ARENA.h - 20);
+      } else {
+        const lastHit = enemy.lastHitBy?.[target.id] || 0;
+        if (Date.now() - lastHit >= 900 && target.hp > 0) {
+          enemy.lastHitBy[target.id] = Date.now();
+          enemy.attackingUntil = Date.now() + 260;
+          const armorReduction = target.armor ? 1 : 0;
+          target.hp = Math.max(0, target.hp - Math.max(1, 5 - armorReduction));
+        }
       }
     }
     emitRoom(r);
@@ -503,6 +512,7 @@ async function removePlayer(socket, shouldDisconnect = false) {
 }
 
 io.on("connection", socket => {
+  onlineAccounts.set(String(socket.data.account.id), socket.id);
   socket.on("createRoom", async (cb = () => {}) => {
     try {
       const player = await loadPlayer(socket);
@@ -591,6 +601,7 @@ io.on("connection", socket => {
   }, 10000);
   socket.on("disconnect", async () => {
     clearInterval(saveTimer);
+    if (onlineAccounts.get(String(socket.data.account.id)) === socket.id) onlineAccounts.delete(String(socket.data.account.id));
     await removePlayer(socket);
   });
 });
