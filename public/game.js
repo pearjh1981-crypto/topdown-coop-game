@@ -459,6 +459,7 @@ async function loadPersistentInventory() {
         itemData: row.item_data || {}
       });
     }
+    if (profileData.ok) $("homeUsername").textContent = profileData.username || $("homeUsername").textContent;
     if (profileData.ok && profileData.progress) {
       equippedItems.weapon = profileData.progress.equipped_weapon || "staff";
       equippedItems.armor = profileData.progress.equipped_armor || null;
@@ -571,3 +572,44 @@ document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
   const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
 });
 const oldStateHandler = null;
+
+
+async function api(path,options={}){
+  const response=await fetch(path,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+authToken,"Content-Type":"application/json"}});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"요청 실패");return data;
+}
+async function renderFriendsPanel(showTrades=false){
+  $("menuDetail").innerHTML='<div class="friendPanel"><h3>친구</h3><div class="friendSearch"><input id="friendSearchInput" placeholder="친구 아이디 검색"><button id="friendSearchBtn">검색</button></div><div id="friendSearchResults"></div><h4>받은 친구 요청</h4><div id="friendRequests">불러오는 중...</div><h4>내 친구</h4><div id="friendList">불러오는 중...</div><h4>장비 거래 요청</h4><div id="tradeRequests">불러오는 중...</div><p id="friendMsg" class="message"></p></div>';
+  await refreshFriends();
+  if(showTrades) $("tradeRequests").scrollIntoView({block:"nearest"});
+}
+async function refreshFriends(){
+  try{
+    const [f,t]=await Promise.all([api("/api/friends"),api("/api/trades")]);
+    $("friendRequests").innerHTML=f.requests.length?f.requests.map(x=>'<div class="friendRow"><b>'+esc(x.username)+'</b><span><button data-friend-answer="accept" data-request="'+x.id+'">수락</button><button data-friend-answer="reject" data-request="'+x.id+'">거절</button></span></div>').join(""):"받은 요청이 없어.";
+    $("friendList").innerHTML=f.friends.length?f.friends.map(x=>'<div class="friendRow"><b>'+esc(x.username)+'</b><span class="'+(x.online?"isOnline":"isOffline")+'">'+(x.online?"온라인":"오프라인")+'</span><button data-trade-friend="'+esc(x.username)+'">장비 거래</button></div>').join(""):"아직 친구가 없어.";
+    const meName=$("homeUsername").textContent;
+    $("tradeRequests").innerHTML=t.trades.length?t.trades.map(x=>'<div class="friendRow"><span>'+esc(x.sender)+' → '+esc(x.receiver)+' · '+esc(itemNames[x.item_key]||x.item_key)+' ('+esc(x.rarity)+')</span>'+(x.receiver===meName?'<span><button data-trade-answer="accept" data-trade="'+x.id+'">받기</button><button data-trade-answer="reject" data-trade="'+x.id+'">거절</button></span>':'<small>응답 대기 중</small>')+'</div>').join(""):"대기 중인 거래가 없어.";
+  }catch(e){$("friendMsg").textContent=e.message;}
+}
+$("menuDetail").addEventListener("click",async e=>{
+  const search=e.target.closest("#friendSearchBtn");
+  if(search){
+    const q=$("friendSearchInput").value.trim();if(q.length<3){$("friendMsg").textContent="아이디를 3자 이상 입력해 줘.";return;}
+    try{const d=await api("/api/friends/search?q="+encodeURIComponent(q));$("friendSearchResults").innerHTML=d.users.length?d.users.map(u=>'<div class="friendRow"><b>'+esc(u.username)+'</b><span class="'+(u.online?"isOnline":"isOffline")+'">'+(u.online?"온라인":"오프라인")+'</span><button data-send-friend="'+esc(u.username)+'">친구 요청</button></div>').join(""):"검색 결과가 없어.";}catch(err){$("friendMsg").textContent=err.message;}return;
+  }
+  const send=e.target.closest("[data-send-friend]");
+  if(send){try{await api("/api/friends/request",{method:"POST",body:JSON.stringify({username:send.dataset.sendFriend})});$("friendMsg").textContent="친구 요청을 보냈어.";await refreshFriends();}catch(err){$("friendMsg").textContent=err.message;}return;}
+  const answer=e.target.closest("[data-friend-answer]");
+  if(answer){try{await api("/api/friends/respond",{method:"POST",body:JSON.stringify({requestId:Number(answer.dataset.request),action:answer.dataset.friendAnswer})});await refreshFriends();}catch(err){$("friendMsg").textContent=err.message;}return;}
+  const tradeFriend=e.target.closest("[data-trade-friend]");
+  if(tradeFriend){
+    await loadPersistentInventory();const all=Object.values(inventoryItems).flat();
+    if(!all.length){$("friendMsg").textContent="거래할 장비가 없어.";return;}
+    $("friendMsg").innerHTML='<label>보낼 장비 <select id="tradeItemSelect">'+all.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' · '+esc(x.rarity)+'</option>').join("")+'</select></label><button id="sendTradeBtn" data-trade-target="'+esc(tradeFriend.dataset.tradeFriend)+'">거래 요청 보내기</button>';return;
+  }
+  const sendTrade=e.target.closest("#sendTradeBtn");
+  if(sendTrade){try{await api("/api/trades",{method:"POST",body:JSON.stringify({username:sendTrade.dataset.tradeTarget,itemId:Number($("tradeItemSelect").value)})});$("friendMsg").textContent="장비 거래 요청을 보냈어.";await refreshFriends();}catch(err){$("friendMsg").textContent=err.message;}return;}
+  const tradeAnswer=e.target.closest("[data-trade-answer]");
+  if(tradeAnswer){try{await api("/api/trades/respond",{method:"POST",body:JSON.stringify({tradeId:Number(tradeAnswer.dataset.trade),action:tradeAnswer.dataset.tradeAnswer})});$("friendMsg").textContent=tradeAnswer.dataset.tradeAnswer==="accept"?"장비를 받았어.":"거래를 거절했어.";await loadPersistentInventory();await refreshFriends();}catch(err){$("friendMsg").textContent=err.message;}return;}
+});
