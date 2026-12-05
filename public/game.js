@@ -44,7 +44,10 @@ async function authenticate(endpoint) {
     $("signedName").textContent = data.username;
     $("authPanel").hidden = true;
     $("roomActions").hidden = false;
-    $("bottomNav").hidden = false;
+    $("bottomNav").hidden = true;
+    $("lobby").hidden = true;
+    $("homeScreen").hidden = false;
+    $("homeUsername").textContent = data.username;
     $("lobbyMsg").textContent = "서버 연결 중...";
     socket.auth = { token: authToken };
     socket.connect();
@@ -75,7 +78,7 @@ socket.on("connect_error", error => {
     $("roomActions").hidden = true; $("authPanel").hidden = false;
   }
 });
-if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("bottomNav").hidden = false; $("signedName").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); loadPersistentInventory(); }
+if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = true; $("signedName").textContent = "저장된 계정"; $("homeUsername").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); loadPersistentInventory(); }
 $("startGame").onclick = () => socket.emit("startRoom", r => {
   if (!r.ok) $("waitingMsg").textContent = r.error;
 });
@@ -85,6 +88,7 @@ function result(r) {
   me = r.playerId;
   if (r.player?.weapon) currentWeapon = r.player.weapon;
   $("lobby").hidden = true;
+  $("homeScreen").hidden = true;
   activeMainView = "waiting";
   $("waitingRoom").hidden = false;
   $("waitingCode").textContent = r.code;
@@ -242,14 +246,17 @@ function draw() {
     const visual = smoothEntity("enemy", e);
     const q = pos(visual);
     const wobble = Math.sin(now / 105 + e.x * .02) * 2;
+    const attackLean = e.attacking ? 7 : 0;
     ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15 + wobble*.25, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(q.x, q.y + wobble);
-    ctx.shadowColor = "#7ce5a0"; ctx.shadowBlur = 7 + Math.sin(now/130)*3;
-    ctx.fillStyle = "#4b9b79"; ctx.beginPath(); ctx.arc(0, 0, 13 + wobble*.2, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(q.x + attackLean, q.y + wobble);
+    ctx.shadowColor = e.attacking ? "#ff654e" : "#7ce5a0"; ctx.shadowBlur = e.attacking ? 18 : 7 + Math.sin(now/130)*3;
+    ctx.fillStyle = e.attacking ? "#ff795f" : "#4b9b79"; ctx.beginPath(); ctx.arc(0, 0, 13 + wobble*.2, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#76d9a1"; ctx.beginPath(); ctx.arc(-4, -5, 6, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(-4, -1, 2, 0, Math.PI * 2); ctx.arc(5, -1, 2, 0, Math.PI * 2); ctx.fill();
+    if(e.attacking){ctx.strokeStyle="#ffd1a8";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(attackLean+7,-2);ctx.lineTo(attackLean+20,8);ctx.stroke();}
     ctx.restore();
+    if(e.attacking){ctx.save();ctx.strokeStyle="#ff8b6c";ctx.lineWidth=4;ctx.globalAlpha=.85;ctx.beginPath();ctx.moveTo(q.x-9,q.y-5);ctx.lineTo(q.x+18,q.y+8);ctx.stroke();ctx.restore();}
     ctx.fillStyle = "#14251f"; ctx.fillRect(q.x - 17, q.y - 24, 34, 5);
     ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 24, 34 * e.hp / e.maxHp, 5);
   }
@@ -452,7 +459,10 @@ async function loadPersistentInventory() {
         itemData: row.item_data || {}
       });
     }
+    if (profileData.ok) $("homeUsername").textContent = profileData.username || $("homeUsername").textContent;
     if (profileData.ok && profileData.progress) {
+      $("homeCoins").textContent = profileData.progress.coins || 0;
+      $("homeLevel").textContent = "Lv. " + (1 + Math.floor((profileData.progress.xp || 0) / 100));
       equippedItems.weapon = profileData.progress.equipped_weapon || "staff";
       equippedItems.armor = profileData.progress.equipped_armor || null;
       const runes = Array.isArray(profileData.progress.equipped_runes) ? profileData.progress.equipped_runes : [];
@@ -466,11 +476,12 @@ async function loadPersistentInventory() {
   }
 }
 function hideMainScreens() {
-  ["lobby","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
+  ["lobby","homeScreen","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
-  if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
+  if (view === "home") $("homeScreen").hidden = false;
+  else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "menu") $("menuScreen").hidden = false;
   else if (view === "game" && state?.started) $("game").hidden = false;
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
@@ -489,9 +500,9 @@ function renderRunLoadout() {
 let selectedInventoryItemId = null;
 let selectedEquipSlot = "weapon";
 const itemDetails = {
-  sword:{stats:"공격력 55 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나에게 강한 피해를 줘."},
-  staff:{stats:"공격력 26 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터에게도 피해를 줘."},
-  bow:{stats:"공격력 34 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적도 공격할 수 있어."},
+  sword:{stats:"공격력 2 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나를 공격해."},
+  staff:{stats:"공격력 1 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
+  bow:{stats:"공격력 1 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적을 공격해."},
   "starter-armor":{stats:"방어 장비 · 초보자 등급",skill:"갑옷 장착 정보는 저장돼. 몬스터의 플레이어 피해 기능은 아직 구현 전이야."},
   "gravity-rune":{stats:"중력 룬 · 희귀도 고급",skill:"중력 효과는 설명용이며 실제 몬스터 끌어당김은 아직 구현 전이야."},
   "vampire-rune":{stats:"흡혈 룬 · 희귀도 고급",skill:"흡혈 효과는 설명용이며 실제 체력 회복은 아직 구현 전이야."},
@@ -537,7 +548,15 @@ async function equipSelectedItem(){
 }
 $("navEquipment").onclick=()=>showMainView("equipment");
 $("navMenu").onclick=()=>showMainView("menu");
-$("navPlay").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
+$("navPlay").onclick=()=>showMainView("home");
+$("homeStart").onclick=()=>socket.emit("createRoom",result);
+$("homeMenu").onclick=()=>showMainView("menu");
+document.querySelectorAll("[data-home-view]").forEach(b=>b.addEventListener("click",()=>{
+  const v=b.dataset.homeView;
+  if(v==="friends"||v==="trades"){showMainView("menu");renderFriendsPanel(v==="trades");}
+  else if(v==="missions"||v==="collection"){showMainView("menu");$("menuDetail").textContent=v==="missions"?"임무 시스템은 준비 중이야.":"몬스터 도감은 준비 중이야.";}
+  else showMainView(v);
+}));
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
@@ -549,9 +568,51 @@ $("menuDetail").addEventListener("click", e => {
   renderThemeSettings();
 });
 document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
-  const content={friends:"친구 목록과 친구 초대 기능은 준비 중이야.",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
+  const content={friends:"친구 검색 및 요청을 불러오는 중...",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
   if(b.dataset.menu==="settings"){renderThemeSettings();return;}
+  if(b.dataset.menu==="friends"){renderFriendsPanel();return;}
   $("menuDetail").innerHTML=content[b.dataset.menu];
   const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
 });
 const oldStateHandler = null;
+
+
+async function api(path,options={}){
+  const response=await fetch(path,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+authToken,"Content-Type":"application/json"}});
+  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"요청 실패");return data;
+}
+async function renderFriendsPanel(showTrades=false){
+  $("menuDetail").innerHTML='<div class="friendPanel"><h3>친구</h3><div class="friendSearch"><input id="friendSearchInput" placeholder="친구 아이디 검색"><button id="friendSearchBtn">검색</button></div><div id="friendSearchResults"></div><h4>받은 친구 요청</h4><div id="friendRequests">불러오는 중...</div><h4>내 친구</h4><div id="friendList">불러오는 중...</div><h4>장비 거래 요청</h4><div id="tradeRequests">불러오는 중...</div><p id="friendMsg" class="message"></p></div>';
+  await refreshFriends();
+  if(showTrades) $("tradeRequests").scrollIntoView({block:"nearest"});
+}
+async function refreshFriends(){
+  try{
+    const [f,t]=await Promise.all([api("/api/friends"),api("/api/trades")]);
+    $("friendRequests").innerHTML=f.requests.length?f.requests.map(x=>'<div class="friendRow"><b>'+esc(x.username)+'</b><span><button data-friend-answer="accept" data-request="'+x.id+'">수락</button><button data-friend-answer="reject" data-request="'+x.id+'">거절</button></span></div>').join(""):"받은 요청이 없어.";
+    $("friendList").innerHTML=f.friends.length?f.friends.map(x=>'<div class="friendRow"><b>'+esc(x.username)+'</b><span class="'+(x.online?"isOnline":"isOffline")+'">'+(x.online?"온라인":"오프라인")+'</span><button data-trade-friend="'+esc(x.username)+'">장비 거래</button></div>').join(""):"아직 친구가 없어.";
+    const meName=$("homeUsername").textContent;
+    $("tradeRequests").innerHTML=t.trades.length?t.trades.map(x=>'<div class="friendRow"><span>'+esc(x.sender)+' → '+esc(x.receiver)+' · '+esc(itemNames[x.item_key]||x.item_key)+' ('+esc(x.rarity)+')</span>'+(x.receiver===meName?'<span><button data-trade-answer="accept" data-trade="'+x.id+'">받기</button><button data-trade-answer="reject" data-trade="'+x.id+'">거절</button></span>':'<small>응답 대기 중</small>')+'</div>').join(""):"대기 중인 거래가 없어.";
+  }catch(e){$("friendMsg").textContent=e.message;}
+}
+$("menuDetail").addEventListener("click",async e=>{
+  const search=e.target.closest("#friendSearchBtn");
+  if(search){
+    const q=$("friendSearchInput").value.trim();if(q.length<3){$("friendMsg").textContent="아이디를 3자 이상 입력해 줘.";return;}
+    try{const d=await api("/api/friends/search?q="+encodeURIComponent(q));$("friendSearchResults").innerHTML=d.users.length?d.users.map(u=>'<div class="friendRow"><b>'+esc(u.username)+'</b><span class="'+(u.online?"isOnline":"isOffline")+'">'+(u.online?"온라인":"오프라인")+'</span><button data-send-friend="'+esc(u.username)+'">친구 요청</button></div>').join(""):"검색 결과가 없어.";}catch(err){$("friendMsg").textContent=err.message;}return;
+  }
+  const send=e.target.closest("[data-send-friend]");
+  if(send){try{await api("/api/friends/request",{method:"POST",body:JSON.stringify({username:send.dataset.sendFriend})});$("friendMsg").textContent="친구 요청을 보냈어.";await refreshFriends();}catch(err){$("friendMsg").textContent=err.message;}return;}
+  const answer=e.target.closest("[data-friend-answer]");
+  if(answer){try{await api("/api/friends/respond",{method:"POST",body:JSON.stringify({requestId:Number(answer.dataset.request),action:answer.dataset.friendAnswer})});await refreshFriends();}catch(err){$("friendMsg").textContent=err.message;}return;}
+  const tradeFriend=e.target.closest("[data-trade-friend]");
+  if(tradeFriend){
+    await loadPersistentInventory();const all=Object.values(inventoryItems).flat();
+    if(!all.length){$("friendMsg").textContent="거래할 장비가 없어.";return;}
+    $("friendMsg").innerHTML='<label>보낼 장비 <select id="tradeItemSelect">'+all.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' · '+esc(x.rarity)+'</option>').join("")+'</select></label><button id="sendTradeBtn" data-trade-target="'+esc(tradeFriend.dataset.tradeFriend)+'">거래 요청 보내기</button>';return;
+  }
+  const sendTrade=e.target.closest("#sendTradeBtn");
+  if(sendTrade){try{await api("/api/trades",{method:"POST",body:JSON.stringify({username:sendTrade.dataset.tradeTarget,itemId:Number($("tradeItemSelect").value)})});$("friendMsg").textContent="장비 거래 요청을 보냈어.";await refreshFriends();}catch(err){$("friendMsg").textContent=err.message;}return;}
+  const tradeAnswer=e.target.closest("[data-trade-answer]");
+  if(tradeAnswer){try{await api("/api/trades/respond",{method:"POST",body:JSON.stringify({tradeId:Number(tradeAnswer.dataset.trade),action:tradeAnswer.dataset.tradeAnswer})});$("friendMsg").textContent=tradeAnswer.dataset.tradeAnswer==="accept"?"장비를 받았어.":"거래를 거절했어.";await loadPersistentInventory();await refreshFriends();}catch(err){$("friendMsg").textContent=err.message;}return;}
+});
