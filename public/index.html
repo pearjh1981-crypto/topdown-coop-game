@@ -15,12 +15,21 @@
 
 <section id="lobby" class="panel">
   <div class="hero"><div class="orb">✦</div><h2>함께 모험을 떠나자!</h2><p>최대 5명이 함께하는 탑뷰 협동 생존</p></div>
-  <label>플레이어 이름<input id="name" maxlength="12" value="모험가"></label>
-  <div class="actions">
-    <button id="create" class="primary">새로운 방 만들기</button>
-    <div class="join"><input id="roomCode" maxlength="6" placeholder="참가 코드"><button id="join">참가</button></div>
+  <div id="authPanel">
+    <label>아이디<input id="username" maxlength="16" autocomplete="username" placeholder="3~16자"></label>
+    <label class="passwordLabel">비밀번호<input id="password" type="password" maxlength="72" autocomplete="current-password" placeholder="8자 이상"></label>
+    <div class="authActions"><button id="login" class="primary">로그인</button><button id="register">계정 만들기</button></div>
+    <p id="authMsg" class="message">계정을 만들거나 로그인해 주세요.</p>
   </div>
-  <p id="lobbyMsg" class="message">서버에 연결 중...</p>
+  <div id="roomActions" hidden>
+    <p class="signedIn">로그인: <b id="signedName"></b></p>
+    <div class="actions">
+      <button id="create" class="primary">새로운 방 만들기</button>
+      <div class="join"><input id="roomCode" maxlength="6" placeholder="참가 코드"><button id="join">참가</button></div>
+      <button id="logout" class="secondaryButton">로그아웃</button>
+    </div>
+    <p id="lobbyMsg" class="message">서버 연결 중...</p>
+  </div>
 </section>
 
 <section id="waitingRoom" class="panel" hidden>
@@ -38,6 +47,7 @@
     <div class="stat"><small>PLAYERS</small><b id="players">1 / 5</b></div>
     <div class="stat"><small>COINS</small><b id="coins">0</b></div>
     <div class="stat"><small>ROOM</small><b id="roomLabel">------</b></div>
+    <button id="leaveGame" class="leaveButton">저장 후 나가기</button>
   </div>
   <div class="arenaWrap">
     <canvas id="arena" width="900" height="600"></canvas>
@@ -47,6 +57,13 @@
   <div class="mobileControls">
     <div id="stick" class="stick"><div id="knob"></div></div>
     <div class="autoAttack">자동 공격 중</div>
+  </div>
+  <div class="weaponBar">
+    <span>무기 선택</span>
+    <button class="weaponButton" data-weapon="sword">⚔ 검</button>
+    <button class="weaponButton active" data-weapon="staff">✦ 지팡이</button>
+    <button class="weaponButton" data-weapon="bow">➶ 활</button>
+    <small id="weaponInfo">중거리 · 범위 공격</small>
   </div>
   <div class="party" id="party"></div>
 </section>

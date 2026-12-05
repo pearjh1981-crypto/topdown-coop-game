@@ -1,4 +1,7 @@
-const socket = io();
+const socket = io({ autoConnect: false });
+let authToken = localStorage.getItem("starlightToken") || "";
+let currentWeapon = "staff";
+const weaponStats = { sword: { range: 105, cooldown: 650, label: "근거리 · 최고 공격력" }, staff: { range: 270, cooldown: 950, label: "중거리 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "장거리 · 원거리 공격" } };
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
@@ -11,11 +14,47 @@ const terrain = Array.from({ length: 110 }, (_, i) => {
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
 
+function showAuthError(message) { $("authMsg").textContent = message; }
+async function authenticate(endpoint) {
+  const username = $("username").value.trim();
+  const password = $("password").value;
+  if (!username || !password) return showAuthError("아이디와 비밀번호를 입력해 주세요.");
+  $("authMsg").textContent = "확인 중...";
+  try {
+    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
+    const data = await response.json();
+    if (!response.ok || !data.ok) return showAuthError(data.error || "요청에 실패했어요.");
+    authToken = data.token;
+    localStorage.setItem("starlightToken", authToken);
+    $("signedName").textContent = data.username;
+    $("authPanel").hidden = true;
+    $("roomActions").hidden = false;
+    $("lobbyMsg").textContent = "서버 연결 중...";
+    socket.auth = { token: authToken };
+    socket.connect();
+  } catch (error) { showAuthError("서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요."); }
+}
+$("login").onclick = () => authenticate("/api/login");
+$("register").onclick = () => authenticate("/api/register");
+$("password").addEventListener("keydown", e => { if (e.key === "Enter") authenticate("/api/login"); });
+$("create").onclick = () => socket.emit("createRoom", result);
+$("join").onclick = () => socket.emit("joinRoom", { code: $("roomCode").value }, result);
+$("logout").onclick = async () => {
+  socket.disconnect();
+  try { await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: authToken }) }); } catch (_) {}
+  localStorage.removeItem("starlightToken"); authToken = "";
+  $("roomActions").hidden = true; $("authPanel").hidden = false;
+  $("password").value = ""; $("authMsg").textContent = "로그아웃했어요.";
+};
 socket.on("connect", () => $("lobbyMsg").textContent = "서버 연결 완료");
-socket.on("connect_error", () => $("lobbyMsg").textContent = "서버 연결 실패 — 서버를 실행해 주세요.");
-
-$("create").onclick = () => socket.emit("createRoom", { name: $("name").value }, result);
-$("join").onclick = () => socket.emit("joinRoom", { name: $("name").value, code: $("roomCode").value }, result);
+socket.on("connect_error", error => {
+  $("lobbyMsg").textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버가 연결되지 않았어요. Render 데이터베이스 설정이 필요해요." : "로그인 연결 실패. 다시 로그인해 주세요.";
+  if (error.message === "AUTH_REQUIRED" || error.message === "AUTH_FAILED") {
+    localStorage.removeItem("starlightToken"); authToken = "";
+    $("roomActions").hidden = true; $("authPanel").hidden = false;
+  }
+});
+if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("signedName").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); }
 $("startGame").onclick = () => socket.emit("startRoom", r => {
   if (!r.ok) $("waitingMsg").textContent = r.error;
 });
@@ -23,6 +62,8 @@ $("startGame").onclick = () => socket.emit("startRoom", r => {
 function result(r) {
   if (!r.ok) { $("lobbyMsg").textContent = r.error; return; }
   me = r.playerId;
+  if (r.player?.weapon) currentWeapon = r.player.weapon;
+  updateWeaponUI();
   $("lobby").hidden = true;
   $("waitingRoom").hidden = false;
   $("waitingCode").textContent = r.code;
@@ -56,6 +97,7 @@ function renderHud() {
   ).join("");
   const p = state.players.find(x => x.id === me);
   $("coins").textContent = p?.coins || 0;
+  if (p?.weapon && p.weapon !== currentWeapon) { currentWeapon = p.weapon; updateWeaponUI(); }
   $("startGame").hidden = state.started || state.hostId !== me;
 }
 
@@ -92,16 +134,17 @@ stick.addEventListener("pointerup", release);
 stick.addEventListener("pointercancel", release);
 
 function autoAttack() {
-  if (!state || !state.started || Date.now() - lastAttack < 450) return;
+  if (!state || !state.started || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
   lastAttack = Date.now();
   const p = state.players.find(x => x.id === me);
   if (!p) return;
+  const range = weaponStats[currentWeapon]?.range || 270;
   const target = state.enemies
-    .filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 145)
+    .filter(e => Math.hypot(e.x - p.x, e.y - p.y) <= range)
     .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
   if (target) {
     const dx = target.x - p.x, dy = target.y - p.y;
-    attackEffects.push({ x: p.x, y: p.y, tx: target.x, ty: target.y, born: Date.now(), angle: Math.atan2(dy, dx) });
+    attackEffects.push({ x: p.x, y: p.y, tx: target.x, ty: target.y, born: Date.now(), angle: Math.atan2(dy, dx), weapon: currentWeapon });
     socket.emit("attack", { targetId: target.id });
   }
 }
@@ -184,7 +227,7 @@ function draw() {
     const progress = Math.min(1, age / 180);
     const x = from.x + (to.x - from.x) * progress, y = from.y + (to.y - from.y) * progress;
     ctx.save(); ctx.globalAlpha = 1 - age / 300;
-    ctx.strokeStyle = "#a9f4ff"; ctx.lineWidth = 5; ctx.shadowColor = "#5deaff"; ctx.shadowBlur = 16;
+    ctx.strokeStyle = a.weapon === "sword" ? "#ffd36f" : a.weapon === "bow" ? "#9fe7c1" : "#a9f4ff"; ctx.lineWidth = a.weapon === "sword" ? 7 : 5; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16;
     ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(x, y); ctx.stroke();
     ctx.fillStyle = "#e8ffff"; ctx.beginPath(); ctx.arc(x, y, 5 + (age / 280) * 7, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -209,11 +252,19 @@ function draw() {
     ctx.fillStyle = "#f2c9a0"; ctx.beginPath(); ctx.arc(0, -9, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = isMe ? "#8c6ad5" : "#5368bd";
     ctx.beginPath(); ctx.arc(0, -12, 9, Math.PI, Math.PI * 2); ctx.lineTo(8, -8); ctx.lineTo(-8, -8); ctx.closePath(); ctx.fill();
-    // Staff held toward the nearest enemy
+    // Equipped weapon silhouette points toward the nearest enemy.
     ctx.rotate(angle);
-    ctx.strokeStyle = "#b78b60"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(5, 3); ctx.lineTo(19, -8); ctx.stroke();
-    ctx.shadowColor = "#7defff"; ctx.shadowBlur = 12; ctx.fillStyle = "#9cf5ff";
-    ctx.beginPath(); ctx.arc(20, -9, 4 + Math.sin(now / 100) * .7, 0, Math.PI * 2); ctx.fill();
+    if (p.weapon === "sword") {
+      ctx.strokeStyle = "#dce8ff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(5, 2); ctx.lineTo(24, -8); ctx.stroke();
+      ctx.strokeStyle = "#b98a52"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(9, -1); ctx.lineTo(14, 8); ctx.stroke();
+    } else if (p.weapon === "bow") {
+      ctx.strokeStyle = "#c99a61"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(12, -3, 10, -1.2, 1.2); ctx.stroke();
+      ctx.strokeStyle = "#e6e9f5"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, -12); ctx.lineTo(8, 6); ctx.stroke();
+    } else {
+      ctx.strokeStyle = "#b78b60"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(5, 3); ctx.lineTo(19, -8); ctx.stroke();
+      ctx.shadowColor = "#7defff"; ctx.shadowBlur = 12; ctx.fillStyle = "#9cf5ff";
+      ctx.beginPath(); ctx.arc(20, -9, 4 + Math.sin(now / 100) * .7, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.shadowBlur = 0; ctx.restore();
     ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
     ctx.fillText(p.name, q.x, q.y - 27);
@@ -236,3 +287,24 @@ function drawMinimap() {
 }
 
 loop();
+
+function updateWeaponUI() {
+  document.querySelectorAll(".weaponButton").forEach(button => button.classList.toggle("active", button.dataset.weapon === currentWeapon));
+  $("weaponInfo").textContent = weaponStats[currentWeapon]?.label || "";
+}
+document.querySelectorAll(".weaponButton").forEach(button => {
+  button.addEventListener("click", () => {
+    const weapon = button.dataset.weapon;
+    if (!socket.connected) return;
+    socket.emit("selectWeapon", { weapon }, response => {
+      if (!response?.ok) { $("weaponInfo").textContent = response?.error || "무기를 변경하지 못했어요."; return; }
+      currentWeapon = weapon; updateWeaponUI();
+    });
+  });
+});
+$("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
+  if (!response?.ok) return;
+  state = null; me = null;
+  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = false;
+  $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
+});

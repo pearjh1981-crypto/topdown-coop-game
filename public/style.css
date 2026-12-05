@@ -46,3 +46,17 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .stick #knob{width:43px;height:43px;border-radius:50%;background:#92a5ff;box-shadow:0 4px 12px #0006}
 .autoAttack{padding:12px 16px;border-radius:22px;background:#1a3c3a;color:#9fe7c1;font-size:12px;font-weight:800}
 @media(max-width:650px){#app{padding:14px}.panel{margin:5vh auto;padding:22px}.hud{gap:6px}.stat{flex:1;min-width:0;padding:8px}.stat b{font-size:15px}.mobileControls{display:flex}.hint{display:none}.miniMapWrap{right:7px;top:7px;width:116px;padding:4px}.miniMapWrap span{font-size:7px}}
+
+.passwordLabel{margin-top:12px}
+.authActions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}
+.authActions button{min-height:45px}
+.secondaryButton{background:#344364}
+.signedIn{font-size:12px;color:#aabaff;margin:0 0 12px}
+.signedIn b{color:#fff}
+.weaponBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;background:#1b2540;border:1px solid #344568;border-radius:13px}
+.weaponBar>span{font-size:12px;color:#aebde0;font-weight:800;margin-right:4px}
+.weaponButton{padding:9px 13px;border:1px solid #52658e;background:#253452;border-radius:10px;font-size:12px}
+.weaponButton.active{background:linear-gradient(100deg,#7288ff,#9b7cf5);border-color:#c0caff;color:#fff}
+.weaponBar small{font-size:11px;color:#aebde0;margin-left:auto}
+.leaveButton{margin-left:auto;background:#633d50;color:#ffe0e8;font-size:11px;padding:9px 11px}
+@media(max-width:650px){.weaponBar{gap:6px}.weaponBar>span{width:100%}.weaponButton{flex:1;padding:9px 7px}.weaponBar small{width:100%;margin:0}.leaveButton{font-size:10px;padding:8px}}
