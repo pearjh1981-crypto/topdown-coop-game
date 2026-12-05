@@ -1,7 +1,7 @@
 const socket = io({ autoConnect: false });
 let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
-const weaponStats = { sword: { range: 105, label: "근거리 · 최고 공격력" }, staff: { range: 270, label: "중거리 · 범위 공격" }, bow: { range: 500, label: "장거리 · 원거리 공격" } };
+const weaponStats = { sword: { range: 105, cooldown: 650, label: "근거리 · 최고 공격력" }, staff: { range: 270, cooldown: 950, label: "중거리 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "장거리 · 원거리 공격" } };
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
@@ -134,7 +134,7 @@ stick.addEventListener("pointerup", release);
 stick.addEventListener("pointercancel", release);
 
 function autoAttack() {
-  if (!state || !state.started || Date.now() - lastAttack < 450) return;
+  if (!state || !state.started || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
   lastAttack = Date.now();
   const p = state.players.find(x => x.id === me);
   if (!p) return;
