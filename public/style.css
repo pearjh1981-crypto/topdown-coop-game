@@ -438,3 +438,9 @@ body:has(#homeScreen:not([hidden])){background:#0874b5;color:#fff}
 .friendRow button{padding:7px 9px;font-size:10px}.isOnline{color:#72e7a8;font-size:10px}.isOffline{color:#a0a9bc;font-size:10px}
 .friendPanel select{display:block;width:100%;padding:10px;margin:6px 0;background:#111a30;color:#fff;border:1px solid #52658e;border-radius:9px}
 .friendPanel #friendMsg{margin-top:10px}
+
+#menuScreen.featureScreen{overflow-y:auto}
+#menuScreen .menuDetail{max-height:calc(100dvh - 230px);overflow:auto}
+.friendPanel{color:inherit}.friendPanel h3{font-size:18px}
+.friendRow button{white-space:nowrap}
+.homeBottom button{border-radius:10px}
