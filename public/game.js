@@ -44,7 +44,10 @@ async function authenticate(endpoint) {
     $("signedName").textContent = data.username;
     $("authPanel").hidden = true;
     $("roomActions").hidden = false;
-    $("bottomNav").hidden = false;
+    $("bottomNav").hidden = true;
+    $("lobby").hidden = true;
+    $("homeScreen").hidden = false;
+    $("homeUsername").textContent = data.username;
     $("lobbyMsg").textContent = "서버 연결 중...";
     socket.auth = { token: authToken };
     socket.connect();
@@ -75,7 +78,7 @@ socket.on("connect_error", error => {
     $("roomActions").hidden = true; $("authPanel").hidden = false;
   }
 });
-if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("bottomNav").hidden = false; $("signedName").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); loadPersistentInventory(); }
+if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = true; $("signedName").textContent = "저장된 계정"; $("homeUsername").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); loadPersistentInventory(); }
 $("startGame").onclick = () => socket.emit("startRoom", r => {
   if (!r.ok) $("waitingMsg").textContent = r.error;
 });
@@ -85,6 +88,7 @@ function result(r) {
   me = r.playerId;
   if (r.player?.weapon) currentWeapon = r.player.weapon;
   $("lobby").hidden = true;
+  $("homeScreen").hidden = true;
   activeMainView = "waiting";
   $("waitingRoom").hidden = false;
   $("waitingCode").textContent = r.code;
@@ -242,14 +246,17 @@ function draw() {
     const visual = smoothEntity("enemy", e);
     const q = pos(visual);
     const wobble = Math.sin(now / 105 + e.x * .02) * 2;
+    const attackLean = e.attacking ? 7 : 0;
     ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15 + wobble*.25, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(q.x, q.y + wobble);
-    ctx.shadowColor = "#7ce5a0"; ctx.shadowBlur = 7 + Math.sin(now/130)*3;
-    ctx.fillStyle = "#4b9b79"; ctx.beginPath(); ctx.arc(0, 0, 13 + wobble*.2, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(q.x + attackLean, q.y + wobble);
+    ctx.shadowColor = e.attacking ? "#ff654e" : "#7ce5a0"; ctx.shadowBlur = e.attacking ? 18 : 7 + Math.sin(now/130)*3;
+    ctx.fillStyle = e.attacking ? "#ff795f" : "#4b9b79"; ctx.beginPath(); ctx.arc(0, 0, 13 + wobble*.2, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
     ctx.fillStyle = "#76d9a1"; ctx.beginPath(); ctx.arc(-4, -5, 6, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(-4, -1, 2, 0, Math.PI * 2); ctx.arc(5, -1, 2, 0, Math.PI * 2); ctx.fill();
+    if(e.attacking){ctx.strokeStyle="#ffd1a8";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(attackLean+7,-2);ctx.lineTo(attackLean+20,8);ctx.stroke();}
     ctx.restore();
+    if(e.attacking){ctx.save();ctx.strokeStyle="#ff8b6c";ctx.lineWidth=4;ctx.globalAlpha=.85;ctx.beginPath();ctx.moveTo(q.x-9,q.y-5);ctx.lineTo(q.x+18,q.y+8);ctx.stroke();ctx.restore();}
     ctx.fillStyle = "#14251f"; ctx.fillRect(q.x - 17, q.y - 24, 34, 5);
     ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 24, 34 * e.hp / e.maxHp, 5);
   }
@@ -466,11 +473,12 @@ async function loadPersistentInventory() {
   }
 }
 function hideMainScreens() {
-  ["lobby","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
+  ["lobby","homeScreen","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
-  if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
+  if (view === "home") $("homeScreen").hidden = false;
+  else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "menu") $("menuScreen").hidden = false;
   else if (view === "game" && state?.started) $("game").hidden = false;
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
@@ -489,9 +497,9 @@ function renderRunLoadout() {
 let selectedInventoryItemId = null;
 let selectedEquipSlot = "weapon";
 const itemDetails = {
-  sword:{stats:"공격력 55 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나에게 강한 피해를 줘."},
-  staff:{stats:"공격력 26 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터에게도 피해를 줘."},
-  bow:{stats:"공격력 34 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적도 공격할 수 있어."},
+  sword:{stats:"공격력 2 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나를 공격해."},
+  staff:{stats:"공격력 1 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
+  bow:{stats:"공격력 1 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적을 공격해."},
   "starter-armor":{stats:"방어 장비 · 초보자 등급",skill:"갑옷 장착 정보는 저장돼. 몬스터의 플레이어 피해 기능은 아직 구현 전이야."},
   "gravity-rune":{stats:"중력 룬 · 희귀도 고급",skill:"중력 효과는 설명용이며 실제 몬스터 끌어당김은 아직 구현 전이야."},
   "vampire-rune":{stats:"흡혈 룬 · 희귀도 고급",skill:"흡혈 효과는 설명용이며 실제 체력 회복은 아직 구현 전이야."},
@@ -537,7 +545,15 @@ async function equipSelectedItem(){
 }
 $("navEquipment").onclick=()=>showMainView("equipment");
 $("navMenu").onclick=()=>showMainView("menu");
-$("navPlay").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
+$("navPlay").onclick=()=>showMainView("home");
+$("homeStart").onclick=()=>socket.emit("createRoom",result);
+$("homeMenu").onclick=()=>showMainView("menu");
+document.querySelectorAll("[data-home-view]").forEach(b=>b.addEventListener("click",()=>{
+  const v=b.dataset.homeView;
+  if(v==="friends"||v==="trades"){showMainView("menu");renderFriendsPanel(v==="trades");}
+  else if(v==="missions"||v==="collection"){showMainView("menu");$("menuDetail").textContent=v==="missions"?"임무 시스템은 준비 중이야.":"몬스터 도감은 준비 중이야.";}
+  else showMainView(v);
+}));
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
@@ -549,7 +565,7 @@ $("menuDetail").addEventListener("click", e => {
   renderThemeSettings();
 });
 document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
-  const content={friends:"친구 목록과 친구 초대 기능은 준비 중이야.",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
+  const content={friends:"친구 검색 및 요청을 불러오는 중...",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
   if(b.dataset.menu==="settings"){renderThemeSettings();return;}
   $("menuDetail").innerHTML=content[b.dataset.menu];
   const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
