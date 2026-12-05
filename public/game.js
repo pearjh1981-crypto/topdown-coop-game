@@ -489,13 +489,13 @@ function renderRunLoadout() {
 let selectedInventoryItemId = null;
 let selectedEquipSlot = "weapon";
 const itemDetails = {
-  sword:{stats:"공격력 +40 · 사거리 짧음",skill:"연속 베기: 가까운 적을 강하게 공격해."},
-  staff:{stats:"공격력 +26 · 사거리 310 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터에게도 피해를 줘."},
-  bow:{stats:"공격력 +18 · 사거리 500",skill:"정밀 사격: 먼 거리의 적도 공격할 수 있어."},
-  "starter-armor":{stats:"최대 체력 +30 · 방어력 +8",skill:"수호: 받는 피해를 줄여 줘."},
-  "gravity-rune":{stats:"범위 +15%",skill:"중력장: 주변 적을 끌어당기는 효과."},
-  "vampire-rune":{stats:"흡혈 +8%",skill:"흡혈: 적에게 준 피해 일부를 회복해."},
-  "flame-rune":{stats:"추가 화염 피해 +12",skill:"화염: 공격한 적에게 추가 화염 피해를 줘."}
+  sword:{stats:"공격력 55 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나에게 강한 피해를 줘."},
+  staff:{stats:"공격력 26 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터에게도 피해를 줘."},
+  bow:{stats:"공격력 34 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적도 공격할 수 있어."},
+  "starter-armor":{stats:"방어 장비 · 초보자 등급",skill:"갑옷 장착 정보는 저장돼. 몬스터의 플레이어 피해 기능은 아직 구현 전이야."},
+  "gravity-rune":{stats:"중력 룬 · 희귀도 고급",skill:"중력 효과는 설명용이며 실제 몬스터 끌어당김은 아직 구현 전이야."},
+  "vampire-rune":{stats:"흡혈 룬 · 희귀도 고급",skill:"흡혈 효과는 설명용이며 실제 체력 회복은 아직 구현 전이야."},
+  "flame-rune":{stats:"화염 룬 · 희귀도 고급",skill:"화염 효과는 설명용이며 실제 추가 피해는 아직 구현 전이야."}
 };
 function getInventoryItem(id){return Object.values(inventoryItems).flat().find(item=>item.id===String(id));}
 function renderItemDetail(){
