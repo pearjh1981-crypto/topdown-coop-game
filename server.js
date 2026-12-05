@@ -32,7 +32,7 @@ async function initDatabase() {
     console.warn("DATABASE_URL is not configured. Account and persistent save features are disabled.");
     return;
   }
-  await pool.query(\`
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS game_accounts (
       id BIGSERIAL PRIMARY KEY,
       username VARCHAR(16) NOT NULL UNIQUE,
@@ -58,7 +58,7 @@ async function initDatabase() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS game_sessions_expiry_idx ON game_sessions(expires_at);
-  \`);
+  `);
   dbReady = true;
   console.log("Game account database ready");
 }
@@ -178,13 +178,13 @@ async function loadPlayer(socket) {
 
 async function savePlayer(p) {
   if (!dbReady || !p?.accountId) return;
-  await pool.query(\`
+  await pool.query(`
     INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,updated_at)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,NOW())
     ON CONFLICT(account_id) DO UPDATE SET player_name=EXCLUDED.player_name,x=EXCLUDED.x,y=EXCLUDED.y,
       hp=EXCLUDED.hp,coins=EXCLUDED.coins,xp=EXCLUDED.xp,equipped_weapon=EXCLUDED.equipped_weapon,
       owned_weapons=EXCLUDED.owned_weapons,updated_at=NOW()
-  \`, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS)])
+  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS)])
     .catch(err => console.error("Save error:", err.message));
 }
 
