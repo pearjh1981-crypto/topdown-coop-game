@@ -160,7 +160,7 @@ function loop() {
   const p = state.players.find(x => x.id === me);
   if (p && (dx || dy) && Date.now() - lastMove > 45) {
     lastMove = Date.now();
-    socket.emit("move", { x: p.x + dx * 13, y: p.y + dy * 13 });
+    socket.emit("move", { x: p.x + dx * 22, y: p.y + dy * 22 });
   }
   autoAttack();
   draw();
@@ -244,14 +244,22 @@ function draw() {
     const bob = Math.sin(now / 180 + p.x) * 1.5;
     ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 10, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(q.x, q.y + bob);
-    // Robe/body
-    ctx.fillStyle = isMe ? "#e8b85f" : "#879aff";
-    ctx.beginPath(); ctx.moveTo(-11, -4); ctx.lineTo(11, -4); ctx.lineTo(14, 12); ctx.lineTo(-14, 12); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = isMe ? "#fff0b4" : "#d7ddff"; ctx.lineWidth = 2; ctx.stroke();
-    // Head and hood
-    ctx.fillStyle = "#f2c9a0"; ctx.beginPath(); ctx.arc(0, -9, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = isMe ? "#8c6ad5" : "#5368bd";
-    ctx.beginPath(); ctx.arc(0, -12, 9, Math.PI, Math.PI * 2); ctx.lineTo(8, -8); ctx.lineTo(-8, -8); ctx.closePath(); ctx.fill();
+    // Mouse adventurer: round ears, soft body, muzzle and tail.
+    ctx.strokeStyle = "#c7a6a0"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-8, 8); ctx.quadraticCurveTo(-25, 16, -22, 27); ctx.stroke();
+    ctx.fillStyle = isMe ? "#8b8797" : "#7788b8";
+    ctx.beginPath(); ctx.ellipse(0, 2, 12, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#d8b9b6";
+    ctx.beginPath(); ctx.arc(-8, -11, 6, 0, Math.PI * 2); ctx.arc(8, -11, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isMe ? "#aaa4b5" : "#aab9df";
+    ctx.beginPath(); ctx.arc(0, -7, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f2d8d5";
+    ctx.beginPath(); ctx.ellipse(0, -3, 5, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#5b3545"; ctx.beginPath(); ctx.arc(0, -5, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#252536";
+    ctx.beginPath(); ctx.arc(-4, -9, 1.5, 0, Math.PI * 2); ctx.arc(4, -9, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#f1e5e8"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-4, -3); ctx.lineTo(-13, -5); ctx.moveTo(4, -3); ctx.lineTo(13, -5); ctx.stroke();
     // Equipped weapon silhouette points toward the nearest enemy.
     ctx.rotate(angle);
     if (p.weapon === "sword") {
