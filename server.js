@@ -57,6 +57,41 @@ async function initDatabase() {
       owned_weapons JSONB NOT NULL DEFAULT '["sword","staff","bow"]'::jsonb,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS equipped_armor TEXT;
+    ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS equipped_runes JSONB NOT NULL DEFAULT '[]'::jsonb;
+    CREATE TABLE IF NOT EXISTS account_inventory (
+      id BIGSERIAL PRIMARY KEY,
+      account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      item_type TEXT NOT NULL CHECK (item_type IN ('weapon','armor','rune')),
+      item_key TEXT NOT NULL,
+      rarity TEXT NOT NULL DEFAULT 'common' CHECK (rarity IN ('common','uncommon','rare','epic','legendary','mythic')),
+      item_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+      source_run_id TEXT,
+      obtained_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS account_inventory_owner_idx ON account_inventory(account_id, obtained_at DESC);
+    CREATE TABLE IF NOT EXISTS run_settlements (
+      account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      run_id TEXT NOT NULL,
+      coins INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0),
+      xp INTEGER NOT NULL DEFAULT 0 CHECK (xp >= 0),
+      loot JSONB NOT NULL DEFAULT '[]'::jsonb,
+      settled_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(account_id, run_id)
+    );
+    CREATE TABLE IF NOT EXISTS mythic_ownership (
+      item_type TEXT PRIMARY KEY CHECK (item_type IN ('mythic_sword','mythic_staff','mythic_bow')),
+      account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    INSERT INTO account_inventory(account_id,item_type,item_key,rarity)
+    SELECT ap.account_id,'weapon',w,'common'
+    FROM account_progress ap
+    CROSS JOIN LATERAL jsonb_array_elements_text(ap.owned_weapons) AS w
+    WHERE NOT EXISTS (
+      SELECT 1 FROM account_inventory ai
+      WHERE ai.account_id=ap.account_id AND ai.item_type='weapon' AND ai.item_key=w
+    );
     CREATE INDEX IF NOT EXISTS game_sessions_expiry_idx ON game_sessions(expires_at);
   `);
   dbReady = true;
@@ -128,6 +163,84 @@ app.post("/api/login", requireDatabase, async (req, res) => {
     res.status(500).json({ ok: false, error: "로그인에 실패했어요. 잠시 후 다시 시도해 주세요." });
   }
 });
+
+async function requireAccount(req, res, next) {
+  try {
+    const header = String(req.headers.authorization || "");
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    const account = await accountFromToken(token);
+    if (!account) return res.status(401).json({ ok: false, error: "로그인이 필요해요." });
+    req.account = account;
+    next();
+  } catch (err) {
+    console.error("Account auth error:", err.message);
+    res.status(500).json({ ok: false, error: "계정 정보를 확인하지 못했어요." });
+  }
+}
+
+app.get("/api/me", requireDatabase, requireAccount, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT player_name, xp, coins, equipped_weapon, equipped_armor, equipped_runes FROM account_progress WHERE account_id=$1",
+      [req.account.id]
+    );
+    res.json({ ok: true, username: req.account.username, progress: result.rows[0] || null });
+  } catch (err) {
+    console.error("Profile load error:", err.message);
+    res.status(500).json({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." });
+  }
+});
+
+app.get("/api/inventory", requireDatabase, requireAccount, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT id, item_type, item_key, rarity, item_data, source_run_id, obtained_at FROM account_inventory WHERE account_id=$1 ORDER BY obtained_at DESC, id DESC",
+      [req.account.id]
+    );
+    res.json({ ok: true, items: result.rows });
+  } catch (err) {
+    console.error("Inventory load error:", err.message);
+    res.status(500).json({ ok: false, error: "인벤토리를 불러오지 못했어요." });
+  }
+});
+
+app.post("/api/equip", requireDatabase, requireAccount, async (req, res) => {
+  const slot = String(req.body.slot || "");
+  const itemId = Number(req.body.itemId);
+  const validSlots = new Set(["weapon", "armor", "rune1", "rune2"]);
+  if (!validSlots.has(slot) || !Number.isSafeInteger(itemId) || itemId <= 0)
+    return res.status(400).json({ ok: false, error: "장착 정보가 올바르지 않아요." });
+  try {
+    const found = await pool.query(
+      "SELECT item_type, item_key FROM account_inventory WHERE id=$1 AND account_id=$2",
+      [itemId, req.account.id]
+    );
+    const item = found.rows[0];
+    if (!item) return res.status(404).json({ ok: false, error: "보유하지 않은 아이템이에요." });
+    const expectedType = slot === "weapon" ? "weapon" : slot === "armor" ? "armor" : "rune";
+    if (item.item_type !== expectedType)
+      return res.status(400).json({ ok: false, error: "해당 슬롯에 장착할 수 없는 아이템이에요." });
+    if (slot === "weapon" && !WEAPONS[item.item_key])
+      return res.status(400).json({ ok: false, error: "아직 사용할 수 없는 무기예요." });
+    if (slot === "weapon") {
+      await pool.query("UPDATE account_progress SET equipped_weapon=$1, updated_at=NOW() WHERE account_id=$2", [item.item_key, req.account.id]);
+    } else if (slot === "armor") {
+      await pool.query("UPDATE account_progress SET equipped_armor=$1, updated_at=NOW() WHERE account_id=$2", [item.item_key, req.account.id]);
+    } else {
+      const current = await pool.query("SELECT equipped_runes FROM account_progress WHERE account_id=$1", [req.account.id]);
+      const runes = Array.isArray(current.rows[0]?.equipped_runes) ? current.rows[0].equipped_runes : [];
+      const index = slot === "rune1" ? 0 : 1;
+      runes[index] = item.item_key;
+      const cleaned = runes.filter(Boolean).slice(0, 2);
+      await pool.query("UPDATE account_progress SET equipped_runes=$1::jsonb, updated_at=NOW() WHERE account_id=$2", [JSON.stringify(cleaned), req.account.id]);
+    }
+    res.json({ ok: true, slot, item });
+  } catch (err) {
+    console.error("Equip error:", err.message);
+    res.status(500).json({ ok: false, error: "아이템을 장착하지 못했어요." });
+  }
+});
+
 app.post("/api/logout", requireDatabase, async (req, res) => {
   const token = String(req.body.token || "");
   if (token) await pool.query("DELETE FROM game_sessions WHERE token_hash=$1", [tokenHash(token)]);
@@ -318,13 +431,16 @@ io.on("connection", socket => {
   socket.on("claimMythic", async ({ itemId }, cb = () => {}) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     if (!r || !p) return cb({ ok: false, error: "게임 방에 없습니다." });
+    const allowed = new Set(["mythic_sword", "mythic_staff", "mythic_bow"]);
+    const mythicType = String(itemId || "");
+    if (!allowed.has(mythicType)) return cb({ ok: false, error: "존재하지 않는 신화 무기예요." });
     try {
       const result = await pool.query(
-        "INSERT INTO mythic_ownership(item_id, player_id) VALUES($1,$2) ON CONFLICT(item_id) DO NOTHING RETURNING item_id",
-        [String(itemId), p.id]
+        "INSERT INTO mythic_ownership(item_type, account_id) VALUES($1,$2) ON CONFLICT(item_type) DO NOTHING RETURNING item_type",
+        [mythicType, p.accountId]
       );
-      cb(result.rowCount ? { ok: true } : { ok: false, error: "이미 다른 플레이어가 소유한 신화 장비입니다." });
-    } catch (e) { cb({ ok: false, error: "신화 장비 데이터베이스를 확인해 주세요." }); }
+      cb(result.rowCount ? { ok: true } : { ok: false, error: "이미 다른 플레이어가 소유한 신화 무기입니다." });
+    } catch (e) { console.error("Mythic claim error:", e.message); cb({ ok: false, error: "신화 장비 데이터베이스를 확인해 주세요." }); }
   });
   const saveTimer = setInterval(() => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);

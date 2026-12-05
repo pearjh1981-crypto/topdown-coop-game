@@ -68,9 +68,9 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .equipmentStats>div{background:#111a30;border:1px solid #3c4a6b;border-radius:12px;padding:12px}
 .equipmentStats small{display:block;color:#9eabc9;font-size:10px}
 .equipmentStats b{font-size:14px}
-.equipSlots{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 20px}
-.equipSlot{grid-column:span 2;min-height:112px;background:#111a30;border:1px solid #52658e;border-radius:13px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:5px}
-.equipSlot:nth-child(1),.equipSlot:nth-child(2){grid-column:span 3}
+.equipSlots{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0 20px}
+.equipSlot{grid-column:span 1;min-height:112px;background:#111a30;border:1px solid #52658e;border-radius:13px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.equipSlot:nth-child(1),.equipSlot:nth-child(2){grid-column:span 1}
 .equipSlot span{font-size:24px;color:#b7c4ff}
 .equipSlot small{font-size:10px;color:#9eabc9}
 .equipSlot strong{font-size:11px;color:#ffdb86}

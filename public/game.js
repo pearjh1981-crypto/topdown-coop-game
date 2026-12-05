@@ -318,18 +318,51 @@ $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
 
 let activeMainView = "lobby";
 let inventoryCategory = "weapon";
-const inventoryItems = {
-  weapon: [{id:"sword",name:"검",detail:"근거리 · 공격형"},{id:"staff",name:"지팡이",detail:"중거리 · 범위형"},{id:"bow",name:"활",detail:"장거리 · 원거리형"}],
-  armor: [{id:"starter-armor",name:"초보자 갑옷",detail:"기본 방어구"}],
-  rune: [{id:"swift-rune",name:"신속의 룬",detail:"이동 관련 효과"},{id:"power-rune",name:"힘의 룬",detail:"공격 관련 효과"},{id:"vital-rune",name:"생명의 룬",detail:"체력 관련 효과"}]
+let inventoryItems = { weapon: [], armor: [], rune: [] };
+let equippedItems = { weapon: "staff", armor: null, rune1: null, rune2: null };
+const itemNames = {
+  sword:"검", staff:"마법 지팡이", bow:"활",
+  "starter-armor":"초보자 갑옷",
+  "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬"
 };
-let equippedItems = JSON.parse(localStorage.getItem("mouseHunterEquipment") || '{"weapon":"staff","armor":null,"rune1":null,"rune2":null,"rune3":null}');
+async function loadPersistentInventory() {
+  if (!authToken) return;
+  try {
+    const headers = { Authorization: "Bearer " + authToken };
+    const [inventoryResponse, profileResponse] = await Promise.all([
+      fetch("/api/inventory", { headers }), fetch("/api/me", { headers })
+    ]);
+    const inventoryData = await inventoryResponse.json();
+    const profileData = await profileResponse.json();
+    if (!inventoryResponse.ok || !inventoryData.ok) throw new Error(inventoryData.error || "인벤토리 조회 실패");
+    inventoryItems = { weapon: [], armor: [], rune: [] };
+    for (const row of inventoryData.items || []) {
+      const key = row.item_key;
+      const type = row.item_type;
+      if (!inventoryItems[type]) continue;
+      inventoryItems[type].push({
+        id: String(row.id), key, name: itemNames[key] || key,
+        detail: row.rarity || "common", rarity: row.rarity
+      });
+    }
+    if (profileData.ok && profileData.progress) {
+      equippedItems.weapon = profileData.progress.equipped_weapon || "staff";
+      equippedItems.armor = profileData.progress.equipped_armor || null;
+      const runes = Array.isArray(profileData.progress.equipped_runes) ? profileData.progress.equipped_runes : [];
+      equippedItems.rune1 = runes[0] || null;
+      equippedItems.rune2 = runes[1] || null;
+    }
+    renderInventory();
+  } catch (error) {
+    console.warn("Persistent inventory load failed:", error.message);
+  }
+}
 function hideMainScreens() {
   ["lobby","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
-  if (view === "equipment") $("equipmentScreen").hidden = false;
+  if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "menu") $("menuScreen").hidden = false;
   else if (view === "game" && state?.started) $("game").hidden = false;
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
@@ -341,19 +374,27 @@ function renderInventory() {
   $("inventoryList").innerHTML = inventoryItems[inventoryCategory].map(item =>
     '<button class="inventoryItem" data-item="'+item.id+'"><b>'+item.name+'</b><small>'+item.detail+'</small></button>'
   ).join("");
-  const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2",rune3:"equippedRune3"};
+  const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
   for(const [slot,id] of Object.entries(labels)){
     const item=Object.values(inventoryItems).flat().find(x=>x.id===equippedItems[slot]);
     $(id).textContent=item?.name||"비어 있음";
   }
 }
 function setInventoryCategory(category){inventoryCategory=category;renderInventory();}
-function chooseInventoryItem(itemId) {
+async function chooseInventoryItem(itemId) {
   const item=Object.values(inventoryItems).flat().find(x=>x.id===itemId); if(!item)return;
-  const slot=inventoryCategory==="weapon"?"weapon":inventoryCategory==="armor"?"armor":(["rune1","rune2","rune3"].find(s=>!equippedItems[s])||"rune1");
-  equippedItems[slot]=itemId; localStorage.setItem("mouseHunterEquipment",JSON.stringify(equippedItems)); renderInventory();
+  const slot=inventoryCategory==="weapon"?"weapon":inventoryCategory==="armor"?"armor":(!equippedItems.rune1?"rune1":"rune2");
+  try {
+    const response=await fetch("/api/equip",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+authToken},body:JSON.stringify({slot,itemId:Number(itemId)})});
+    const data=await response.json();
+    if(!response.ok||!data.ok){$("menuDetail").textContent=data.error||"장착에 실패했어요.";return;}
+    if(slot==="weapon") equippedItems.weapon=item.key;
+    else if(slot==="armor") equippedItems.armor=item.key;
+    else equippedItems[slot]=item.key;
+    renderInventory();
+  } catch(error) { $("menuDetail").textContent="서버에 연결할 수 없어요."; }
 }
-$("navEquipment").onclick=()=>{showMainView("equipment");renderInventory();};
+$("navEquipment").onclick=()=>{showMainView("equipment");loadPersistentInventory();};
 $("navMenu").onclick=()=>showMainView("menu");
 $("navPlay").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
 $("backFromEquipment").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
