@@ -44,9 +44,8 @@ async function authenticate(endpoint) {
     $("signedName").textContent = data.username;
     $("authPanel").hidden = true;
     $("roomActions").hidden = false;
-    $("bottomNav").hidden = true;
     $("lobby").hidden = true;
-    $("homeScreen").hidden = false;
+    showMainView("home");
     $("homeUsername").textContent = data.username;
     $("lobbyMsg").textContent = "서버 연결 중...";
     socket.auth = { token: authToken };
@@ -320,45 +319,31 @@ function draw() {
     ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 10, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(q.x, q.y + bob);
     ctx.scale(isMe ? facing : 1, 1);
-    // Mouse adventurer: round ears, soft body, muzzle and tail.
-    ctx.strokeStyle = "#c7a6a0"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(-8, 8); ctx.quadraticCurveTo(-25, 16 + stride, -22, 27 + stride); ctx.stroke();
-    ctx.fillStyle = "#d2b5aa";
+    // Simple human adventurer: clean silhouette, no animal features or hand-held clutter.
+    ctx.fillStyle = isMe ? "#426b9b" : "#687b9a";
     ctx.beginPath();
-    ctx.ellipse(-6 + stride, 13, 4, 3, 0, 0, Math.PI * 2);
-    ctx.ellipse(6 - stride, 13, 4, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = isMe ? "#8b8797" : "#7788b8";
-    ctx.beginPath(); ctx.ellipse(0, 2 + Math.abs(stride)*.2, 12, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.moveTo(-9, -1); ctx.quadraticCurveTo(-13, 5, -11, 17 + stride);
+    ctx.lineTo(-7, 20 + stride); ctx.lineTo(-4, 9 + stride);
+    ctx.lineTo(4, 9 - stride); ctx.lineTo(7, 20 - stride);
+    ctx.lineTo(11, 17 - stride); ctx.quadraticCurveTo(13, 5, 9, -1);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#d9b18e";
+    ctx.beginPath(); ctx.arc(0, -9, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#493b36";
+    ctx.beginPath(); ctx.arc(0, -13, 9, Math.PI, Math.PI * 2); ctx.lineTo(8, -8); ctx.quadraticCurveTo(0, -14, -8, -7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#242a35";
+    ctx.beginPath(); ctx.arc(-3, -9, 1.2, 0, Math.PI * 2); ctx.arc(3, -9, 1.2, 0, Math.PI * 2); ctx.fill();
     if (p.armor) {
       ctx.strokeStyle = "#e7d5a1"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, 2, 12, .18, Math.PI - .18); ctx.stroke();
-      ctx.fillStyle = "#b69a68"; ctx.fillRect(-8, 1, 16, 7);
+      ctx.beginPath(); ctx.roundRect(-10, -1, 20, 18, 5); ctx.stroke();
     }
-    ctx.fillStyle = "#d8b9b6";
-    ctx.beginPath(); ctx.arc(-8, -11 - Math.abs(stride)*.15, 6, 0, Math.PI * 2); ctx.arc(8, -11 - Math.abs(stride)*.15, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = isMe ? "#aaa4b5" : "#aab9df";
-    ctx.beginPath(); ctx.arc(0, -7, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f2d8d5";
-    ctx.beginPath(); ctx.ellipse(0, -3, 5, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#5b3545"; ctx.beginPath(); ctx.arc(0, -5, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#252536";
-    ctx.beginPath(); ctx.arc(-4, -9, 1.5, 0, Math.PI * 2); ctx.arc(4, -9, 1.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#f1e5e8"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(-4, -3); ctx.lineTo(-13, -5); ctx.moveTo(4, -3); ctx.lineTo(13, -5); ctx.stroke();
-    // Equipped weapon silhouette points toward the nearest enemy.
-    ctx.rotate(angle);
-    if (p.weapon === "sword") {
-      ctx.strokeStyle = "#dce8ff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(5, 2); ctx.lineTo(24, -8); ctx.stroke();
-      ctx.strokeStyle = "#b98a52"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(9, -1); ctx.lineTo(14, 8); ctx.stroke();
-    } else if (p.weapon === "bow") {
-      ctx.strokeStyle = "#c99a61"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(12, -3, 10, -1.2, 1.2); ctx.stroke();
-      ctx.strokeStyle = "#e6e9f5"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8, -12); ctx.lineTo(8, 6); ctx.stroke();
-    } else {
-      ctx.strokeStyle = "#b78b60"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(5, 3); ctx.lineTo(19, -8); ctx.stroke();
-      ctx.shadowColor = "#7defff"; ctx.shadowBlur = 12; ctx.fillStyle = "#9cf5ff";
-      ctx.beginPath(); ctx.arc(20, -9, 4 + Math.sin(now / 100) * .7, 0, Math.PI * 2); ctx.fill();
-    }
+    ctx.strokeStyle = "#d9b18e"; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-9, 1); ctx.lineTo(-13, 10 + stride);
+    ctx.moveTo(9, 1); ctx.lineTo(13, 10 - stride);
+    ctx.moveTo(-4, 18 + stride); ctx.lineTo(-5, 24 + stride);
+    ctx.moveTo(4, 18 - stride); ctx.lineTo(5, 24 - stride);
+    ctx.stroke();
     ctx.shadowBlur = 0;
     if (Array.isArray(p.runes)) p.runes.slice(0, 2).forEach((rune, index) => {
       const pulse = 3 + Math.sin(now / 180 + index * Math.PI) * .8;
@@ -480,6 +465,8 @@ function hideMainScreens() {
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
+  const showBottomNav = ["home", "equipment", "menu"].includes(view);
+  $("bottomNav").hidden = !showBottomNav;
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "menu") $("menuScreen").hidden = false;
