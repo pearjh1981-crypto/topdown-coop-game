@@ -29,6 +29,7 @@ async function authenticate(endpoint) {
     $("signedName").textContent = data.username;
     $("authPanel").hidden = true;
     $("roomActions").hidden = false;
+    $("bottomNav").hidden = false;
     $("lobbyMsg").textContent = "서버 연결 중...";
     socket.auth = { token: authToken };
     socket.connect();
@@ -43,7 +44,7 @@ $("logout").onclick = async () => {
   socket.disconnect();
   try { await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: authToken }) }); } catch (_) {}
   localStorage.removeItem("starlightToken"); authToken = "";
-  $("roomActions").hidden = true; $("authPanel").hidden = false;
+  $("roomActions").hidden = true; $("authPanel").hidden = false; $("bottomNav").hidden = true;
   $("password").value = ""; $("authMsg").textContent = "로그아웃했어요.";
 };
 socket.on("connect", () => $("lobbyMsg").textContent = "서버 연결 완료");
@@ -54,7 +55,7 @@ socket.on("connect_error", error => {
     $("roomActions").hidden = true; $("authPanel").hidden = false;
   }
 });
-if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("signedName").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); }
+if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("bottomNav").hidden = false; $("signedName").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); }
 $("startGame").onclick = () => socket.emit("startRoom", r => {
   if (!r.ok) $("waitingMsg").textContent = r.error;
 });
@@ -65,6 +66,7 @@ function result(r) {
   if (r.player?.weapon) currentWeapon = r.player.weapon;
   updateWeaponUI();
   $("lobby").hidden = true;
+  activeMainView = "waiting";
   $("waitingRoom").hidden = false;
   $("waitingCode").textContent = r.code;
   $("roomLabel").textContent = r.code;
@@ -75,12 +77,9 @@ function result(r) {
 socket.on("state", s => {
   state = s;
   renderHud();
-  if (s.started) {
-    $("waitingRoom").hidden = true;
-    $("game").hidden = false;
-  } else {
-    $("waitingRoom").hidden = false;
-    $("game").hidden = true;
+  if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "game") {
+    if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; }
+    else { activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("game").hidden = true; }
   }
 });
 
@@ -316,3 +315,54 @@ $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = false;
   $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
 });
+
+let activeMainView = "lobby";
+let inventoryCategory = "weapon";
+const inventoryItems = {
+  weapon: [{id:"sword",name:"검",detail:"근거리 · 공격형"},{id:"staff",name:"지팡이",detail:"중거리 · 범위형"},{id:"bow",name:"활",detail:"장거리 · 원거리형"}],
+  armor: [{id:"starter-armor",name:"초보자 갑옷",detail:"기본 방어구"}],
+  rune: [{id:"swift-rune",name:"신속의 룬",detail:"이동 관련 효과"},{id:"power-rune",name:"힘의 룬",detail:"공격 관련 효과"},{id:"vital-rune",name:"생명의 룬",detail:"체력 관련 효과"}]
+};
+let equippedItems = JSON.parse(localStorage.getItem("mouseHunterEquipment") || '{"weapon":"staff","armor":null,"rune1":null,"rune2":null,"rune3":null}');
+function hideMainScreens() {
+  ["lobby","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
+}
+function showMainView(view) {
+  activeMainView = view; hideMainScreens();
+  if (view === "equipment") $("equipmentScreen").hidden = false;
+  else if (view === "menu") $("menuScreen").hidden = false;
+  else if (view === "game" && state?.started) $("game").hidden = false;
+  else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
+  else $("lobby").hidden = false;
+}
+function renderInventory() {
+  $("inventoryCategory").textContent = inventoryCategory === "weapon" ? "장비" : inventoryCategory === "armor" ? "갑옷" : "룬";
+  document.querySelectorAll(".inventoryTab").forEach(b => b.classList.toggle("active",b.dataset.category===inventoryCategory));
+  $("inventoryList").innerHTML = inventoryItems[inventoryCategory].map(item =>
+    '<button class="inventoryItem" data-item="'+item.id+'"><b>'+item.name+'</b><small>'+item.detail+'</small></button>'
+  ).join("");
+  const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2",rune3:"equippedRune3"};
+  for(const [slot,id] of Object.entries(labels)){
+    const item=Object.values(inventoryItems).flat().find(x=>x.id===equippedItems[slot]);
+    $(id).textContent=item?.name||"비어 있음";
+  }
+}
+function setInventoryCategory(category){inventoryCategory=category;renderInventory();}
+function chooseInventoryItem(itemId) {
+  const item=Object.values(inventoryItems).flat().find(x=>x.id===itemId); if(!item)return;
+  const slot=inventoryCategory==="weapon"?"weapon":inventoryCategory==="armor"?"armor":(["rune1","rune2","rune3"].find(s=>!equippedItems[s])||"rune1");
+  equippedItems[slot]=itemId; localStorage.setItem("mouseHunterEquipment",JSON.stringify(equippedItems)); renderInventory();
+}
+$("navEquipment").onclick=()=>{showMainView("equipment");renderInventory();};
+$("navMenu").onclick=()=>showMainView("menu");
+$("navPlay").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
+$("backFromEquipment").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
+$("backFromMenu").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
+document.querySelectorAll(".inventoryTab").forEach(b=>b.onclick=()=>setInventoryCategory(b.dataset.category));
+$("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(b)chooseInventoryItem(b.dataset.item);});
+document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
+  const content={friends:"친구 목록과 친구 초대 기능은 준비 중이야.",settings:"게임 설정 기능은 준비 중이야.",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
+  $("menuDetail").innerHTML=content[b.dataset.menu];
+  const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
+});
+const oldStateHandler = null;
