@@ -20,12 +20,13 @@ const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 const tokenHash = token => crypto.createHash("sha256").update(token).digest("hex");
 const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString("hex");
 const WEAPONS = {
-  sword: { name: "검", range: 105, damage: 55, cooldown: 650, area: 0 },
-  staff: { name: "지팡이", range: 310, damage: 26, cooldown: 950, area: 105 },
-  bow: { name: "활", range: 500, damage: 34, cooldown: 800, area: 0 }
+  sword: { name: "검", range: 105, damage: 2, cooldown: 650, area: 0 },
+  staff: { name: "지팡이", range: 310, damage: 1, cooldown: 950, area: 105 },
+  bow: { name: "활", range: 500, damage: 1, cooldown: 800, area: 0 }
 };
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
 let dbReady = false;
+const onlineAccounts = new Map();
 
 async function initDatabase() {
   if (!process.env.DATABASE_URL) {
@@ -105,6 +106,38 @@ async function initDatabase() {
       SELECT 1 FROM account_inventory ai
       WHERE ai.account_id=ap.account_id AND ai.item_type=starter.item_type AND ai.item_key=starter.item_key
     );
+
+    CREATE TABLE IF NOT EXISTS friend_requests (
+      id BIGSERIAL PRIMARY KEY,
+      sender_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      receiver_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(sender_id,receiver_id),
+      CHECK(sender_id <> receiver_id)
+    );
+    CREATE TABLE IF NOT EXISTS account_friends (
+      account_low BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      account_high BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(account_low,account_high),
+      CHECK(account_low < account_high)
+    );
+    CREATE TABLE IF NOT EXISTS item_trades (
+      id BIGSERIAL PRIMARY KEY,
+      sender_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      receiver_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      item_id BIGINT NOT NULL,
+      item_type TEXT NOT NULL,
+      item_key TEXT NOT NULL,
+      rarity TEXT NOT NULL,
+      item_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS friend_requests_receiver_idx ON friend_requests(receiver_id,status);
+    CREATE INDEX IF NOT EXISTS item_trades_receiver_idx ON item_trades(receiver_id,status);
+
     CREATE INDEX IF NOT EXISTS game_sessions_expiry_idx ON game_sessions(expires_at);
   `);
   dbReady = true;
