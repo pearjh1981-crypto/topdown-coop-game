@@ -203,6 +203,26 @@ function startSpawning(r) {
     if (!rooms.has(r.code) || !r.started) return;
     spawnEnemy(r); emitRoom(r);
   }, 2600);
+  // Enemies actively chase the closest living player.
+  r.enemyTimer = setInterval(() => {
+    if (!rooms.has(r.code) || !r.started || !r.players.size) return;
+    for (const enemy of r.enemies) {
+      let target = null, nearest = Infinity;
+      for (const player of r.players.values()) {
+        const distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+        if (distance < nearest) { nearest = distance; target = player; }
+      }
+      if (!target) continue;
+      const dx = target.x - enemy.x, dy = target.y - enemy.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      const speed = 3.4;
+      if (distance > 22) {
+        enemy.x = clamp(enemy.x + dx / distance * speed, 20, ARENA.w - 20);
+        enemy.y = clamp(enemy.y + dy / distance * speed, 20, ARENA.h - 20);
+      }
+    }
+    emitRoom(r);
+  }, 50);
 }
 async function removePlayer(socket, shouldDisconnect = false) {
   const c = socket.data.room, r = rooms.get(c);
@@ -214,6 +234,7 @@ async function removePlayer(socket, shouldDisconnect = false) {
   socket.data.room = null;
   if (!r.players.size) {
     if (r.spawnTimer) clearInterval(r.spawnTimer);
+    if (r.enemyTimer) clearInterval(r.enemyTimer);
     rooms.delete(c);
   } else {
     if (r.hostId === socket.id) r.hostId = r.players.keys().next().value;
