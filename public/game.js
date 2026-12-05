@@ -461,6 +461,8 @@ async function loadPersistentInventory() {
     }
     if (profileData.ok) $("homeUsername").textContent = profileData.username || $("homeUsername").textContent;
     if (profileData.ok && profileData.progress) {
+      $("homeCoins").textContent = profileData.progress.coins || 0;
+      $("homeLevel").textContent = "Lv. " + (1 + Math.floor((profileData.progress.xp || 0) / 100));
       equippedItems.weapon = profileData.progress.equipped_weapon || "staff";
       equippedItems.armor = profileData.progress.equipped_armor || null;
       const runes = Array.isArray(profileData.progress.equipped_runes) ? profileData.progress.equipped_runes : [];
@@ -568,6 +570,7 @@ $("menuDetail").addEventListener("click", e => {
 document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
   const content={friends:"친구 검색 및 요청을 불러오는 중...",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
   if(b.dataset.menu==="settings"){renderThemeSettings();return;}
+  if(b.dataset.menu==="friends"){renderFriendsPanel();return;}
   $("menuDetail").innerHTML=content[b.dataset.menu];
   const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
 });
