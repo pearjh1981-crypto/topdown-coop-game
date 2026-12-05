@@ -265,8 +265,9 @@ function draw() {
 
   // Players with animated bobbing and a visible crystal staff.
   for (const p of state.players) {
-    const visual = smoothEntity("player", p);
-    const q = pos(visual), isMe = p.id === me;
+    const isMe = p.id === me;
+    const visual = isMe ? meVisual : smoothEntity("player", p);
+    const q = pos(visual);
     const nearby = state.enemies.reduce((best, e) => {
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       return d < best.d ? { d, e } : best;
