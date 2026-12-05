@@ -92,6 +92,19 @@ async function initDatabase() {
       SELECT 1 FROM account_inventory ai
       WHERE ai.account_id=ap.account_id AND ai.item_type='weapon' AND ai.item_key=w
     );
+    INSERT INTO account_inventory(account_id,item_type,item_key,rarity)
+    SELECT ap.account_id, starter.item_type, starter.item_key, starter.rarity
+    FROM account_progress ap
+    CROSS JOIN (VALUES
+      ('armor','starter-armor','common'),
+      ('rune','gravity-rune','uncommon'),
+      ('rune','vampire-rune','uncommon'),
+      ('rune','flame-rune','uncommon')
+    ) AS starter(item_type,item_key,rarity)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM account_inventory ai
+      WHERE ai.account_id=ap.account_id AND ai.item_type=starter.item_type AND ai.item_key=starter.item_key
+    );
     CREATE INDEX IF NOT EXISTS game_sessions_expiry_idx ON game_sessions(expires_at);
   `);
   dbReady = true;
@@ -131,6 +144,10 @@ app.post("/api/register", requireDatabase, async (req, res) => {
     await pool.query(
       "INSERT INTO account_progress(account_id,player_name,owned_weapons) VALUES($1,$2,$3::jsonb)",
       [account.id, account.username, JSON.stringify(STARTER_WEAPONS)]
+    );
+    await pool.query(
+      "INSERT INTO account_inventory(account_id,item_type,item_key,rarity) VALUES ($1,'armor','starter-armor','common'),($1,'rune','gravity-rune','uncommon'),($1,'rune','vampire-rune','uncommon'),($1,'rune','flame-rune','uncommon')",
+      [account.id]
     );
     const token = crypto.randomBytes(32).toString("hex");
     await pool.query(
@@ -231,8 +248,8 @@ app.post("/api/equip", requireDatabase, requireAccount, async (req, res) => {
       const runes = Array.isArray(current.rows[0]?.equipped_runes) ? current.rows[0].equipped_runes : [];
       const index = slot === "rune1" ? 0 : 1;
       runes[index] = item.item_key;
-      const cleaned = runes.filter(Boolean).slice(0, 2);
-      await pool.query("UPDATE account_progress SET equipped_runes=$1::jsonb, updated_at=NOW() WHERE account_id=$2", [JSON.stringify(cleaned), req.account.id]);
+      const normalized = [runes[0] || null, runes[1] || null];
+      await pool.query("UPDATE account_progress SET equipped_runes=$1::jsonb, updated_at=NOW() WHERE account_id=$2", [JSON.stringify(normalized), req.account.id]);
     }
     res.json({ ok: true, slot, item });
   } catch (err) {
