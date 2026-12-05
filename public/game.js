@@ -1,6 +1,7 @@
 const socket = io({ autoConnect: false });
 let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
+let facing = 1, movingNow = false, lastFrameAt = 0;
 const weaponStats = { sword: { range: 105, cooldown: 650, label: "근거리 · 최고 공격력" }, staff: { range: 270, cooldown: 950, label: "중거리 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "장거리 · 원거리 공격" } };
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
@@ -64,7 +65,6 @@ function result(r) {
   if (!r.ok) { $("lobbyMsg").textContent = r.error; return; }
   me = r.playerId;
   if (r.player?.weapon) currentWeapon = r.player.weapon;
-  updateWeaponUI();
   $("lobby").hidden = true;
   activeMainView = "waiting";
   $("waitingRoom").hidden = false;
@@ -78,8 +78,8 @@ socket.on("state", s => {
   state = s;
   renderHud();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "game") {
-    if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; }
-    else { activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("game").hidden = true; }
+    if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true; }
+    else { activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("game").hidden = true; $("bottomNav").hidden = false; }
   }
 });
 
@@ -96,7 +96,7 @@ function renderHud() {
   ).join("");
   const p = state.players.find(x => x.id === me);
   $("coins").textContent = p?.coins || 0;
-  if (p?.weapon && p.weapon !== currentWeapon) { currentWeapon = p.weapon; updateWeaponUI(); }
+  if (p?.weapon && p.weapon !== currentWeapon) currentWeapon = p.weapon;
   $("startGame").hidden = state.started || state.hostId !== me;
 }
 
@@ -150,6 +150,9 @@ function autoAttack() {
 
 function loop() {
   requestAnimationFrame(loop);
+  const frameNow = performance.now();
+  const frameDelta = Math.min(40, frameNow - (lastFrameAt || frameNow));
+  lastFrameAt = frameNow;
   if (!state || !me || !state.started) return;
   const dxRaw = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stickVec.x;
   const dyRaw = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stickVec.y;
@@ -157,6 +160,8 @@ function loop() {
   const len = Math.hypot(dx, dy);
   if (len > 1) { dx /= len; dy /= len; }
   const p = state.players.find(x => x.id === me);
+  movingNow = !!(dx || dy);
+  if (p && (dx || dy)) facing = dx < 0 ? -1 : dx > 0 ? 1 : facing;
   if (p && (dx || dy) && Date.now() - lastMove > 45) {
     lastMove = Date.now();
     socket.emit("move", { x: p.x + dx * 22, y: p.y + dy * 22 });
@@ -166,16 +171,18 @@ function loop() {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, 900, 600);
+  const viewW = canvas.clientWidth || window.innerWidth;
+  const viewH = canvas.clientHeight || window.innerHeight;
+  ctx.clearRect(0, 0, viewW, viewH);
   if (!state) return;
   const meP = state.players.find(p => p.id === me);
-  const camX = meP ? Math.max(0, Math.min(900, meP.x / 2 - 450)) : 0;
-  const camY = meP ? Math.max(0, Math.min(600, meP.y / 2 - 300)) : 0;
-  function pos(o) { return { x: o.x / 2 - camX, y: o.y / 2 - camY }; }
+  const camX = meP ? Math.max(0, Math.min(1800 - viewW, meP.x - viewW / 2)) : 0;
+  const camY = meP ? Math.max(0, Math.min(1200 - viewH, meP.y - viewH / 2)) : 0;
+  function pos(o) { return { x: o.x - camX, y: o.y - camY }; }
 
   // Textured grass floor with alternating stone paths.
-  ctx.fillStyle = "#243b36"; ctx.fillRect(0, 0, 900, 600);
-  for (let y = 0; y < 600; y += 50) for (let x = 0; x < 900; x += 50) {
+  ctx.fillStyle = "#243b36"; ctx.fillRect(0, 0, viewW, viewH);
+  for (let y = 0; y < viewH + 50; y += 50) for (let x = 0; x < viewW + 50; x += 50) {
     const n = ((Math.floor((x + camX) / 50) * 17 + Math.floor((y + camY) / 50) * 31) % 7);
     ctx.fillStyle = n < 2 ? "#29443b" : n < 4 ? "#2b473c" : "#304b40";
     ctx.fillRect(x, y, 49, 49);
@@ -189,7 +196,7 @@ function draw() {
   // Decorative rocks, grass and glowing crystals placed consistently in the world.
   for (const t of terrain) {
     const q = pos(t);
-    if (q.x < -30 || q.x > 930 || q.y < -30 || q.y > 630) continue;
+    if (q.x < -30 || q.x > viewW + 30 || q.y < -30 || q.y > viewH + 30) continue;
     ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(t.turn);
     if (t.type === 0 || t.type === 1) {
       ctx.fillStyle = "#172b2b"; ctx.beginPath(); ctx.ellipse(0, 3, t.size * 1.15, t.size * .72, 0, 0, Math.PI * 2); ctx.fill();
@@ -209,10 +216,15 @@ function draw() {
   // Enemies: small shadow, layered body, eyes and health bar.
   for (const e of state.enemies) {
     const q = pos(e);
-    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#4b9b79"; ctx.beginPath(); ctx.arc(q.x, q.y, 13, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#76d9a1"; ctx.beginPath(); ctx.arc(q.x - 4, q.y - 5, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(q.x - 4, q.y - 1, 2, 0, Math.PI * 2); ctx.arc(q.x + 5, q.y - 1, 2, 0, Math.PI * 2); ctx.fill();
+    const wobble = Math.sin(now / 105 + e.x * .02) * 2;
+    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15 + wobble*.25, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(q.x, q.y + wobble);
+    ctx.shadowColor = "#7ce5a0"; ctx.shadowBlur = 7 + Math.sin(now/130)*3;
+    ctx.fillStyle = "#4b9b79"; ctx.beginPath(); ctx.arc(0, 0, 13 + wobble*.2, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#76d9a1"; ctx.beginPath(); ctx.arc(-4, -5, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(-4, -1, 2, 0, Math.PI * 2); ctx.arc(5, -1, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
     ctx.fillStyle = "#14251f"; ctx.fillRect(q.x - 17, q.y - 24, 34, 5);
     ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 24, 34 * e.hp / e.maxHp, 5);
   }
@@ -240,16 +252,19 @@ function draw() {
       return d < best.d ? { d, e } : best;
     }, { d: Infinity, e: null }).e;
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
-    const bob = Math.sin(now / 180 + p.x) * 1.5;
+    const walkPhase = now / (movingNow && isMe ? 65 : 190) + p.x * .03;
+    const bob = Math.sin(walkPhase) * (movingNow && isMe ? 3.2 : 1.2);
+    const stride = movingNow && isMe ? Math.sin(walkPhase) * 2.4 : 0;
     ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 10, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(q.x, q.y + bob);
+    ctx.scale(isMe ? facing : 1, 1);
     // Mouse adventurer: round ears, soft body, muzzle and tail.
     ctx.strokeStyle = "#c7a6a0"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(-8, 8); ctx.quadraticCurveTo(-25, 16, -22, 27); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-8, 8); ctx.quadraticCurveTo(-25, 16 + stride, -22, 27 + stride); ctx.stroke();
     ctx.fillStyle = isMe ? "#8b8797" : "#7788b8";
-    ctx.beginPath(); ctx.ellipse(0, 2, 12, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 2 + Math.abs(stride)*.2, 12, 14, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#d8b9b6";
-    ctx.beginPath(); ctx.arc(-8, -11, 6, 0, Math.PI * 2); ctx.arc(8, -11, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-8, -11 - Math.abs(stride)*.15, 6, 0, Math.PI * 2); ctx.arc(8, -11 - Math.abs(stride)*.15, 6, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = isMe ? "#aaa4b5" : "#aab9df";
     ctx.beginPath(); ctx.arc(0, -7, 10, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#f2d8d5";
@@ -293,26 +308,22 @@ function drawMinimap() {
   }
 }
 
+function resizeArena() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.max(320, window.innerWidth);
+  const height = Math.max(320, window.innerHeight);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeArena);
+resizeArena();
 loop();
 
-function updateWeaponUI() {
-  document.querySelectorAll(".weaponButton").forEach(button => button.classList.toggle("active", button.dataset.weapon === currentWeapon));
-  $("weaponInfo").textContent = weaponStats[currentWeapon]?.label || "";
-}
-document.querySelectorAll(".weaponButton").forEach(button => {
-  button.addEventListener("click", () => {
-    const weapon = button.dataset.weapon;
-    if (!socket.connected) return;
-    socket.emit("selectWeapon", { weapon }, response => {
-      if (!response?.ok) { $("weaponInfo").textContent = response?.error || "무기를 변경하지 못했어요."; return; }
-      currentWeapon = weapon; updateWeaponUI();
-    });
-  });
-});
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
   state = null; me = null;
-  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = false;
+  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = false; $("bottomNav").hidden = false;
   $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
 });
 
