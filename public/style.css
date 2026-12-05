@@ -144,3 +144,60 @@ html,body{overflow:hidden;overscroll-behavior:none;touch-action:none}
 #game .miniMapWrap{display:block;visibility:visible;opacity:1}
 #game #minimap{display:block;width:100%;height:auto;aspect-ratio:3/2}
 @media(max-width:650px){#game .runLoadout{right:8px;bottom:calc(116px + env(safe-area-inset-bottom));max-width:45vw;padding:7px 8px;font-size:9px;gap:4px}}
+
+
+/* Equipment screen: keep a visible safe margin and never clip owned items. */
+#equipmentScreen.featureScreen{
+  width:calc(100% - 40px);
+  max-width:680px;
+  height:auto;
+  max-height:calc(100dvh - 128px);
+  margin:24px auto 104px;
+  padding:24px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#equipmentScreen .equipSlots,
+#equipmentScreen .inventoryTabs,
+#equipmentScreen .inventoryList,
+#equipmentScreen .inventoryHead{min-width:0}
+#equipmentScreen .inventoryList{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:4px 2px 12px;
+  gap:10px;
+}
+#equipmentScreen .inventoryItem{
+  min-width:0;
+  min-height:82px;
+  padding:12px 8px;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+#equipmentScreen .inventoryItem b,
+#equipmentScreen .inventoryItem small{overflow-wrap:anywhere}
+#equipmentScreen .message{padding:0 4px 4px}
+@media(max-width:650px){
+  #equipmentScreen.featureScreen{
+    width:calc(100% - 24px);
+    max-height:calc(100dvh - 112px);
+    margin:12px auto 88px;
+    padding:18px 16px;
+    border-radius:20px;
+  }
+  #equipmentScreen .screenTop{gap:10px;margin-bottom:14px}
+  #equipmentScreen .screenTop h2{font-size:19px}
+  #equipmentScreen .equipSlots{gap:9px;margin:12px 0 18px}
+  #equipmentScreen .equipSlot{min-width:0;min-height:104px;padding:10px 6px}
+  #equipmentScreen .runeSlot{min-height:86px}
+  #equipmentScreen .inventoryList{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding-bottom:14px}
+  #equipmentScreen .inventoryItem{min-height:78px;padding:12px 7px}
+  #equipmentScreen .inventoryTabs{gap:7px;margin:10px 0 12px}
+}
+@media(max-height:650px){
+  #equipmentScreen.featureScreen{max-height:calc(100dvh - 88px);margin-top:10px;margin-bottom:78px;padding-top:16px;padding-bottom:16px}
+  #equipmentScreen .equipSlots{margin:8px 0 12px}
+  #equipmentScreen .equipSlot{min-height:78px}
+  #equipmentScreen .runeSlot{min-height:72px}
+}
