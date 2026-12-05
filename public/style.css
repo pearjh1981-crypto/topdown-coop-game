@@ -431,3 +431,10 @@ body:has(#homeScreen:not([hidden])){background:#0874b5;color:#fff}
 .homeStartArea{display:flex;justify-content:center;margin:2px auto 14px}.homeStart{width:min(54vw,230px);height:min(19vh,150px);min-height:105px;border-radius:50%;display:grid;align-content:center;justify-items:center;background:radial-gradient(circle at 40% 30%,#ff5145,#c71b16 70%);border:8px solid #293b4b;box-shadow:0 0 0 5px #b6d6e4,0 10px 0 #152b3e;color:white}.homeStart b{font-size:23px}.homeStart small{font-size:10px;color:#ffe6bc}
 .homeBottom{position:fixed;z-index:9;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:#0b2338ed;border-top:1px solid #7fc8e866}.homeBottom button{padding:10px 2px;font-size:11px;background:#1b4c68}.homeBottom button.active{background:#e7d827;color:#182c35;outline:3px solid #f8e95c}
 @media(min-width:700px){.homeSideLeft{left:calc(50% - 330px)}.homeSideRight{right:calc(50% - 330px)}}
+
+.friendPanel h3{margin:0 0 12px}.friendPanel h4{font-size:12px;margin:18px 0 7px;color:#b9c8ec}
+.friendSearch{display:flex;gap:7px}.friendSearch input{min-width:0;margin:0;padding:10px}.friendSearch button{padding:8px 12px}
+.friendRow{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #52658e55;font-size:12px}
+.friendRow button{padding:7px 9px;font-size:10px}.isOnline{color:#72e7a8;font-size:10px}.isOffline{color:#a0a9bc;font-size:10px}
+.friendPanel select{display:block;width:100%;padding:10px;margin:6px 0;background:#111a30;color:#fff;border:1px solid #52658e;border-radius:9px}
+.friendPanel #friendMsg{margin-top:10px}
