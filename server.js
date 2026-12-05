@@ -291,6 +291,99 @@ app.post("/api/equip", requireDatabase, requireAccount, async (req, res) => {
   }
 });
 
+
+app.get("/api/friends/search", requireDatabase, requireAccount, async (req,res) => {
+  const q=String(req.query.q||"").trim();
+  if(q.length<3) return res.status(400).json({ok:false,error:"아이디를 3자 이상 입력해 줘."});
+  try {
+    const r=await pool.query("SELECT id,username FROM game_accounts WHERE username ILIKE $1 AND id<>$2 ORDER BY username LIMIT 10",["%"+q+"%",req.account.id]);
+    res.json({ok:true,users:r.rows.map(u=>({username:u.username,online:onlineAccounts.has(String(u.id))}))});
+  } catch(e){res.status(500).json({ok:false,error:"아이디 검색에 실패했어."});}
+});
+app.post("/api/friends/request", requireDatabase, requireAccount, async(req,res)=>{
+  const username=String(req.body.username||"").trim();
+  try{
+    const found=await pool.query("SELECT id FROM game_accounts WHERE username=$1",[username]);
+    if(!found.rowCount)return res.status(404).json({ok:false,error:"해당 아이디를 찾을 수 없어."});
+    const target=found.rows[0].id;
+    if(String(target)===String(req.account.id))return res.status(400).json({ok:false,error:"자기 자신에게 요청할 수 없어."});
+    const low=Math.min(Number(target),Number(req.account.id)), high=Math.max(Number(target),Number(req.account.id));
+    const exists=await pool.query("SELECT 1 FROM account_friends WHERE account_low=$1 AND account_high=$2",[low,high]);
+    if(exists.rowCount)return res.status(409).json({ok:false,error:"이미 친구야."});
+    const prior=await pool.query("SELECT id,status FROM friend_requests WHERE (sender_id=$1 AND receiver_id=$2) OR (sender_id=$2 AND receiver_id=$1) ORDER BY id DESC LIMIT 1",[req.account.id,target]);
+    if(prior.rowCount&&prior.rows[0].status==="pending")return res.status(409).json({ok:false,error:"이미 친구 요청이 진행 중이야."});
+    await pool.query("INSERT INTO friend_requests(sender_id,receiver_id,status) VALUES($1,$2,'pending') ON CONFLICT(sender_id,receiver_id) DO UPDATE SET status='pending',created_at=NOW()",[req.account.id,target]);
+    res.json({ok:true});
+  }catch(e){res.status(500).json({ok:false,error:"친구 요청을 보내지 못했어."});}
+});
+app.get("/api/friends", requireDatabase, requireAccount, async(req,res)=>{
+  try{
+    const friends=await pool.query("SELECT a.id,a.username FROM account_friends f JOIN game_accounts a ON a.id=CASE WHEN f.account_low=$1 THEN f.account_high ELSE f.account_low END WHERE f.account_low=$1 OR f.account_high=$1 ORDER BY a.username",[req.account.id]);
+    const requests=await pool.query("SELECT fr.id,a.username FROM friend_requests fr JOIN game_accounts a ON a.id=fr.sender_id WHERE fr.receiver_id=$1 AND fr.status='pending' ORDER BY fr.created_at DESC",[req.account.id]);
+    const outgoing=await pool.query("SELECT a.username FROM friend_requests fr JOIN game_accounts a ON a.id=fr.receiver_id WHERE fr.sender_id=$1 AND fr.status='pending' ORDER BY fr.created_at DESC",[req.account.id]);
+    res.json({ok:true,friends:friends.rows.map(x=>({username:x.username,online:onlineAccounts.has(String(x.id))})),requests:requests.rows,outgoing:outgoing.rows});
+  }catch(e){res.status(500).json({ok:false,error:"친구 목록을 불러오지 못했어."});}
+});
+app.post("/api/friends/respond", requireDatabase, requireAccount, async(req,res)=>{
+  const id=Number(req.body.requestId), action=req.body.action;
+  if(!Number.isSafeInteger(id)||!["accept","reject"].includes(action))return res.status(400).json({ok:false,error:"요청 정보가 올바르지 않아."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const q=await client.query("SELECT sender_id,receiver_id FROM friend_requests WHERE id=$1 AND receiver_id=$2 AND status='pending' FOR UPDATE",[id,req.account.id]);
+    if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"요청을 찾을 수 없어."});}
+    const pair=q.rows[0];
+    await client.query("UPDATE friend_requests SET status=$1 WHERE id=$2",[action==="accept"?"accepted":"rejected",id]);
+    if(action==="accept")await client.query("INSERT INTO account_friends(account_low,account_high) VALUES($1,$2) ON CONFLICT DO NOTHING",[Math.min(Number(pair.sender_id),Number(pair.receiver_id)),Math.max(Number(pair.sender_id),Number(pair.receiver_id))]);
+    await client.query("COMMIT");res.json({ok:true});
+  }catch(e){await client.query("ROLLBACK");res.status(500).json({ok:false,error:"요청을 처리하지 못했어."});}finally{client.release();}
+});
+app.post("/api/trades", requireDatabase, requireAccount, async(req,res)=>{
+  const itemId=Number(req.body.itemId), username=String(req.body.username||"").trim();
+  if(!Number.isSafeInteger(itemId)||itemId<=0)return res.status(400).json({ok:false,error:"거래할 장비를 선택해 줘."});
+  try{
+    const target=await pool.query("SELECT id FROM game_accounts WHERE username=$1",[username]);
+    if(!target.rowCount)return res.status(404).json({ok:false,error:"친구를 찾을 수 없어."});
+    const recipient=target.rows[0].id;
+    const low=Math.min(Number(req.account.id),Number(recipient)),high=Math.max(Number(req.account.id),Number(recipient));
+    const friend=await pool.query("SELECT 1 FROM account_friends WHERE account_low=$1 AND account_high=$2",[low,high]);
+    if(!friend.rowCount)return res.status(403).json({ok:false,error:"친구에게만 장비를 보낼 수 있어."});
+    const item=await pool.query("SELECT item_type,item_key,rarity,item_data FROM account_inventory WHERE id=$1 AND account_id=$2",[itemId,req.account.id]);
+    if(!item.rowCount)return res.status(404).json({ok:false,error:"보유한 장비가 아니야."});
+    const it=item.rows[0];
+    const progress=await pool.query("SELECT equipped_weapon,equipped_armor,equipped_runes FROM account_progress WHERE account_id=$1",[req.account.id]);
+    const p=progress.rows[0]||{}, runes=Array.isArray(p.equipped_runes)?p.equipped_runes:[];
+    if(p.equipped_weapon===it.item_key||p.equipped_armor===it.item_key||runes.includes(it.item_key))return res.status(400).json({ok:false,error:"장착 중인 장비는 먼저 해제한 뒤 거래할 수 있어."});
+    const offer=await pool.query("INSERT INTO item_trades(sender_id,receiver_id,item_id,item_type,item_key,rarity,item_data) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",[req.account.id,recipient,itemId,it.item_type,it.item_key,it.rarity,it.item_data]);
+    res.json({ok:true,tradeId:offer.rows[0].id});
+  }catch(e){res.status(500).json({ok:false,error:"거래 요청을 보내지 못했어."});}
+});
+app.get("/api/trades", requireDatabase, requireAccount, async(req,res)=>{
+  try{
+    const r=await pool.query("SELECT t.id,t.item_type,t.item_key,t.rarity,t.status,s.username AS sender,r.username AS receiver FROM item_trades t JOIN game_accounts s ON s.id=t.sender_id JOIN game_accounts r ON r.id=t.receiver_id WHERE (t.sender_id=$1 OR t.receiver_id=$1) AND t.status='pending' ORDER BY t.created_at DESC",[req.account.id]);
+    res.json({ok:true,trades:r.rows});
+  }catch(e){res.status(500).json({ok:false,error:"거래 요청을 불러오지 못했어."});}
+});
+app.post("/api/trades/respond", requireDatabase, requireAccount, async(req,res)=>{
+  const id=Number(req.body.tradeId),action=req.body.action;
+  if(!Number.isSafeInteger(id)||!["accept","reject"].includes(action))return res.status(400).json({ok:false,error:"거래 정보가 올바르지 않아."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const q=await client.query("SELECT * FROM item_trades WHERE id=$1 AND receiver_id=$2 AND status='pending' FOR UPDATE",[id,req.account.id]);
+    if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"거래 요청을 찾을 수 없어."});}
+    const t=q.rows[0];
+    if(action==="accept"){
+      const owned=await client.query("SELECT id FROM account_inventory WHERE id=$1 AND account_id=$2 FOR UPDATE",[t.item_id,t.sender_id]);
+      if(!owned.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"보낸 사람이 이미 이 장비를 가지고 있지 않아."});}
+      await client.query("DELETE FROM account_inventory WHERE id=$1",[t.item_id]);
+      await client.query("INSERT INTO account_inventory(account_id,item_type,item_key,rarity,item_data) VALUES($1,$2,$3,$4,$5)",[t.receiver_id,t.item_type,t.item_key,t.rarity,t.item_data]);
+    }
+    await client.query("UPDATE item_trades SET status=$1 WHERE id=$2",[action==="accept"?"accepted":"rejected",id]);
+    await client.query("COMMIT");res.json({ok:true});
+  }catch(e){await client.query("ROLLBACK");res.status(500).json({ok:false,error:"거래를 처리하지 못했어."});}finally{client.release();}
+});
+
 app.post("/api/logout", requireDatabase, async (req, res) => {
   const token = String(req.body.token || "");
   if (token) await pool.query("DELETE FROM game_sessions WHERE token_hash=$1", [tokenHash(token)]);
