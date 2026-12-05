@@ -374,7 +374,7 @@ function renderInventory() {
   $("inventoryList").innerHTML = inventoryItems[inventoryCategory].map(item =>
     '<button class="inventoryItem" data-item="'+item.id+'"><b>'+item.name+'</b><small>'+item.detail+'</small></button>'
   ).join("");
-  const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2",rune3:"equippedRune3"};
+  const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
   for(const [slot,id] of Object.entries(labels)){
     const item=Object.values(inventoryItems).flat().find(x=>x.id===equippedItems[slot]);
     $(id).textContent=item?.name||"비어 있음";
