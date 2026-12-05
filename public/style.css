@@ -444,3 +444,8 @@ body:has(#homeScreen:not([hidden])){background:#0874b5;color:#fff}
 .friendPanel{color:inherit}.friendPanel h3{font-size:18px}
 .friendRow button{white-space:nowrap}
 .homeBottom button{border-radius:10px}
+
+/* Keep the primary navigation available on home, equipment and menu screens. */
+.homeBottom{display:none!important}
+#bottomNav:not([hidden]){display:grid!important;position:fixed;z-index:1000;left:0;right:0;bottom:0;padding-bottom:max(8px,env(safe-area-inset-bottom));}
+#equipmentScreen,#menuScreen{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
