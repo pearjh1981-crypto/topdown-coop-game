@@ -389,12 +389,6 @@ io.on("connection", socket => {
     if (r.started) return cb({ ok: false, error: "이미 시작된 게임입니다." });
     r.started = true; startSpawning(r); emitRoom(r); cb({ ok: true });
   });
-  socket.on("selectWeapon", async ({ weapon }, cb = () => {}) => {
-    const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
-    if (!p) return cb({ ok: false, error: "먼저 게임 방에 들어가 주세요." });
-    if (!p.ownedWeapons.includes(weapon) || !WEAPONS[weapon]) return cb({ ok: false, error: "보유하지 않은 무기예요." });
-    p.weapon = weapon; await savePlayer(p); emitRoom(r); cb({ ok: true });
-  });
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     if (!r || !r.started || !p) return;
