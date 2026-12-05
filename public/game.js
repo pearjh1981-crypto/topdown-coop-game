@@ -447,8 +447,9 @@ async function loadPersistentInventory() {
       const type = row.item_type;
       if (!inventoryItems[type]) continue;
       inventoryItems[type].push({
-        id: String(row.id), key, name: itemNames[key] || key,
-        detail: row.rarity || "common", rarity: row.rarity
+        id: String(row.id), key, type, name: itemNames[key] || key,
+        detail: row.rarity || "common", rarity: row.rarity,
+        itemData: row.item_data || {}
       });
     }
     if (profileData.ok && profileData.progress) {
@@ -485,39 +486,62 @@ function renderRunLoadout() {
   const runes = [equippedItems.rune1, equippedItems.rune2].filter(Boolean).map(label);
   if ($("runRunes")) $("runRunes").textContent = "룬 · " + (runes.length ? runes.join(" / ") : "없음");
 }
+let selectedInventoryItemId = null;
+let selectedEquipSlot = "weapon";
+const itemDetails = {
+  sword:{stats:"공격력 +40 · 사거리 짧음",skill:"연속 베기: 가까운 적을 강하게 공격해."},
+  staff:{stats:"공격력 +26 · 사거리 310 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터에게도 피해를 줘."},
+  bow:{stats:"공격력 +18 · 사거리 500",skill:"정밀 사격: 먼 거리의 적도 공격할 수 있어."},
+  "starter-armor":{stats:"최대 체력 +30 · 방어력 +8",skill:"수호: 받는 피해를 줄여 줘."},
+  "gravity-rune":{stats:"범위 +15%",skill:"중력장: 주변 적을 끌어당기는 효과."},
+  "vampire-rune":{stats:"흡혈 +8%",skill:"흡혈: 적에게 준 피해 일부를 회복해."},
+  "flame-rune":{stats:"추가 화염 피해 +12",skill:"화염: 공격한 적에게 추가 화염 피해를 줘."}
+};
+function getInventoryItem(id){return Object.values(inventoryItems).flat().find(item=>item.id===String(id));}
+function renderItemDetail(){
+  const item=getInventoryItem(selectedInventoryItemId), panel=$("itemDetail");
+  if(!item){panel.querySelector("b").textContent="장비를 선택해 줘";panel.querySelector("p").textContent="아이템을 누르면 능력치와 스킬 설명을 볼 수 있어."; $("equipSelected").disabled=true;return;}
+  const info=itemDetails[item.key]||{stats:"희귀도: "+(item.rarity||"일반"),skill:item.itemData?.skill||"등록된 스킬 설명이 없어."};
+  panel.querySelector("b").textContent=item.name+" · "+(item.rarity||"일반");
+  panel.querySelector("p").textContent=info.stats+"\\n"+info.skill;
+  $("equipSelected").disabled=false;
+}
 function renderInventory() {
-  $("inventoryCategory").textContent = inventoryCategory === "weapon" ? "장비" : inventoryCategory === "armor" ? "갑옷" : "룬";
-  document.querySelectorAll(".inventoryTab").forEach(b => b.classList.toggle("active",b.dataset.category===inventoryCategory));
-  $("inventoryList").innerHTML = inventoryItems[inventoryCategory].map(item =>
-    '<button class="inventoryItem" data-item="'+item.id+'"><b>'+item.name+'</b><small>'+item.detail+'</small></button>'
+  $("inventoryCategory").textContent=inventoryCategory==="weapon"?"장비":inventoryCategory==="armor"?"갑옷":"룬";
+  document.querySelectorAll(".inventoryTab").forEach(b=>b.classList.toggle("active",b.dataset.category===inventoryCategory));
+  $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>
+    '<button type="button" class="inventoryItem'+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'"><b>'+item.name+'</b><small>'+item.detail+'</small></button>'
   ).join("");
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
   for(const [slot,id] of Object.entries(labels)){
-    const item=Object.values(inventoryItems).flat().find(x=>x.key===equippedItems[slot] || x.id===equippedItems[slot]);
+    const item=Object.values(inventoryItems).flat().find(x=>x.key===equippedItems[slot]||x.id===equippedItems[slot]);
     $(id).textContent=item?.name||"비어 있음";
   }
-  renderRunLoadout();
+  document.querySelectorAll(".equipSlot").forEach(b=>b.classList.toggle("selectedSlot",b.dataset.slot===selectedEquipSlot));
+  renderItemDetail();renderRunLoadout();
 }
-function setInventoryCategory(category){inventoryCategory=category;renderInventory();}
-async function chooseInventoryItem(itemId) {
-  const item=Object.values(inventoryItems).flat().find(x=>x.id===itemId); if(!item)return;
-  const slot=inventoryCategory==="weapon"?"weapon":inventoryCategory==="armor"?"armor":(!equippedItems.rune1?"rune1":"rune2");
-  try {
-    const response=await fetch("/api/equip",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+authToken},body:JSON.stringify({slot,itemId:Number(itemId)})});
+function setInventoryCategory(category){inventoryCategory=category;selectedInventoryItemId=null;renderInventory();}
+async function equipSelectedItem(){
+  const item=getInventoryItem(selectedInventoryItemId);if(!item)return;
+  const slot=item.type==="weapon"?"weapon":item.type==="armor"?"armor":selectedEquipSlot.startsWith("rune")?selectedEquipSlot:(!equippedItems.rune1?"rune1":"rune2");
+  if((slot==="weapon"&&item.type!=="weapon")||(slot==="armor"&&item.type!=="armor")||(slot.startsWith("rune")&&item.type!=="rune"))return;
+  $("equipSelected").disabled=true;
+  try{
+    const response=await fetch("/api/equip",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+authToken},body:JSON.stringify({slot,itemId:Number(item.id)})});
     const data=await response.json();
-    if(!response.ok||!data.ok){$("menuDetail").textContent=data.error||"장착에 실패했어요.";return;}
-    if(slot==="weapon") equippedItems.weapon=item.key;
-    else if(slot==="armor") equippedItems.armor=item.key;
-    else equippedItems[slot]=item.key;
-    renderInventory();
-    renderRunLoadout();
-  } catch(error) { $("menuDetail").textContent="서버에 연결할 수 없어요."; }
+    if(!response.ok||!data.ok){$("itemDetail").querySelector("p").textContent=data.error||"장착에 실패했어요.";return;}
+    if(slot==="weapon")equippedItems.weapon=item.key;else if(slot==="armor")equippedItems.armor=item.key;else equippedItems[slot]=item.key;
+    renderInventory();$("itemDetail").querySelector("p").textContent="장착 완료! "+item.name+" 장착했어.";
+  }catch(error){$("itemDetail").querySelector("p").textContent="서버에 연결할 수 없어요.";}
+  finally{$("equipSelected").disabled=false;}
 }
-$("navEquipment").onclick=()=>{showMainView("equipment");loadPersistentInventory();};
+$("navEquipment").onclick=()=>showMainView("equipment");
 $("navMenu").onclick=()=>showMainView("menu");
 $("navPlay").onclick=()=>showMainView(state?.started?"game":state?"waiting":"lobby");
-document.querySelectorAll(".inventoryTab").forEach(b=>b.onclick=()=>setInventoryCategory(b.dataset.category));
-$("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(b)chooseInventoryItem(b.dataset.item);});
+document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
+$("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
+document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
+$("equipSelected").addEventListener("click",equipSelectedItem);
 $("menuDetail").addEventListener("click", e => {
   const choice = e.target.closest("[data-theme-choice]");
   if (!choice) return;
