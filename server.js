@@ -53,8 +53,8 @@ function emitRoom(r) {
 }
 
 async function savePlayer(p) {
-  await pool.query(\`INSERT INTO players(id,name,xp,coins) VALUES($1,$2,$3,$4)
-    ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,xp=EXCLUDED.xp,coins=EXCLUDED.coins\`,
+  await pool.query(`INSERT INTO players(id,name,xp,coins) VALUES($1,$2,$3,$4)
+    ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,xp=EXCLUDED.xp,coins=EXCLUDED.coins`,
     [p.id, p.name, p.xp || 0, p.coins || 0]).catch(e => console.error("DB save:", e.message));
 }
 
@@ -165,4 +165,4 @@ io.on("connection", socket => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(\`Game server listening on \${PORT}\`));
+server.listen(PORT, () => console.log(`Game server listening on \${PORT}`));
