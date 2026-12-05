@@ -468,6 +468,7 @@ function startSpawning(r) {
     for (const enemy of r.enemies) {
       let target = null, nearest = Infinity;
       for (const player of r.players.values()) {
+        if (player.hp <= 0) continue;
         const distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
         if (distance < nearest) { nearest = distance; target = player; }
       }
