@@ -78,8 +78,8 @@ socket.on("state", s => {
   state = s;
   renderHud();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "game") {
-    if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; }
-    else { activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("game").hidden = true; }
+    if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true; }
+    else { activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("game").hidden = true; $("bottomNav").hidden = false; }
   }
 });
 
@@ -216,10 +216,15 @@ function draw() {
   // Enemies: small shadow, layered body, eyes and health bar.
   for (const e of state.enemies) {
     const q = pos(e);
-    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#4b9b79"; ctx.beginPath(); ctx.arc(q.x, q.y, 13, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#76d9a1"; ctx.beginPath(); ctx.arc(q.x - 4, q.y - 5, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(q.x - 4, q.y - 1, 2, 0, Math.PI * 2); ctx.arc(q.x + 5, q.y - 1, 2, 0, Math.PI * 2); ctx.fill();
+    const wobble = Math.sin(now / 105 + e.x * .02) * 2;
+    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15 + wobble*.25, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(q.x, q.y + wobble);
+    ctx.shadowColor = "#7ce5a0"; ctx.shadowBlur = 7 + Math.sin(now/130)*3;
+    ctx.fillStyle = "#4b9b79"; ctx.beginPath(); ctx.arc(0, 0, 13 + wobble*.2, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#76d9a1"; ctx.beginPath(); ctx.arc(-4, -5, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(-4, -1, 2, 0, Math.PI * 2); ctx.arc(5, -1, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
     ctx.fillStyle = "#14251f"; ctx.fillRect(q.x - 17, q.y - 24, 34, 5);
     ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 24, 34 * e.hp / e.maxHp, 5);
   }
@@ -318,7 +323,7 @@ loop();
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
   state = null; me = null;
-  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = false;
+  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = false; $("bottomNav").hidden = false;
   $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
 });
 
