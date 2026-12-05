@@ -21,7 +21,7 @@ const tokenHash = token => crypto.createHash("sha256").update(token).digest("hex
 const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString("hex");
 const WEAPONS = {
   sword: { name: "검", range: 105, damage: 55, cooldown: 650, area: 0 },
-  staff: { name: "지팡이", range: 270, damage: 26, cooldown: 950, area: 95 },
+  staff: { name: "지팡이", range: 310, damage: 26, cooldown: 950, area: 105 },
   bow: { name: "활", range: 500, damage: 34, cooldown: 800, area: 0 }
 };
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
@@ -412,6 +412,9 @@ io.on("connection", socket => {
       ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= weapon.range)
       : [target];
     for (const enemy of hits) enemy.hp = Math.max(0, enemy.hp - weapon.damage);
+    if (p.weapon === "staff") {
+      io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: weapon.area });
+    }
     const defeated = r.enemies.filter(e => e.hp <= 0);
     if (defeated.length) {
       const defeatedIds = new Set(defeated.map(e => e.id));
