@@ -261,7 +261,8 @@ const publicRoom = r => ({
   code: r.code, hostId: r.hostId, started: r.started,
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
-    maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon
+    maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon,
+    armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : []
   })),
   enemies: r.enemies.map(e => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp }))
 });
@@ -285,6 +286,8 @@ async function loadPlayer(socket) {
     hp: 100, maxHp: 100, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
+    armor: row.equipped_armor || null,
+    runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.slice(0, 2) : [],
     lastAttack: 0
   };
 }

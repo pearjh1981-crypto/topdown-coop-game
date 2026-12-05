@@ -14,6 +14,19 @@ const terrain = Array.from({ length: 110 }, (_, i) => {
 });
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
+const renderPositions = new Map();
+let cameraState = { x: 0, y: 0, w: 0, h: 0 };
+let frameDelta = 16;
+function smoothEntity(kind, entity) {
+  const key = kind + ":" + entity.id;
+  let point = renderPositions.get(key);
+  if (!point) { point = { x: entity.x, y: entity.y, moving: false }; renderPositions.set(key, point); return point; }
+  const dx = entity.x - point.x, dy = entity.y - point.y;
+  point.moving = Math.hypot(dx, dy) > 0.12;
+  const blend = 1 - Math.pow(0.001, Math.min(40, frameDelta) / 1000);
+  point.x += dx * blend; point.y += dy * blend;
+  return point;
+}
 
 function showAuthError(message) { $("authMsg").textContent = message; }
 async function authenticate(endpoint) {
@@ -34,6 +47,7 @@ async function authenticate(endpoint) {
     $("lobbyMsg").textContent = "서버 연결 중...";
     socket.auth = { token: authToken };
     socket.connect();
+    loadPersistentInventory();
   } catch (error) { showAuthError("서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요."); }
 }
 $("login").onclick = () => authenticate("/api/login");
@@ -56,7 +70,7 @@ socket.on("connect_error", error => {
     $("roomActions").hidden = true; $("authPanel").hidden = false;
   }
 });
-if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("bottomNav").hidden = false; $("signedName").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); }
+if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("bottomNav").hidden = false; $("signedName").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); loadPersistentInventory(); }
 $("startGame").onclick = () => socket.emit("startRoom", r => {
   if (!r.ok) $("waitingMsg").textContent = r.error;
 });
@@ -77,6 +91,7 @@ function result(r) {
 socket.on("state", s => {
   state = s;
   renderHud();
+  renderRunLoadout();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "game") {
     if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true; }
     else { activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("game").hidden = true; $("bottomNav").hidden = false; }
@@ -98,6 +113,7 @@ function renderHud() {
   $("coins").textContent = p?.coins || 0;
   if (p?.weapon && p.weapon !== currentWeapon) currentWeapon = p.weapon;
   $("startGame").hidden = state.started || state.hostId !== me;
+  renderRunLoadout();
 }
 
 function esc(s) {
@@ -151,7 +167,7 @@ function autoAttack() {
 function loop() {
   requestAnimationFrame(loop);
   const frameNow = performance.now();
-  const frameDelta = Math.min(40, frameNow - (lastFrameAt || frameNow));
+  frameDelta = Math.min(40, frameNow - (lastFrameAt || frameNow));
   lastFrameAt = frameNow;
   if (!state || !me || !state.started) return;
   const dxRaw = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stickVec.x;
@@ -171,13 +187,16 @@ function loop() {
 }
 
 function draw() {
+  const now = Date.now();
   const viewW = canvas.clientWidth || window.innerWidth;
   const viewH = canvas.clientHeight || window.innerHeight;
   ctx.clearRect(0, 0, viewW, viewH);
   if (!state) return;
   const meP = state.players.find(p => p.id === me);
-  const camX = meP ? Math.max(0, Math.min(1800 - viewW, meP.x - viewW / 2)) : 0;
-  const camY = meP ? Math.max(0, Math.min(1200 - viewH, meP.y - viewH / 2)) : 0;
+  const meVisual = meP ? smoothEntity("player", meP) : null;
+  const camX = meVisual ? Math.max(0, Math.min(1800 - viewW, meVisual.x - viewW / 2)) : 0;
+  const camY = meVisual ? Math.max(0, Math.min(1200 - viewH, meVisual.y - viewH / 2)) : 0;
+  cameraState = { x: camX, y: camY, w: viewW, h: viewH };
   function pos(o) { return { x: o.x - camX, y: o.y - camY }; }
 
   // Textured grass floor with alternating stone paths.
@@ -215,7 +234,8 @@ function draw() {
 
   // Enemies: small shadow, layered body, eyes and health bar.
   for (const e of state.enemies) {
-    const q = pos(e);
+    const visual = smoothEntity("enemy", e);
+    const q = pos(visual);
     const wobble = Math.sin(now / 105 + e.x * .02) * 2;
     ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15 + wobble*.25, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(q.x, q.y + wobble);
@@ -230,7 +250,6 @@ function draw() {
   }
 
   // Attack trails and impact sparkles.
-  const now = Date.now();
   for (let i = attackEffects.length - 1; i >= 0; i--) {
     const a = attackEffects[i], age = now - a.born;
     if (age > 280) { attackEffects.splice(i, 1); continue; }
@@ -246,23 +265,36 @@ function draw() {
 
   // Players with animated bobbing and a visible crystal staff.
   for (const p of state.players) {
-    const q = pos(p), isMe = p.id === me;
+    const isMe = p.id === me;
+    const visual = isMe ? meVisual : smoothEntity("player", p);
+    const q = pos(visual);
     const nearby = state.enemies.reduce((best, e) => {
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       return d < best.d ? { d, e } : best;
     }, { d: Infinity, e: null }).e;
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
-    const walkPhase = now / (movingNow && isMe ? 65 : 190) + p.x * .03;
-    const bob = Math.sin(walkPhase) * (movingNow && isMe ? 3.2 : 1.2);
-    const stride = movingNow && isMe ? Math.sin(walkPhase) * 2.4 : 0;
+    const walking = visual.moving || (isMe && movingNow);
+    const walkPhase = now / (walking ? 92 : 310) + (p.x + p.y) * .012;
+    const bob = Math.sin(walkPhase) * (walking ? 3.4 : 1.1);
+    const stride = walking ? Math.sin(walkPhase) * 3.2 : 0;
     ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 10, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(q.x, q.y + bob);
     ctx.scale(isMe ? facing : 1, 1);
     // Mouse adventurer: round ears, soft body, muzzle and tail.
     ctx.strokeStyle = "#c7a6a0"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(-8, 8); ctx.quadraticCurveTo(-25, 16 + stride, -22, 27 + stride); ctx.stroke();
+    ctx.fillStyle = "#d2b5aa";
+    ctx.beginPath();
+    ctx.ellipse(-6 + stride, 13, 4, 3, 0, 0, Math.PI * 2);
+    ctx.ellipse(6 - stride, 13, 4, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = isMe ? "#8b8797" : "#7788b8";
     ctx.beginPath(); ctx.ellipse(0, 2 + Math.abs(stride)*.2, 12, 14, 0, 0, Math.PI * 2); ctx.fill();
+    if (p.armor) {
+      ctx.strokeStyle = "#e7d5a1"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 2, 12, .18, Math.PI - .18); ctx.stroke();
+      ctx.fillStyle = "#b69a68"; ctx.fillRect(-8, 1, 16, 7);
+    }
     ctx.fillStyle = "#d8b9b6";
     ctx.beginPath(); ctx.arc(-8, -11 - Math.abs(stride)*.15, 6, 0, Math.PI * 2); ctx.arc(8, -11 - Math.abs(stride)*.15, 6, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = isMe ? "#aaa4b5" : "#aab9df";
@@ -287,24 +319,42 @@ function draw() {
       ctx.shadowColor = "#7defff"; ctx.shadowBlur = 12; ctx.fillStyle = "#9cf5ff";
       ctx.beginPath(); ctx.arc(20, -9, 4 + Math.sin(now / 100) * .7, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.shadowBlur = 0; ctx.restore();
+    ctx.shadowBlur = 0;
+    if (Array.isArray(p.runes)) p.runes.slice(0, 2).forEach((rune, index) => {
+      const pulse = 3 + Math.sin(now / 180 + index * Math.PI) * .8;
+      ctx.fillStyle = rune === "flame-rune" ? "#ff9b58" : rune === "vampire-rune" ? "#e879a5" : "#8fe7ff";
+      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(index ? 13 : -13, 13, pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+    ctx.restore();
     ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
     ctx.fillText(p.name, q.x, q.y - 27);
   }
   drawMinimap();
 }
 function drawMinimap() {
-  mapCtx.clearRect(0, 0, 150, 100);
-  mapCtx.fillStyle = "#17243a"; mapCtx.fillRect(0, 0, 150, 100);
-  mapCtx.strokeStyle = "#52658e"; mapCtx.strokeRect(.5, .5, 149, 99);
+  const w = mapCanvas.width, h = mapCanvas.height;
+  mapCtx.clearRect(0, 0, w, h);
+  mapCtx.fillStyle = "#17243a"; mapCtx.fillRect(0, 0, w, h);
+  mapCtx.strokeStyle = "#52658e"; mapCtx.lineWidth = 2; mapCtx.strokeRect(1, 1, w - 2, h - 2);
   if (!state) return;
+  mapCtx.strokeStyle = "#52658e"; mapCtx.lineWidth = 1; mapCtx.globalAlpha = .45;
+  for (let x = 1; x < 6; x++) { mapCtx.beginPath(); mapCtx.moveTo(w * x / 6, 0); mapCtx.lineTo(w * x / 6, h); mapCtx.stroke(); }
+  for (let y = 1; y < 4; y++) { mapCtx.beginPath(); mapCtx.moveTo(0, h * y / 4); mapCtx.lineTo(w, h * y / 4); mapCtx.stroke(); }
+  mapCtx.globalAlpha = 1;
+  const sx = w / 1800, sy = h / 1200;
+  mapCtx.strokeStyle = "#ffffff"; mapCtx.lineWidth = 2; mapCtx.globalAlpha = .75;
+  mapCtx.strokeRect(cameraState.x * sx, cameraState.y * sy, Math.min(w, cameraState.w * sx), Math.min(h, cameraState.h * sy));
+  mapCtx.globalAlpha = 1;
   for (const e of state.enemies) {
-    mapCtx.fillStyle = "#ff718b";
-    mapCtx.beginPath(); mapCtx.arc(e.x / 12, e.y / 12, 2.2, 0, Math.PI * 2); mapCtx.fill();
+    mapCtx.fillStyle = "#ff647f";
+    mapCtx.beginPath(); mapCtx.arc(e.x * sx, e.y * sy, 4, 0, Math.PI * 2); mapCtx.fill();
   }
   for (const p of state.players) {
-    mapCtx.fillStyle = p.id === me ? "#ffd36f" : "#91a5ff";
-    mapCtx.beginPath(); mapCtx.arc(p.x / 12, p.y / 12, 3, 0, Math.PI * 2); mapCtx.fill();
+    mapCtx.fillStyle = p.id === me ? "#ffd36f" : "#80a9ff";
+    mapCtx.beginPath(); mapCtx.arc(p.x * sx, p.y * sy, p.id === me ? 6 : 5, 0, Math.PI * 2); mapCtx.fill();
+    if (p.id === me) { mapCtx.strokeStyle = "#fff2b5"; mapCtx.lineWidth = 2; mapCtx.beginPath(); mapCtx.arc(p.x * sx, p.y * sy, 9, 0, Math.PI * 2); mapCtx.stroke(); }
   }
 }
 
@@ -315,6 +365,8 @@ function resizeArena() {
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  mapCanvas.width = 300;
+  mapCanvas.height = 200;
 }
 window.addEventListener("resize", resizeArena);
 resizeArena();
@@ -364,6 +416,7 @@ async function loadPersistentInventory() {
       equippedItems.rune2 = runes[1] || null;
     }
     renderInventory();
+    renderRunLoadout();
   } catch (error) {
     console.warn("Persistent inventory load failed:", error.message);
   }
@@ -379,6 +432,16 @@ function showMainView(view) {
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
   else $("lobby").hidden = false;
 }
+function renderRunLoadout() {
+  const names = { sword:"검", staff:"마법 지팡이", bow:"활", "starter-armor":"초보자 갑옷",
+    "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
+  const label = key => key ? (names[key] || key) : "없음";
+  const weapon = state?.players.find(p => p.id === me)?.weapon || equippedItems.weapon || currentWeapon;
+  if ($("runWeapon")) $("runWeapon").textContent = "무기 · " + label(weapon);
+  if ($("runArmor")) $("runArmor").textContent = "갑옷 · " + label(equippedItems.armor);
+  const runes = [equippedItems.rune1, equippedItems.rune2].filter(Boolean).map(label);
+  if ($("runRunes")) $("runRunes").textContent = "룬 · " + (runes.length ? runes.join(" / ") : "없음");
+}
 function renderInventory() {
   $("inventoryCategory").textContent = inventoryCategory === "weapon" ? "장비" : inventoryCategory === "armor" ? "갑옷" : "룬";
   document.querySelectorAll(".inventoryTab").forEach(b => b.classList.toggle("active",b.dataset.category===inventoryCategory));
@@ -387,9 +450,10 @@ function renderInventory() {
   ).join("");
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
   for(const [slot,id] of Object.entries(labels)){
-    const item=Object.values(inventoryItems).flat().find(x=>x.id===equippedItems[slot]);
+    const item=Object.values(inventoryItems).flat().find(x=>x.key===equippedItems[slot] || x.id===equippedItems[slot]);
     $(id).textContent=item?.name||"비어 있음";
   }
+  renderRunLoadout();
 }
 function setInventoryCategory(category){inventoryCategory=category;renderInventory();}
 async function chooseInventoryItem(itemId) {
@@ -403,6 +467,7 @@ async function chooseInventoryItem(itemId) {
     else if(slot==="armor") equippedItems.armor=item.key;
     else equippedItems[slot]=item.key;
     renderInventory();
+    renderRunLoadout();
   } catch(error) { $("menuDetail").textContent="서버에 연결할 수 없어요."; }
 }
 $("navEquipment").onclick=()=>{showMainView("equipment");loadPersistentInventory();};
