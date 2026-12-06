@@ -56,7 +56,7 @@ async function authenticate(endpoint) {
 $("login").onclick = () => authenticate("/api/login");
 $("register").onclick = () => authenticate("/api/register");
 $("password").addEventListener("keydown", e => { if (e.key === "Enter") authenticate("/api/login"); });
-$("create").onclick = () => socket.emit("createRoom", result);
+$("create").onclick = () => socket.emit("createRoom", {mode:"coop"}, result);
 $("join").onclick = () => socket.emit("joinRoom", { code: $("roomCode").value }, result);
 $("logout").onclick = async () => {
   socket.disconnect();
@@ -103,8 +103,13 @@ socket.on("state", s => {
   renderHud();
   renderRunLoadout();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
-    if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true; }
-    else { activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("game").hidden = true; $("bottomNav").hidden = false; }
+    if (s.started) {
+      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
+    } else if (activeMainView === "mapVote") {
+      $("lobby").hidden = true; $("mapVoteScreen").hidden = false; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
+    } else {
+      activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("mapVoteScreen").hidden = true; $("game").hidden = true; $("bottomNav").hidden = false;
+    }
   }
 });
 
@@ -467,7 +472,7 @@ async function loadPersistentInventory() {
   }
 }
 function hideMainScreens() {
-  ["lobby","homeScreen","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
+  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
@@ -511,6 +516,9 @@ function renderItemDetail(){
   $("equipSelected").disabled=false;
 }
 function renderInventory() {
+  if ($("equipmentAttack")) $("equipmentAttack").textContent = ({sword:2,staff:1,bow:1}[equippedItems.weapon] || 1);
+  if ($("equipmentHp")) $("equipmentHp").textContent = "100";
+  if ($("equipmentDefense")) $("equipmentDefense").textContent = equippedItems.armor ? "1" : "0";
   $("inventoryCategory").textContent=inventoryCategory==="weapon"?"장비":inventoryCategory==="armor"?"갑옷":"룬";
   document.querySelectorAll(".inventoryTab").forEach(b=>b.classList.toggle("active",b.dataset.category===inventoryCategory));
   $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>
