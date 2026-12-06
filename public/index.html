@@ -38,9 +38,30 @@
 <div class="homeStartArea"><button id="homeStart" class="homeStart"><b>시작</b><small>협동 생존 모험</small></button></div>
 <div class="homeBottom"><button data-home-view="equipment">장비</button><button data-home-view="friends">친구</button><button class="active">홈</button><button data-home-view="trades">거래</button><button data-home-view="menu">메뉴</button></div>
 </section>
+<section id="modeSelect" class="panel featureScreen modeSelect" hidden>
+  <h2>게임 모드 선택</h2>
+  <button id="soloMode" class="modeCard">싱글 플레이 <small>혼자서 생존에 도전</small></button>
+  <button id="coopMode" class="modeCard">협동 모드 <small>최대 5명이 함께 플레이</small></button>
+  <div class="joinByCode"><input id="modeRoomCode" maxlength="6" placeholder="친구의 방 코드"><button id="joinFromMode" class="secondaryButton">친구 방 참가</button></div>
+  <button id="modeCancel" class="secondaryButton">취소</button>
+</section>
+<section id="mapVoteScreen" class="panel featureScreen mapVoteScreen" hidden>
+  <h2>맵 투표</h2><p id="mapVotePlayers">모드를 불러오는 중</p>
+  <div class="mapCards">
+    <button data-map="forest" class="mapCard selected"><span>🌲</span><b>잊혀진 숲</b><small>기본 생존 맵</small></button>
+    <button data-map="ruins" class="mapCard"><span>🏛️</span><b>고대 폐허</b><small>돌길과 유적</small></button>
+    <button data-map="park" class="mapCard"><span>🌳</span><b>도시 공원</b><small>밝은 잔디 지형</small></button>
+  </div>
+  <p id="mapVoteChosen">현재 선택 맵: 잊혀진 숲</p><p id="mapVoteCounts">숲 0 · 폐허 0 · 공원 0</p>
+  <button id="voteMapBtn" class="primaryButton">이 맵에 투표</button>
+  <label>친구 방 코드 <input id="voteRoomCode" maxlength="6" placeholder="방 코드 입력"></label>
+  <button id="joinFromVote" class="secondaryButton">협동 방 참가</button>
+  <p id="mapVoteMsg" class="message"></p>
+  <button id="startAfterVote" class="primaryButton">투표 결과로 시작</button>
+</section>
 <section id="equipmentScreen" class="panel featureScreen" hidden>
   <div class="screenTop"><h2>장비</h2></div>
-  <div class="equipmentStats"><div><small>ATK</small><b>기본 공격</b></div><div><small>HP</small><b>기본 체력</b></div></div>
+  <div class="equipmentStats"><div><small>⚔ ATK</small><b id="equipmentAttack">1</b></div><div><small>♥ HP</small><b id="equipmentHp">100</b></div><div><small>🛡 DEF</small><b id="equipmentDefense">0</b></div></div>
   <div class="equipSlots">
     <button class="equipSlot" data-slot="weapon"><span>⚔</span><b>장비</b><small>무기 1칸</small><strong id="equippedWeapon">지팡이</strong></button>
     <button class="equipSlot" data-slot="armor"><span>🛡</span><b>갑옷</b><small>갑옷 1칸</small><strong id="equippedArmor">비어 있음</strong></button>
