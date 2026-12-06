@@ -468,3 +468,5 @@ body:has(#homeScreen:not([hidden])){background:#0874b5;color:#fff}
 .mapCard span{font-size:30px}.mapCard.selected{outline:3px solid #ffe45c;outline-offset:2px}
 .mapVoteScreen input{width:100%;margin:8px 0;padding:12px;border-radius:8px}
 @media(max-width:420px){.inventoryList{grid-template-columns:repeat(3,minmax(0,1fr));max-height:38dvh}.equipSlots{grid-template-columns:repeat(2,minmax(0,1fr))}.mapCards{grid-template-columns:1fr}.mapCard{min-height:72px;flex-direction:row}.modeSelect,.mapVoteScreen{margin:3dvh 10px 90px;padding:14px}}
+
+.joinByCode{display:flex;gap:8px;margin-top:14px}.joinByCode input{min-width:0;flex:1;padding:12px;border-radius:8px}
