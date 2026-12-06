@@ -554,6 +554,7 @@ $("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidde
 $("soloMode").onclick=()=>socket.emit("createRoom",{mode:"solo"},result);
 $("coopMode").onclick=()=>socket.emit("createRoom",{mode:"coop"},result);
 $("modeCancel").onclick=()=>{ $("modeSelect").hidden=true; $("homeScreen").hidden=false; };
+$("joinFromMode").onclick=()=>socket.emit("joinRoom",{code:$("modeRoomCode").value},result);
 $("voteMapBtn").onclick=()=>socket.emit("voteMap",{map:selectedMap},r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
 $("startAfterVote").onclick=()=>socket.emit("startRoom",r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
