@@ -88,20 +88,22 @@ function result(r) {
   if (r.player?.weapon) currentWeapon = r.player.weapon;
   $("lobby").hidden = true;
   $("homeScreen").hidden = true;
-  activeMainView = "waiting";
-  $("waitingRoom").hidden = false;
-  $("waitingCode").textContent = r.code;
-  $("roomLabel").textContent = r.code;
-  $("startGame").hidden = !r.isHost;
-  $("waitingMsg").textContent = r.isHost ? "방장이야! 참가자가 모이면 시작을 눌러 줘." : "방장이 시작할 때까지 기다려 줘.";
+  $("modeSelect").hidden = true;
+  activeMainView = "mapVote";
+  $("mapVoteScreen").hidden = false;
+  $("voteRoomCode").value = r.code;
+  $("mapVoteMsg").textContent = r.isHost ? "맵을 선택하고 투표해 줘. 협동 모드는 친구에게 방 코드를 알려 줘." : "맵을 선택하고 투표해 줘.";
+  $("startAfterVote").hidden = !r.isHost;
+  $("voteMapBtn").hidden = false;
+  $("bottomNav").hidden = true;
 }
 
 socket.on("state", s => {
   state = s;
   renderHud();
   renderRunLoadout();
-  if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "game") {
-    if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true; }
+  if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
+    if (s.started) { activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true; }
     else { activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("game").hidden = true; $("bottomNav").hidden = false; }
   }
 });
@@ -110,6 +112,9 @@ function renderHud() {
   if (!state) return;
   $("players").textContent = state.players.length + " / 5";
   $("waitingCount").textContent = state.players.length + " / 5";
+  if ($("mapVoteCounts")) $("mapVoteCounts").textContent = "숲 " + (state.mapVotes?.forest||0) + " · 폐허 " + (state.mapVotes?.ruins||0) + " · 공원 " + (state.mapVotes?.park||0);
+  if ($("mapVoteChosen")) $("mapVoteChosen").textContent = "현재 선택 맵: " + ({forest:"잊혀진 숲",ruins:"고대 폐허",park:"도시 공원"}[state.map]||"잊혀진 숲");
+  if ($("mapVotePlayers")) $("mapVotePlayers").textContent = (state.mode==="solo"?"싱글 플레이":"협동 모드") + " · " + state.players.length + " / 5명";
   $("waitingPlayers").innerHTML = state.players.map(p =>
     '<div class="waitingPlayer"><span>✦ ' + esc(p.name) + '</span>' +
     (p.id === state.hostId ? '<b class="hostTag">방장</b>' : '<span>참가자</span>') + '</div>'
@@ -208,10 +213,11 @@ function draw() {
   function pos(o) { return { x: o.x - camX, y: o.y - camY }; }
 
   // Textured grass floor with alternating stone paths.
-  ctx.fillStyle = "#243b36"; ctx.fillRect(0, 0, viewW, viewH);
+  const mapPalette = state.map === "ruins" ? ["#393640","#48434d","#514b56","#6b626d"] : state.map === "park" ? ["#48634a","#54724e","#5d7b54","#79905d"] : ["#243b36","#29443b","#2b473c","#304b40"];
+  ctx.fillStyle = mapPalette[0]; ctx.fillRect(0, 0, viewW, viewH);
   for (let y = 0; y < viewH + 50; y += 50) for (let x = 0; x < viewW + 50; x += 50) {
     const n = ((Math.floor((x + camX) / 50) * 17 + Math.floor((y + camY) / 50) * 31) % 7);
-    ctx.fillStyle = n < 2 ? "#29443b" : n < 4 ? "#2b473c" : "#304b40";
+    ctx.fillStyle = n < 2 ? mapPalette[1] : n < 4 ? mapPalette[2] : mapPalette[3];
     ctx.fillRect(x, y, 49, 49);
     ctx.strokeStyle = "#3b5948"; ctx.globalAlpha = .24;
     ctx.strokeRect(x + 1, y + 1, 48, 48); ctx.globalAlpha = 1;
@@ -536,7 +542,15 @@ async function equipSelectedItem(){
 $("navEquipment").onclick=()=>showMainView("equipment");
 $("navMenu").onclick=()=>showMainView("menu");
 $("navPlay").onclick=()=>showMainView("home");
-$("homeStart").onclick=()=>socket.emit("createRoom",result);
+$("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=true; };
+$("soloMode").onclick=()=>socket.emit("createRoom",{mode:"solo"},result);
+$("coopMode").onclick=()=>socket.emit("createRoom",{mode:"coop"},result);
+$("modeCancel").onclick=()=>{ $("modeSelect").hidden=true; $("homeScreen").hidden=false; };
+$("voteMapBtn").onclick=()=>socket.emit("voteMap",{map:selectedMap},r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
+$("startAfterVote").onclick=()=>socket.emit("startRoom",r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
+$("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
+let selectedMap="forest";
+document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{selectedMap=b.dataset.map;document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));}));
 $("homeMenu").onclick=()=>showMainView("menu");
 document.querySelectorAll("[data-home-view]").forEach(b=>b.addEventListener("click",()=>{
   const v=b.dataset.homeView;
