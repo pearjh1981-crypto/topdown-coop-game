@@ -402,6 +402,8 @@ io.use(async (socket, next) => {
 
 const publicRoom = r => ({
   code: r.code, hostId: r.hostId, started: r.started,
+  mode: r.mode || "coop", map: r.map || "forest",
+  mapVotes: Object.fromEntries(["forest","ruins","park"].map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length])),
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
     maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon,
@@ -484,8 +486,9 @@ function startSpawning(r) {
         if (Date.now() - lastHit >= 900 && target.hp > 0) {
           enemy.lastHitBy[target.id] = Date.now();
           enemy.attackingUntil = Date.now() + 260;
-          const armorReduction = target.armor ? 1 : 0;
-          target.hp = Math.max(0, target.hp - Math.max(1, 5 - armorReduction));
+          const armorDefense = target.armor ? 1 : 0;
+          const monsterDamage = 4;
+          target.hp = Math.max(0, target.hp - Math.max(0, monsterDamage - armorDefense));
         }
       }
     }
@@ -513,11 +516,11 @@ async function removePlayer(socket, shouldDisconnect = false) {
 
 io.on("connection", socket => {
   onlineAccounts.set(String(socket.data.account.id), socket.id);
-  socket.on("createRoom", async (cb = () => {}) => {
+  socket.on("createRoom", async ({ mode = "coop" } = {}, cb = () => {}) => {
     try {
       const player = await loadPlayer(socket);
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, spawnTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: "forest", mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, player });
       emitRoom(room);
@@ -526,6 +529,7 @@ io.on("connection", socket => {
   socket.on("joinRoom", async ({ code: raw }, cb = () => {}) => {
     const c = String(raw || "").toUpperCase(), r = rooms.get(c);
     if (!r) return cb({ ok: false, error: "방을 찾을 수 없습니다." });
+    if (r.mode === "solo") return cb({ ok: false, error: "싱글 플레이 방에는 참가할 수 없습니다." });
     if (r.started) return cb({ ok: false, error: "이미 게임이 시작된 방입니다." });
     if (r.players.size >= MAX_PLAYERS) return cb({ ok: false, error: "방이 가득 찼습니다. (최대 5명)" });
     try {
@@ -537,6 +541,16 @@ io.on("connection", socket => {
       r.players.set(socket.id, p); socket.join(c); socket.data.room = c;
       cb({ ok: true, code: c, playerId: socket.id, isHost: false, player: p }); emitRoom(r);
     } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
+  });
+  socket.on("voteMap", ({ map } = {}, cb = () => {}) => {
+    const r = rooms.get(socket.data.room);
+    if (!r || r.started) return cb({ ok: false, error: "맵 투표를 할 수 없어요." });
+    if (!["forest","ruins","park"].includes(map)) return cb({ ok: false, error: "맵을 선택해 주세요." });
+    r.mapVotes.set(socket.id, map);
+    const counts = ["forest","ruins","park"].map(id => [id, [...r.mapVotes.values()].filter(v => v === id).length]);
+    counts.sort((a,b) => b[1]-a[1]);
+    r.map = counts[0][0];
+    emitRoom(r); cb({ ok: true });
   });
   socket.on("startRoom", (cb = () => {}) => {
     const r = rooms.get(socket.data.room);
