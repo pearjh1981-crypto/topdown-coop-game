@@ -617,8 +617,8 @@ $("gameMenuButton").onclick = () => {
 };
 $("gameMenuClose").onclick = closeGameMenu;
 $("menuLeaveGame").onclick = () => {
-  closeGameMenu();
-  $("leaveGame").click();
+  // Leaving voluntarily should show the same run summary as a defeat.
+  showDefeatScreen();
 };
 
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
