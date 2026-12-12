@@ -547,7 +547,7 @@ io.on("connection", socket => {
   socket.on("voteMap", ({ map } = {}, cb = () => {}) => {
     const r = rooms.get(socket.data.room);
     if (!r || r.started) return cb({ ok: false, error: "맵 투표를 할 수 없어요." });
-    if (!["forest","ruins","park"].includes(map)) return cb({ ok: false, error: "맵을 선택해 주세요." });
+    if (!["forest","ruins"].includes(map)) return cb({ ok: false, error: "맵을 선택해 주세요." });
     if (r.mode === "solo" && r.hostId !== socket.id) return cb({ ok: false, error: "싱글 플레이 맵은 방장만 선택할 수 있어요." });
     r.mapVotes.set(socket.id, map);
     const counts = ["forest","ruins","park"].map(id => [id, [...r.mapVotes.values()].filter(v => v === id).length]);
