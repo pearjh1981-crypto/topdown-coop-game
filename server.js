@@ -195,6 +195,41 @@ app.post("/api/register", requireDatabase, async (req, res) => {
     res.status(500).json({ ok: false, error: "계정을 만들지 못했어요. 잠시 후 다시 시도해 주세요." });
   }
 });
+app.post("/api/guest", requireDatabase, async (_req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    let account, username;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      username = "guest_" + crypto.randomBytes(5).toString("hex");
+      const created = await client.query(
+        "INSERT INTO game_accounts(username,password_salt,password_hash) VALUES($1,$2,$3) ON CONFLICT(username) DO NOTHING RETURNING id,username",
+        [username, crypto.randomBytes(16).toString("hex"), crypto.randomBytes(32).toString("hex")]
+      );
+      if (created.rows[0]) { account = created.rows[0]; break; }
+    }
+    if (!account) throw new Error("Could not create guest profile");
+    await client.query(
+      "INSERT INTO account_progress(account_id,player_name,owned_weapons) VALUES($1,'모험가',$2::jsonb)",
+      [account.id, JSON.stringify(STARTER_WEAPONS)]
+    );
+    await client.query(
+      "INSERT INTO account_inventory(account_id,item_type,item_key,rarity) VALUES ($1,'armor','starter-armor','common'),($1,'rune','gravity-rune','uncommon'),($1,'rune','vampire-rune','uncommon'),($1,'rune','flame-rune','uncommon')",
+      [account.id]
+    );
+    const token = crypto.randomBytes(32).toString("hex");
+    await client.query(
+      "INSERT INTO game_sessions(token_hash,account_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",
+      [tokenHash(token), account.id]
+    );
+    await client.query("COMMIT");
+    res.json({ok:true,token,username:"모험가"});
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Guest session error:",err.message);
+    res.status(500).json({ok:false,error:"게임을 시작할 수 없어요."});
+  } finally { client.release(); }
+});
 app.post("/api/login", requireDatabase, async (req, res) => {
   const username = String(req.body.username || "").trim();
   const password = String(req.body.password || "");
