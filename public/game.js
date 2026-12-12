@@ -153,11 +153,16 @@ socket.on("state", s => {
   renderRunLoadout();
   renderGameMenu();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
-    if (s.started) {
+    if (s.started && !wasStarted) {
+      playStartTransition(() => {
+        document.body.classList.add("in-game");
+        activeMainView = "game";
+        $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true;
+        $("game").hidden = false; $("bottomNav").hidden = true;
+      });
+    } else if (s.started) {
       document.body.classList.add("in-game"); activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
     } else if (s.mode === "solo") {
-      // A solo room is started immediately; never flash the co-op waiting room
-      // while the startRoom acknowledgement/state update is in flight.
       activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     } else if (activeMainView === "mapVote") {
       $("lobby").hidden = true; $("mapVoteScreen").hidden = false; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
@@ -165,17 +170,30 @@ socket.on("state", s => {
       activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("mapVoteScreen").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     }
   }
-  if (s.started && !wasStarted) playStartTransition();
 });
 
-function playStartTransition() {
+let irisTransitionBusy = false;
+function playStartTransition(onCovered) {
   const overlay = $("startTransition");
-  if (!overlay) return;
-  overlay.classList.remove("play");
-  // Restart the one-second edge-to-center blackout and center-out reveal.
+  if (!overlay || irisTransitionBusy) return;
+  irisTransitionBusy = true;
+  overlay.classList.remove("play", "closing", "opening");
+  overlay.onanimationend = async event => {
+    if (event.animationName === "irisClose") {
+      try { if (onCovered) await onCovered(); }
+      finally {
+        overlay.classList.remove("closing");
+        overlay.classList.add("opening");
+        void overlay.offsetWidth;
+      }
+    } else if (event.animationName === "irisOpen") {
+      overlay.classList.remove("opening");
+      overlay.onanimationend = null;
+      irisTransitionBusy = false;
+    }
+  };
   void overlay.offsetWidth;
-  overlay.classList.add("play");
-  overlay.addEventListener("animationend", () => overlay.classList.remove("play"), { once: true });
+  overlay.classList.add("closing");
 }
 
 function showDefeatScreen() {
@@ -206,30 +224,30 @@ function showDefeatScreen() {
   keys = {};
 }
 function returnToHomeAfterRun() {
-  const finish = () => {
-    state = null;
-    me = null;
-    defeatShown = false;
-    closeGameMenu();
-    $("defeatOverlay").hidden = true;
-    $("game").hidden = true;
-    $("waitingRoom").hidden = true;
-    $("mapVoteScreen").hidden = true;
-    document.body.classList.remove("in-game");
-    showMainView("home");
-    $("lobbyMsg").textContent = "이번 플레이 결과를 저장했어요.";
-  };
-  if (!socket.connected) {
-    finish();
-    return;
-  }
-  socket.emit("leaveRoom", response => {
-    if (!response?.ok) {
-      $("defeatConfirm").textContent = "다시 확인";
-      return;
-    }
-    finish();
-  });
+  if (irisTransitionBusy) return;
+  playStartTransition(() => new Promise(resolve => {
+    const finish = () => {
+      state = null;
+      me = null;
+      defeatShown = false;
+      closeGameMenu();
+      $("defeatOverlay").hidden = true;
+      $("game").hidden = true;
+      $("waitingRoom").hidden = true;
+      $("mapVoteScreen").hidden = true;
+      document.body.classList.remove("in-game");
+      showMainView("home");
+      $("lobbyMsg").textContent = "이번 플레이 결과를 저장했어요.";
+      resolve();
+    };
+    if (!socket.connected) { finish(); return; }
+    socket.emit("leaveRoom", response => {
+      if (!response?.ok) {
+        $("defeatConfirm").textContent = "다시 확인";
+        $("defeatOverlay").hidden = false;
+      } else finish();
+    });
+  }));
 }
 $("defeatConfirm").onclick = returnToHomeAfterRun;
 
