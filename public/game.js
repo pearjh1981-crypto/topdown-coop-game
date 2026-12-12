@@ -104,6 +104,8 @@ $("startGame").onclick = () => socket.emit("startRoom", r => {
 
 function result(r) {
   if (!r.ok) { $("lobbyMsg").textContent = r.error; return; }
+  defeatShown = false;
+  $("defeatOverlay").hidden = true;
   me = r.playerId;
   currentRoomMode = r.mode || "coop";
   if (r.player?.weapon) currentWeapon = r.player.weapon;
