@@ -426,9 +426,9 @@ $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
 let activeMainView = "lobby";
 let currentRoomMode = "coop";
 function renderAccountSettings() {
-  const accountId = $("homeUsername").textContent || $("signedName").textContent || "확인 중";
-  $("menuDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="menuLogout" class="secondaryButton">로그아웃</button></div>';
-  const logout = $("menuLogout"); if (logout) logout.onclick = () => $("logout").click();
+  const accountId = $("homeUsername").textContent && $("homeUsername").textContent !== "저장된 계정" ? $("homeUsername").textContent : "계정 정보를 불러오는 중...";
+  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="settingsLogout" class="secondaryButton">로그아웃</button></div>';
+  const logout = $("settingsLogout"); if (logout) logout.onclick = () => $("logout").click();
 }
 let inventoryCategory = "weapon";
 let inventoryItems = { weapon: [], armor: [], rune: [] };
@@ -476,15 +476,16 @@ async function loadPersistentInventory() {
   }
 }
 function hideMainScreens() {
-  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","codexScreen","menuScreen"].forEach(id => $(id).hidden = true);
+  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","codexScreen","menuScreen","settingsScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
-  $("bottomNav").hidden = !["home", "equipment", "codex", "menu"].includes(view);
+  $("bottomNav").hidden = !["home", "equipment", "codex", "menu", "settings"].includes(view);
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "codex") { $("codexScreen").hidden = false; loadPersistentInventory().then(renderCodex); renderCodex(); }
   else if (view === "menu") $("menuScreen").hidden = false;
+  else if (view === "settings") { $("settingsScreen").hidden = false; renderAccountSettings(); }
   else if (view === "game" && state?.started) { $("game").hidden = false; $("bottomNav").hidden = false; }
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
   else $("lobby").hidden = false;
@@ -600,19 +601,13 @@ $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").val
 let selectedMap="forest";
 document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{selectedMap=b.dataset.map;document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));}));
 $("homeSocialCard").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
-$("homeSettingsCard").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="설정";renderAccountSettings();};
+$("homeSettingsCard").onclick=()=>showMainView("settings");
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
 $("equipSelected").addEventListener("click",equipSelectedItem);
 
-document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
-  const content={friends:"",settings:""};
-  if(b.dataset.menu==="settings"){ $("menuScreen").querySelector(".screenTop h2").textContent="설정"; renderAccountSettings(); return; }
-  if(b.dataset.menu==="friends"){ $("menuScreen").querySelector(".screenTop h2").textContent="친구"; renderFriendsPanel(); return; }
-  $("menuDetail").innerHTML=content[b.dataset.menu];
-  const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
-});
+
 const oldStateHandler = null;
 
 
