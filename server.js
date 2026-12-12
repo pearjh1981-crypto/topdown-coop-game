@@ -521,7 +521,9 @@ const publicRoom = r => ({
     maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon,
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], 
   })),
-  enemies: r.enemies.map(e => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now(), slowed: false }))
+  elapsedSeconds: r.startedAt ? Math.min(60, Math.floor((Date.now() - r.startedAt) / 1000)) : 0,
+  bossSpawned: !!r.bossSpawned, bossDefeated: !!r.bossDefeated,
+  enemies: r.enemies.map(e => ({ id: e.id, type: e.type || "slime", x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now(), slowed: false }))
 });
 
 async function loadPlayer(socket) {
@@ -573,12 +575,20 @@ function spawnEnemy(r) {
 function startSpawning(r) {
   for (let i = 0; i < 5; i++) spawnEnemy(r);
   r.spawnTimer = setInterval(() => {
-    if (!rooms.has(r.code) || !r.started) return;
+    if (!rooms.has(r.code) || !r.started || r.bossSpawned) return;
     spawnEnemy(r); emitRoom(r);
   }, 2600);
   // Enemies actively chase the closest living player.
   r.enemyTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started || !r.players.size) return;
+    const now = Date.now();
+    if (!r.bossSpawned && now - r.startedAt >= 60000) {
+      r.bossSpawned = true;
+      r.enemies.push({ id: "king-slime-" + crypto.randomUUID(), type: "boss", x: 900, y: 600, hp: 50, maxHp: 50, attackingUntil: 0, lastHitBy: {}, navSide: 1, navStuck: 0 });
+      if (r.spawnTimer) { clearInterval(r.spawnTimer); r.spawnTimer = null; }
+      io.to(r.code).emit("bossSpawned", { x: 900, y: 600 });
+      emitRoom(r);
+    }
     for (const enemy of r.enemies) {
       let target = null, nearest = Infinity;
       for (const player of r.players.values()) {
@@ -589,16 +599,17 @@ function startSpawning(r) {
       if (!target) continue;
       const dx = target.x - enemy.x, dy = target.y - enemy.y;
       const distance = Math.hypot(dx, dy) || 1;
-      const speed = 3.4;
-      if (distance > 28) {
-        moveEnemyAroundObstacles(r.map, enemy, target, speed, 14);
+      const isBoss = enemy.type === "boss";
+      const speed = isBoss ? 2.5 : 3.4;
+      if (distance > (isBoss ? 54 : 28)) {
+        moveEnemyAroundObstacles(r.map, enemy, target, speed, isBoss ? 34 : 14);
       } else {
         const lastHit = enemy.lastHitBy?.[target.id] || 0;
         if (Date.now() - lastHit >= 900 && target.hp > 0) {
           enemy.lastHitBy[target.id] = Date.now();
           enemy.attackingUntil = Date.now() + 260;
           const armorDefense = target.armor ? 1 : 0;
-          const monsterDamage = 4;
+          const monsterDamage = isBoss ? 8 : 4;
           target.hp = Math.max(0, target.hp - Math.max(0, monsterDamage - armorDefense));
         }
       }
@@ -637,7 +648,7 @@ io.on("connection", socket => {
         player.x = point.x; player.y = point.y;
       }
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
@@ -677,7 +688,7 @@ io.on("connection", socket => {
     if (r.hostId !== socket.id) return cb({ ok: false, error: "방장만 시작할 수 있습니다." });
     if (r.started) return cb({ ok: false, error: "이미 시작된 게임입니다." });
     // 맵은 방장이 홈 화면에서 방 생성 시 선택한 값으로 고정합니다.
-    r.started = true; startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
+    r.started = true; r.startedAt = Date.now(); startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
   });
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
@@ -685,24 +696,18 @@ io.on("connection", socket => {
     moveWithCollision(r.map, p, x, y, 18);
     emitRoom(r);
   });
-  socket.on("attack", ({ targetId }) => {
+  socket.on("attack", async ({ targetId }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     if (!r || !r.started || !p) return;
-    const weapon = WEAPONS[p.weapon];
-    const now = Date.now();
+    const weapon = WEAPONS[p.weapon], now = Date.now();
     if (!weapon || now - p.lastAttack < weapon.cooldown) return;
     const target = r.enemies.find(e => e.id === targetId);
     if (!target || Math.hypot(p.x - target.x, p.y - target.y) > weapon.range) return;
     p.lastAttack = now;
-    const hits = weapon.area
-      ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= weapon.range)
-      : [target];
-    for (const enemy of hits) {
-      enemy.hp = Math.max(0, enemy.hp - weapon.damage);
-    }
-    if (p.weapon === "staff") {
-      io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: weapon.area });
-    }
+    const hits = weapon.area ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= weapon.range) : [target];
+    for (const enemy of hits) enemy.hp = Math.max(0, enemy.hp - weapon.damage);
+    if (p.weapon === "staff") io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: weapon.area });
+    const bossKilled = hits.some(e => e.type === "boss" && e.hp <= 0) && !r.bossDefeated;
     const defeated = r.enemies.filter(e => e.hp <= 0);
     if (defeated.length) {
       const defeatedIds = new Set(defeated.map(e => e.id));
@@ -711,6 +716,18 @@ io.on("connection", socket => {
         pl.coins = (pl.coins || 0) + defeated.length * 5;
         pl.xp = (pl.xp || 0) + defeated.length * 10;
         savePlayer(pl);
+      }
+    }
+    if (bossKilled) {
+      r.bossDefeated = true;
+      io.to(r.code).emit("bossDefeated", { x: target.x, y: target.y });
+      for (const pl of r.players.values()) {
+        const itemKey = ["sword", "staff", "bow"][Math.floor(Math.random() * 3)];
+        const rarity = Math.random() < 0.25 ? "epic" : "rare";
+        try {
+          await pool.query("INSERT INTO account_inventory(account_id,item_type,item_key,rarity,item_data) VALUES($1,'weapon',$2,$3,$4::jsonb)", [pl.accountId, itemKey, rarity, JSON.stringify({ source: "king-slime", boss: "킹 슬라임" })]);
+          io.to(pl.id).emit("bossLoot", { itemType: "weapon", itemKey, rarity });
+        } catch (error) { console.error("King slime loot error:", error.message); }
       }
     }
     emitRoom(r);

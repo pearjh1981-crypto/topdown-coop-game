@@ -8,6 +8,7 @@ let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
+let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null;
 const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
@@ -72,6 +73,22 @@ socket.on("connect_error", error => {
 startGuestSession();
 
 socket.on("connect", () => $("lobbyMsg").textContent = "서버 연결 완료");
+socket.on("bossSpawned", point => {
+  cameraFocus = { x: point.x, y: point.y, until: Date.now() + 3000 };
+  bossAnnouncementUntil = Date.now() + 3000;
+  $("bossAnnouncement").hidden = false;
+  $("bossAnnouncement").textContent = "킹 슬라임";
+  setTimeout(() => { if (Date.now() >= bossAnnouncementUntil) $("bossAnnouncement").hidden = true; }, 3100);
+});
+socket.on("bossDefeated", point => { chestEffect = { x: point.x, y: point.y, born: Date.now() }; });
+socket.on("bossLoot", loot => {
+  loadPersistentInventory();
+  const names = { sword: "검", staff: "마법 지팡이", bow: "활" };
+  const rarityNames = { rare: "희귀", epic: "영웅" };
+  $("bossLootNotice").textContent = (rarityNames[loot.rarity] || "희귀") + " " + (names[loot.itemKey] || "장비") + " 획득!";
+  $("bossLootNotice").hidden = false;
+  setTimeout(() => { $("bossLootNotice").hidden = true; }, 4000);
+});
 socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
   explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 105, born: Date.now() });
@@ -114,6 +131,7 @@ socket.on("state", s => {
   state = s;
   if (!s.started) document.body.classList.remove("in-game");
   renderHud();
+  updateBossHud();
   renderRunLoadout();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started) {
@@ -126,6 +144,18 @@ socket.on("state", s => {
   }
 });
 
+function updateBossHud() {
+  if (!state || !state.started) return;
+  const boss = state.enemies.find(e => e.type === "boss");
+  const remaining = Math.max(0, 60 - (state.elapsedSeconds || 0));
+  $("survivalTimerFill").style.width = (state.bossSpawned ? 100 : ((60 - remaining) / 60 * 100)) + "%";
+  $("survivalTimerText").textContent = state.bossDefeated ? "BOSS CLEAR" : state.bossSpawned ? "KING SLIME" : "보스 등장까지 " + remaining + "초";
+  $("bossHealthPanel").hidden = !boss;
+  if (boss) {
+    $("bossHealthText").textContent = boss.hp + " / 50";
+    $("bossHealthFill").style.width = Math.max(0, boss.hp / 50 * 100) + "%";
+  }
+}
 function renderHud() {
   if (!state) return;
   $("players").textContent = state.players.length + " / 5";
@@ -228,8 +258,11 @@ function draw() {
   if (!state) return;
   const meP = state.players.find(p => p.id === me);
   const meVisual = meP ? smoothEntity("player", meP) : null;
-  const camX = meVisual ? Math.max(0, Math.min(1800 - viewW, meVisual.x - viewW / 2)) : 0;
-  const camY = meVisual ? Math.max(0, Math.min(1200 - viewH, meVisual.y - viewH / 2)) : 0;
+  const focusActive = cameraFocus && Date.now() < cameraFocus.until;
+  if (!focusActive) cameraFocus = null;
+  const cameraTarget = focusActive ? cameraFocus : meVisual;
+  const camX = cameraTarget ? Math.max(0, Math.min(1800 - viewW, cameraTarget.x - viewW / 2)) : 0;
+  const camY = cameraTarget ? Math.max(0, Math.min(1200 - viewH, cameraTarget.y - viewH / 2)) : 0;
   cameraState = { x: camX, y: camY, w: viewW, h: viewH };
   function pos(o) { return { x: o.x - camX, y: o.y - camY }; }
 
@@ -306,24 +339,27 @@ function draw() {
     }
   }
 
-  // Enemies: small shadow, layered body, eyes and health bar.
+  // Slimes and the crowned King Slime boss.
   for (const e of state.enemies) {
-    const visual = smoothEntity("enemy", e);
-    const q = pos(visual);
-    const wobble = Math.sin(now / 105 + e.x * .02) * 2;
-    const attackLean = e.attacking ? 7 : 0;
-    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 8, 15 + wobble*.25, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(q.x + attackLean, q.y + wobble);
-    ctx.shadowColor = e.attacking ? "#ff654e" : "#7ce5a0"; ctx.shadowBlur = e.attacking ? 18 : 7 + Math.sin(now/130)*3;
-    ctx.fillStyle = e.attacking ? "#ff795f" : "#4b9b79"; ctx.beginPath(); ctx.arc(0, 0, 13 + wobble*.2, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#76d9a1"; ctx.beginPath(); ctx.arc(-4, -5, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(-4, -1, 2, 0, Math.PI * 2); ctx.arc(5, -1, 2, 0, Math.PI * 2); ctx.fill();
-    if(e.attacking){ctx.strokeStyle="#ffd1a8";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(attackLean+7,-2);ctx.lineTo(attackLean+20,8);ctx.stroke();}
+    const visual = smoothEntity("enemy", e), q = pos(visual), boss = e.type === "boss";
+    const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2), radius = boss ? 39 : 13;
+    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + radius * .62, radius * 1.12, radius * .48, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(q.x, q.y + wobble);
+    ctx.shadowColor = boss ? "#d8ff69" : e.attacking ? "#ff654e" : "#7ce5a0"; ctx.shadowBlur = boss ? 24 : e.attacking ? 18 : 9;
+    ctx.fillStyle = boss ? "#69d94c" : e.attacking ? "#ff795f" : "#4b9b79";
+    ctx.beginPath(); ctx.arc(0, 0, radius + wobble * .2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = boss ? "#a5f47a" : "#76d9a1"; ctx.beginPath(); ctx.arc(-radius * .3, -radius * .34, radius * .43, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(-radius * .28, -radius * .05, boss ? 4 : 2, 0, Math.PI * 2); ctx.arc(radius * .3, -radius * .05, boss ? 4 : 2, 0, Math.PI * 2); ctx.fill();
+    if (boss) {
+      ctx.fillStyle = "#f8c844"; ctx.strokeStyle = "#9a641c"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-25, -31); ctx.lineTo(-22, -54); ctx.lineTo(-8, -42); ctx.lineTo(0, -61); ctx.lineTo(9, -42); ctx.lineTo(23, -54); ctx.lineTo(25, -29); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff2a8"; ctx.beginPath(); ctx.arc(0, -43, 4, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
-    if(e.attacking){ctx.save();ctx.strokeStyle="#ff8b6c";ctx.lineWidth=4;ctx.globalAlpha=.85;ctx.beginPath();ctx.moveTo(q.x-9,q.y-5);ctx.lineTo(q.x+18,q.y+8);ctx.stroke();ctx.restore();}
-    ctx.fillStyle = "#14251f"; ctx.fillRect(q.x - 17, q.y - 24, 34, 5);
-    ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 24, 34 * e.hp / e.maxHp, 5);
+    if (!boss) {
+      ctx.fillStyle = "#14251f"; ctx.fillRect(q.x - 17, q.y - 24, 34, 5);
+      ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 24, 34 * e.hp / e.maxHp, 5);
+    }
   }
 
   // Attack trails and impact sparkles.
@@ -421,6 +457,24 @@ function draw() {
     ctx.restore();
     ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
     ctx.fillText(p.name, q.x, q.y - 27);
+  }
+  if (chestEffect) {
+    const age = now - chestEffect.born, q = pos(chestEffect);
+    if (age < 2600) {
+      ctx.save();
+      for (let i = 0; i < 18; i++) {
+        const angle = i * Math.PI * 2 / 18, travel = Math.min(age / 420, 1) * (24 + (i % 5) * 10);
+        ctx.globalAlpha = Math.max(0, 1 - age / 1600); ctx.fillStyle = i % 3 ? "#65e65d" : "#b5ff79";
+        ctx.beginPath(); ctx.arc(q.x + Math.cos(angle) * travel, q.y + Math.sin(angle) * travel, 4 + (i % 4), 0, Math.PI * 2); ctx.fill();
+      }
+      if (age > 450) {
+        const open = Math.min(1, (age - 450) / 700);
+        ctx.globalAlpha = 1; ctx.fillStyle = "#75451f"; ctx.fillRect(q.x - 22, q.y - 8, 44, 28);
+        ctx.fillStyle = "#b87932"; ctx.fillRect(q.x - 22, q.y - 8 - open * 16, 44, 13);
+        ctx.fillStyle = "#f5d36a"; ctx.fillRect(q.x - 3, q.y + 1, 6, 9);
+      }
+      ctx.restore();
+    } else chestEffect = null;
   }
   drawMinimap();
 }
