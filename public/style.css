@@ -65,7 +65,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .screenTop{display:flex;align-items:center;gap:16px;margin-bottom:18px}
 .screenTop h2{margin:0}
 .equipmentStats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.equipmentStats>div{background:#111a30;border:1px solid #3c4a6b;border-radius:12px;padding:12px}
+.equipmentStats>div{background:var(--stat-bg,#111a30);color:var(--stat-text,#eef3ff);border:1px solid var(--stat-border,#3c4a6b);border-radius:12px;padding:12px}
 .equipmentStats small{display:block;color:#9eabc9;font-size:10px}
 .equipmentStats b{font-size:14px}
 .equipSlots{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0 20px}
@@ -83,7 +83,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .inventoryTab.active{background:linear-gradient(100deg,#7288ff,#9b7cf5)}
 .inventoryList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .inventoryItem{background:#253452;border:1px solid #52658e;border-radius:12px;padding:13px 8px;text-align:center;min-height:74px}
-.inventoryItem b{display:block;font-size:12px}
+.inventoryItem b{display:block;font-size:12px}.inventoryItem.rarity-common{border-color:#8b96a8}.inventoryItem.rarity-uncommon{border-color:#42b879;color:#55d28e}.inventoryItem.rarity-rare{border-color:#438ee8;color:#67aaff}.inventoryItem.rarity-epic{border-color:#a16be8;color:#c18cff}.inventoryItem.rarity-legendary{border-color:#e5a13c;color:#ffc15c}.inventoryItem.rarity-mythic{border-color:#e65c70;color:#ff8293}
 .inventoryItem small{display:block;color:#aebde0;font-size:10px;margin-top:5px}
 .bottomNav{position:fixed;z-index:20;bottom:0;left:0;right:0;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;padding:10px max(14px,calc((100vw - 700px)/2));background:#0c1425ee;border-top:1px solid #405174;backdrop-filter:blur(12px)}
 .bottomNav[hidden]{display:none}
@@ -473,3 +473,15 @@ body:has(#homeScreen:not([hidden])){background:#0874b5;color:#fff}
 
 /* Keep the requested quick navigation visible during the original arena view. */
 #bottomNav:not([hidden]){z-index:1200}
+
+/* Home top actions, rarity colors and theme-safe stat panels */
+.homeTopAction{padding:7px 10px;border-radius:10px;background:#173e61;color:#fff;border:1px solid #6ca8d0;font-size:11px;white-space:nowrap}
+body[data-theme="light"]{--stat-bg:#e8eef8;--stat-border:#b9c8df;--stat-text:#1c2940}
+body[data-theme="dark"]{--stat-bg:#111a30;--stat-border:#3c4a6b;--stat-text:#eef3ff}
+body[data-theme="light"] .homeTop,body[data-theme="light"] .homeChapter,body[data-theme="light"] .homeWorld,body[data-theme="light"] .homeScreen{color:#1c2940}
+body[data-theme="light"] .homeTop{background:#fff;border-color:#cbd5e5}
+body[data-theme="light"] .homeProfile small,body[data-theme="light"] .homeChapter small,body[data-theme="light"] .homeWorld p{color:#52627b}
+body[data-theme="light"] .homeResources span{background:#e4eaf4;color:#24324a}
+body[data-theme="light"] .homeTopAction{background:#e4eaf4;color:#24324a;border-color:#cbd5e5}
+body[data-theme="light"] .equipSlot small,body[data-theme="light"] .inventoryItem small{color:#65738b}
+body[data-theme="light"] .equipmentStats small{color:#52627b}
