@@ -234,7 +234,7 @@ function draw() {
   function pos(o) { return { x: o.x - camX, y: o.y - camY }; }
 
   // Textured grass floor with alternating stone paths.
-  const mapPalette = state.map === "ruins" ? ["#393640","#48434d","#514b56","#6b626d"] : state.map === "park" ? ["#48634a","#54724e","#5d7b54","#79905d"] : ["#243b36","#29443b","#2b473c","#304b40"];
+  const mapPalette = state.map === "ruins" ? ["#393640","#48434d","#514b56","#6b626d"] : ["#243b36","#29443b","#2b473c","#304b40"];
   ctx.fillStyle = mapPalette[0]; ctx.fillRect(0, 0, viewW, viewH);
   for (let y = 0; y < viewH + 50; y += 50) for (let x = 0; x < viewW + 50; x += 50) {
     const n = ((Math.floor((x + camX) / 50) * 17 + Math.floor((y + camY) / 50) * 31) % 7);
