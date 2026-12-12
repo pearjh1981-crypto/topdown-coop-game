@@ -501,9 +501,13 @@ function renderRunLoadout() {
   const names = { sword:"검", staff:"마법 지팡이", bow:"활", "starter-armor":"헌 옷",
     "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
   const label = key => key ? (names[key] || key) : "없음";
-  const weapon = state?.players.find(p => p.id === me)?.weapon || equippedItems.weapon || currentWeapon;
+  const activePlayer = state?.players.find(p => p.id === me);
+  const weapon = activePlayer?.weapon || equippedItems.weapon || currentWeapon;
   if ($("runWeapon")) $("runWeapon").textContent = "무기 · " + label(weapon);
   if ($("runArmor")) $("runArmor").textContent = "갑옷 · " + label(equippedItems.armor);
+  const effectNames = {flame:"🔥 화염",frost:"❄️ 빙결",lightning:"⚡ 번개"};
+  const effect = activePlayer?.weaponEffect || weaponEffects[weapon];
+  if ($("runEffect")) $("runEffect").textContent = "효과 · " + (effectNames[effect] || "없음");
   const runes = [equippedItems.rune1, equippedItems.rune2].filter(Boolean).map(label);
   if ($("runRunes")) $("runRunes").textContent = "룬 · " + (runes.length ? runes.join(" / ") : "없음");
 }
