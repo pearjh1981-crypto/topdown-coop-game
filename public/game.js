@@ -96,8 +96,11 @@ function result(r) {
   $("mapVoteScreen").hidden = false;
   $("mapVoteRoomCode").textContent = r.code || "------";
   $("mapVoteMsg").textContent = currentRoomMode === "solo"
-    ? "맵을 선택하고 투표 결과로 시작해 줘."
-    : "친구에게 방 코드를 공유하거나 친구의 코드를 입력해 참가해 줘. 모두 맵에 투표한 뒤 방장이 시작할 수 있어.";
+    ? "맵을 선택하면 바로 게임이 시작돼."
+    : "현재 방에 들어온 인원이 모두 투표하면 방장이 시작할 수 있어. 5명이 찰 필요는 없어.";
+  $("voteMapBtn").hidden = currentRoomMode === "solo";
+  $("joinFromVote").hidden = currentRoomMode === "solo";
+  $("startAfterVote").hidden = currentRoomMode === "solo";
   activeMainView = "mapVote";
   $("bottomNav").hidden = true;
 }
@@ -125,6 +128,14 @@ function renderHud() {
   if ($("mapVoteCounts")) $("mapVoteCounts").textContent = "숲 " + (state.mapVotes?.forest||0) + " · 폐허 " + (state.mapVotes?.ruins||0) + " · 공원 " + (state.mapVotes?.park||0);
   if ($("mapVoteChosen")) $("mapVoteChosen").textContent = "현재 선택 맵: " + ({forest:"잊혀진 숲",ruins:"고대 폐허",park:"도시 공원"}[state.map]||"잊혀진 숲");
   if ($("mapVotePlayers")) $("mapVotePlayers").textContent = (state.mode==="solo"?"싱글 플레이":"협동 모드") + " · " + state.players.length + " / 5명";
+  if (currentRoomMode === "coop" && $("startAfterVote")) {
+    const voteTotal = Object.values(state.mapVotes || {}).reduce((sum, count) => sum + count, 0);
+    $("startAfterVote").hidden = state.hostId !== me;
+    $("startAfterVote").disabled = voteTotal < state.players.length;
+    $("startAfterVote").textContent = voteTotal < state.players.length
+      ? "투표 대기 (" + voteTotal + "/" + state.players.length + ")"
+      : "최다 득표 맵으로 게임 시작";
+  }
   $("waitingPlayers").innerHTML = state.players.map(p =>
     '<div class="waitingPlayer"><span>✦ ' + esc(p.name) + '</span>' +
     (p.id === state.hostId ? '<b class="hostTag">방장</b>' : '<span>참가자</span>') + '</div>'
@@ -595,11 +606,8 @@ $("modeCancel").onclick=()=>{ $("modeSelect").hidden=true; $("homeScreen").hidde
 $("joinFromMode").onclick=()=>socket.emit("joinRoom",{code:$("modeRoomCode").value},result);
 $("voteMapBtn").onclick=()=>socket.emit("voteMap",{map:selectedMap},r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
 $("startAfterVote").onclick=()=>{
-  socket.emit("voteMap",{map:selectedMap},voteResult=>{
-    if(!voteResult?.ok){$("mapVoteMsg").textContent=voteResult?.error||"맵 투표에 실패했어요.";return;}
-    socket.emit("startRoom",startResult=>{
-      if(!startResult?.ok)$("mapVoteMsg").textContent=startResult?.error||"게임을 시작하지 못했어요.";
-    });
+  socket.emit("startRoom",startResult=>{
+    if(!startResult?.ok)$("mapVoteMsg").textContent=startResult?.error||"게임을 시작하지 못했어요.";
   });
 };
 $("copyMapRoomCode").onclick=async()=>{
@@ -609,7 +617,18 @@ $("copyMapRoomCode").onclick=async()=>{
 };
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
 let selectedMap="forest";
-document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{selectedMap=b.dataset.map;document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));}));
+document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{
+  selectedMap=b.dataset.map;
+  document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));
+  if(currentRoomMode==="solo" && activeMainView==="mapVote"){
+    socket.emit("voteMap",{map:selectedMap},voteResult=>{
+      if(!voteResult?.ok){$("mapVoteMsg").textContent=voteResult?.error||"맵 선택에 실패했어요.";return;}
+      socket.emit("startRoom",startResult=>{
+        if(!startResult?.ok)$("mapVoteMsg").textContent=startResult?.error||"게임을 시작하지 못했어요.";
+      });
+    });
+  }
+}));
 $("homeSocialCard").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
 $("homeSettingsCard").onclick=()=>showMainView("settings");
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
