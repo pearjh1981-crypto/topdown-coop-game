@@ -1015,11 +1015,14 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 
 
 /* In-game hamburger menu */
-#game .gameMenuButton{position:absolute;z-index:24;top:10px;right:10px;width:46px;height:42px;border:2px solid #d9c18b;border-radius:9px;background:#202a35eF;color:#fff;font-size:25px;font-weight:900;line-height:1;box-shadow:0 3px 9px #0008}
+#game .gameMenuButton{position:absolute;z-index:24;top:10px;right:10px;width:46px;height:42px;min-width:46px;min-height:42px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0;margin:0;overflow:hidden;border:2px solid #d9c18b;border-radius:9px;background:#202a35ef;color:#fff;font-family:Arial,sans-serif;font-size:23px;font-weight:900;line-height:1;text-align:center;white-space:nowrap;box-shadow:0 3px 9px #0008}
+#game .gameMenuHeader{min-width:0}
+#game .gameMenuHeader button{box-sizing:border-box;display:flex;flex:0 0 32px;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;margin:0;overflow:hidden;border:0;border-radius:7px;background:#495568;color:#fff;font-family:Arial,sans-serif;font-size:21px;font-weight:700;line-height:1;text-align:center;white-space:nowrap}
+#game .gameMenuHeader button:focus-visible,#game .gameMenuButton:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
 #game .gameMenuPanel{position:absolute;z-index:25;top:58px;right:10px;width:min(330px,calc(100vw - 24px));max-height:min(72dvh,560px);overflow:auto;padding:13px;border:2px solid #d6b36b;border-radius:13px;background:linear-gradient(160deg,#283747f5,#151e2bf5);color:#fff;box-shadow:0 10px 32px #000b}
 #game .gameMenuPanel[hidden]{display:none!important}
 #game .gameMenuHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:18px}
-#game .gameMenuHeader button{width:32px;height:30px;border:0;border-radius:7px;background:#495568;color:#fff;font-size:23px}
+
 #game .gameMenuSection{padding:10px 0;border-top:1px solid #ffffff2b}
 #game .gameMenuSection h3{margin:0 0 8px;font-size:13px;color:#f5d68e}
 #game .menuEquippedItems{display:grid;gap:6px}
