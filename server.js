@@ -404,7 +404,7 @@ io.use(async (socket, next) => {
 const publicRoom = r => ({
   code: r.code, hostId: r.hostId, started: r.started,
   mode: r.mode || "coop", map: r.map || "forest",
-  mapVotes: Object.fromEntries(["forest","ruins","park"].map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length])),
+  mapVotes: Object.fromEntries(["forest","ruins"].map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length])),
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
     maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon,
@@ -522,7 +522,7 @@ io.on("connection", socket => {
     try {
       const player = await loadPlayer(socket);
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: ["forest","ruins","park"].includes(map) ? map : "forest", mapVotes: new Map(), spawnTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: ["forest","ruins"].includes(map) ? map : "forest", mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
