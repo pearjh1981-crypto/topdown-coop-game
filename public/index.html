@@ -83,27 +83,21 @@
   <button id="closeSocialSettings" class="socialCloseButton" type="button" aria-label="홈으로 돌아가기">✕</button>
 </section>
 
-<section id="effectsScreen" class="panel featureScreen" hidden>
-  <div class="screenTop"><h2>효과 부여</h2></div>
-  <p class="effectsIntro">보유한 무기를 선택하고 특별한 효과를 적용해 줘. 무기마다 효과 하나를 적용할 수 있어.</p>
-  <label class="effectWeaponLabel">대상 무기
-    <select id="effectWeaponSelect"></select>
-  </label>
-  <div class="effectChoices" id="effectChoices">
-    <button type="button" class="effectChoice" data-effect="flame"><b>🔥 화염</b><small>공격할 때마다 추가 피해 +1</small></button>
-    <button type="button" class="effectChoice" data-effect="frost"><b>❄️ 빙결</b><small>공격한 적의 이동 속도를 잠시 감소</small></button>
-    <button type="button" class="effectChoice" data-effect="lightning"><b>⚡ 번개</b><small>주변의 다른 적 하나에게 연쇄 피해 1</small></button>
-    <button type="button" class="effectChoice" data-effect="none"><b>효과 없음</b><small>현재 무기에 적용된 효과 해제</small></button>
+<section id="codexScreen" class="panel featureScreen codexScreen" hidden>
+  <div class="screenTop"><h2>도감</h2></div>
+  <p class="codexIntro">모험에서 만나는 몬스터와 장비, 룬의 정보를 확인할 수 있어.</p>
+  <div class="codexTabs">
+    <button type="button" class="codexTab active" data-codex="monsters">몬스터</button>
+    <button type="button" class="codexTab" data-codex="equipment">장비</button>
+    <button type="button" class="codexTab" data-codex="runes">룬</button>
   </div>
-  <p id="currentWeaponEffect" class="currentWeaponEffect">적용된 효과를 불러오는 중...</p>
-  <button id="applyWeaponEffect" class="primaryButton" type="button">효과 적용</button>
-  <p id="effectMessage" class="message" aria-live="polite"></p>
+  <div id="codexList" class="codexList" aria-live="polite"></div>
 </section>
 
 <nav id="bottomNav" class="bottomNav" hidden>
   <button id="navEquipment"><span>⚔</span>장비</button>
   <button id="navPlay" class="navPlay"><span>⌂</span>홈</button>
-  <button id="navEffects"><span>✦</span>효과 부여</button>
+  <button id="navCodex"><span>📖</span>도감</button>
 </nav>
 
 <section id="waitingRoom" class="panel" hidden>
@@ -137,7 +131,7 @@
     <span id="runWeapon">무기 · 마법 지팡이</span>
     <span id="runArmor">갑옷 · 없음</span>
     <span id="runRunes">룬 · 없음</span>
-    <span id="runEffect">효과 · 없음</span>
+    
   </div>
 </section>
 </div>

@@ -293,42 +293,6 @@ app.post("/api/equip", requireDatabase, requireAccount, async (req, res) => {
 });
 
 
-app.post("/api/weapon-effect", requireDatabase, requireAccount, async (req,res) => {
-  const itemId = Number(req.body.itemId);
-  const effect = String(req.body.effect || "");
-  const allowedEffects = new Set(["flame","frost","lightning","none"]);
-  if (!Number.isSafeInteger(itemId) || itemId <= 0 || !allowedEffects.has(effect))
-    return res.status(400).json({ok:false,error:"무기 또는 효과 선택이 올바르지 않아."});
-  try {
-    const owned = await pool.query(
-      "SELECT item_key FROM account_inventory WHERE id=$1 AND account_id=$2 AND item_type='weapon'",
-      [itemId,req.account.id]
-    );
-    if (!owned.rowCount) return res.status(404).json({ok:false,error:"보유한 무기가 아니야."});
-    const weaponKey = owned.rows[0].item_key;
-    if (!WEAPONS[weaponKey]) return res.status(400).json({ok:false,error:"이 무기에는 아직 효과를 적용할 수 없어."});
-    if (effect === "none") {
-      await pool.query("UPDATE account_progress SET weapon_effects=COALESCE(weapon_effects,'{}'::jsonb)-$1,updated_at=NOW() WHERE account_id=$2",[weaponKey,req.account.id]);
-    } else {
-      await pool.query(
-        "UPDATE account_progress SET weapon_effects=jsonb_set(COALESCE(weapon_effects,'{}'::jsonb),ARRAY[$1]::text[],to_jsonb($2::text),true),updated_at=NOW() WHERE account_id=$3",
-        [weaponKey,effect,req.account.id]
-      );
-    }
-    const saved = await pool.query("SELECT weapon_effects FROM account_progress WHERE account_id=$1",[req.account.id]);
-    const effects = saved.rows[0]?.weapon_effects || {};
-    const liveSocketId = onlineAccounts.get(String(req.account.id));
-    const liveSocket = liveSocketId ? io.sockets.sockets.get(liveSocketId) : null;
-    const liveRoom = liveSocket?.data?.room ? rooms.get(liveSocket.data.room) : null;
-    const livePlayer = liveRoom?.players.get(liveSocketId);
-    if (livePlayer) { livePlayer.weaponEffects = effects; emitRoom(liveRoom); }
-    res.json({ok:true,weaponEffects:effects});
-  } catch (err) {
-    console.error("Weapon effect error:",err.message);
-    res.status(500).json({ok:false,error:"무기 효과를 저장하지 못했어."});
-  }
-});
-
 app.get("/api/friends/search", requireDatabase, requireAccount, async (req,res) => {
   const q=String(req.query.q||"").trim();
   if(q.length<3) return res.status(400).json({ok:false,error:"아이디를 3자 이상 입력해 줘."});
@@ -444,9 +408,9 @@ const publicRoom = r => ({
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
     maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon,
-    armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], weaponEffect: p.weaponEffects?.[p.weapon] || null
+    armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], 
   })),
-  enemies: r.enemies.map(e => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now(), slowed: (e.slowedUntil || 0) > Date.now() }))
+  enemies: r.enemies.map(e => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now(), slowed: false }))
 });
 
 async function loadPlayer(socket) {
@@ -470,7 +434,6 @@ async function loadPlayer(socket) {
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
     runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.slice(0, 2) : [],
-    weaponEffects: row.weapon_effects && typeof row.weapon_effects === "object" ? row.weapon_effects : {},
     lastAttack: 0
   };
 }
@@ -515,7 +478,7 @@ function startSpawning(r) {
       if (!target) continue;
       const dx = target.x - enemy.x, dy = target.y - enemy.y;
       const distance = Math.hypot(dx, dy) || 1;
-      const speed = (enemy.slowedUntil || 0) > Date.now() ? 1.6 : 3.4;
+      const speed = 3.4;
       if (distance > 28) {
         enemy.x = clamp(enemy.x + dx / distance * speed, 20, ARENA.w - 20);
         enemy.y = clamp(enemy.y + dy / distance * speed, 20, ARENA.h - 20);
@@ -623,19 +586,8 @@ io.on("connection", socket => {
     const hits = weapon.area
       ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= weapon.range)
       : [target];
-    const effect = p.weaponEffects?.[p.weapon] || null;
     for (const enemy of hits) {
-      enemy.hp = Math.max(0, enemy.hp - weapon.damage - (effect === "flame" ? 1 : 0));
-      if (effect === "frost") enemy.slowedUntil = now + 1800;
-    }
-    if (effect === "lightning") {
-      const chained = r.enemies
-        .filter(e => e.id !== target.id && !hits.some(hit => hit.id === e.id) && Math.hypot(e.x - target.x, e.y - target.y) <= 145)
-        .sort((a,b) => Math.hypot(a.x-target.x,a.y-target.y) - Math.hypot(b.x-target.x,b.y-target.y))[0];
-      if (chained) {
-        chained.hp = Math.max(0,chained.hp-1);
-        io.to(r.code).emit("weaponChain", {x:target.x,y:target.y,tx:chained.x,ty:chained.y});
-      }
+      enemy.hp = Math.max(0, enemy.hp - weapon.damage);
     }
     if (p.weapon === "staff") {
       io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: weapon.area });

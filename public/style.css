@@ -535,3 +535,19 @@ body[data-theme="light"] .effectChoice small{color:#52627b}
 body[data-theme="light"] .effectChoice.selected{background:#dfe8fa;border-color:#708bc4}
 body[data-theme="light"] .currentWeaponEffect{background:#e8eef8;color:#24324a}
 @media(max-width:420px){.effectChoices{grid-template-columns:1fr}.effectChoice{min-height:65px}}
+
+/* Monster / equipment / rune codex */
+.codexScreen{padding-bottom:90px}
+.codexIntro{color:var(--muted,#aab2c5);margin:4px 0 16px}
+.codexTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.codexTab{border:1px solid var(--line,#343b4d);background:var(--panel2,#202638);color:inherit;border-radius:12px;padding:12px 6px;font-weight:700}
+.codexTab.active{border-color:var(--accent,#8b7cff);background:rgba(139,124,255,.18)}
+.codexList{display:grid;gap:10px}
+.codexEntry{display:flex;align-items:center;gap:13px;padding:13px;border:1px solid var(--line,#343b4d);border-radius:14px;background:var(--panel2,#202638)}
+.codexIcon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.07);font-size:27px}
+.codexEntryInfo{min-width:0;display:grid;gap:4px}
+.codexEntryInfo b{font-size:15px}
+.codexEntryInfo small{color:var(--muted,#aab2c5)}
+.codexEntryInfo p{margin:2px 0;color:var(--muted,#aab2c5);font-size:13px;line-height:1.4}
+.codexEntryInfo strong{font-size:12px;color:var(--accent,#b8aaff)}
+.codexEntry.undiscovered{opacity:.65}
