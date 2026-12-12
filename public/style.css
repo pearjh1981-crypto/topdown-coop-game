@@ -721,3 +721,12 @@ button:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #ffffff44,0 2px
 #settingsScreen.featureScreen{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 #settingsScreen .menuDetail{margin-top:12px}
 @media(max-width:420px){.homeTopSettings{width:30px;height:30px;min-width:30px;font-size:16px!important}.homeResources span{padding:5px 5px;font-size:9px}}
+
+
+/* Settings gameplay guide */
+#settingsScreen .menuDetail{max-height:calc(100dvh - 170px);overflow-y:auto}
+.howToPlay{display:grid;gap:12px;margin-top:20px;padding:14px;background:#a77a4c;border:2px solid #d3a25e;border-radius:12px;color:#fff1d1}
+.howToPlay h3{margin:0;font-size:19px}
+.howToGroup{padding:10px 0;border-top:1px solid rgba(255,241,209,.28)}
+.howToGroup b{display:block;margin-bottom:5px;color:#fff8df}
+.howToGroup p{margin:0;color:#fff1d1;line-height:1.55;font-size:13px}
