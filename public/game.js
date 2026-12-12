@@ -92,27 +92,24 @@ function result(r) {
   $("modeSelect").hidden = true;
   $("mapVoteScreen").hidden = true;
   $("game").hidden = true;
-  $("waitingRoom").hidden = false;
-  $("waitingCode").textContent = r.code || "------";
-  $("waitingMsg").textContent = currentRoomMode === "solo"
-    ? "싱글 플레이를 준비하고 있어..."
-    : "친구에게 방 코드를 알려 주고, 준비되면 게임 시작을 눌러 줘.";
-  activeMainView = "waiting";
+  $("waitingRoom").hidden = true;
+  $("mapVoteScreen").hidden = false;
+  $("mapVoteRoomCode").textContent = r.code || "------";
+  $("mapVoteMsg").textContent = currentRoomMode === "solo"
+    ? "맵을 선택하고 투표 결과로 시작해 줘."
+    : "친구에게 방 코드를 공유하거나 친구의 코드를 입력해 참가해 줘. 모두 맵에 투표한 뒤 방장이 시작할 수 있어.";
+  activeMainView = "mapVote";
   $("bottomNav").hidden = true;
-  if (currentRoomMode === "solo") {
-    socket.emit("startRoom", response => {
-      if (!response?.ok) $("waitingMsg").textContent = response?.error || "게임을 시작하지 못했어요. 다시 시도해 주세요.";
-    });
-  }
 }
 
 socket.on("state", s => {
   state = s;
+  if (!s.started) document.body.classList.remove("in-game");
   renderHud();
   renderRunLoadout();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started) {
-      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = false;
+      document.body.classList.add("in-game"); activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
     } else if (activeMainView === "mapVote") {
       $("lobby").hidden = true; $("mapVoteScreen").hidden = false; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     } else {
@@ -418,7 +415,7 @@ loop();
 
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
-  state = null; me = null;
+  state = null; me = null; document.body.classList.remove("in-game");
   $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = true; activeMainView = "home";
   $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
 });
@@ -492,7 +489,7 @@ function showMainView(view) {
   else if (view === "codex") { $("codexScreen").hidden = false; loadPersistentInventory().then(renderCodex); renderCodex(); }
   else if (view === "menu") $("menuScreen").hidden = false;
   else if (view === "settings") { $("settingsScreen").hidden = false; renderAccountSettings(); }
-  else if (view === "game" && state?.started) { $("game").hidden = false; $("bottomNav").hidden = false; }
+  else if (view === "game" && state?.started) { $("game").hidden = false; $("bottomNav").hidden = true; }
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
   else $("lobby").hidden = false;
 }
@@ -598,10 +595,17 @@ $("modeCancel").onclick=()=>{ $("modeSelect").hidden=true; $("homeScreen").hidde
 $("joinFromMode").onclick=()=>socket.emit("joinRoom",{code:$("modeRoomCode").value},result);
 $("voteMapBtn").onclick=()=>socket.emit("voteMap",{map:selectedMap},r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
 $("startAfterVote").onclick=()=>{
-  const start = () => socket.emit("startRoom",r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
-  if (currentRoomMode === "solo") {
-    socket.emit("voteMap",{map:selectedMap},r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;else start();});
-  } else start();
+  socket.emit("voteMap",{map:selectedMap},voteResult=>{
+    if(!voteResult?.ok){$("mapVoteMsg").textContent=voteResult?.error||"맵 투표에 실패했어요.";return;}
+    socket.emit("startRoom",startResult=>{
+      if(!startResult?.ok)$("mapVoteMsg").textContent=startResult?.error||"게임을 시작하지 못했어요.";
+    });
+  });
+};
+$("copyMapRoomCode").onclick=async()=>{
+  const code=$("mapVoteRoomCode").textContent;
+  try{await navigator.clipboard.writeText(code);$("mapVoteMsg").textContent="방 코드를 복사했어. 친구에게 보내 줘.";}
+  catch(_){$("mapVoteMsg").textContent="방 코드 "+code+" 를 친구에게 알려 줘.";}
 };
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
 let selectedMap="forest";
