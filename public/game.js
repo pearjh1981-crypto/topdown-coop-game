@@ -109,11 +109,11 @@ socket.on("state", s => {
   renderRunLoadout();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started) {
-      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = false;
+      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
     } else if (activeMainView === "mapVote") {
       $("lobby").hidden = true; $("mapVoteScreen").hidden = false; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     } else {
-      activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("mapVoteScreen").hidden = true; $("game").hidden = true; $("bottomNav").hidden = false;
+      activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("mapVoteScreen").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     }
   }
 });
@@ -416,7 +416,7 @@ loop();
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
   state = null; me = null;
-  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = false; activeMainView = "home";
+  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = true; activeMainView = "home";
   $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
 });
 
@@ -437,7 +437,7 @@ let inventoryItems = { weapon: [], armor: [], rune: [] };
 let equippedItems = { weapon: "staff", armor: null, rune1: null, rune2: null };
 const itemNames = {
   sword:"검", staff:"마법 지팡이", bow:"활",
-  "starter-armor":"초보자 갑옷",
+  "starter-armor":"헌 옷",
   "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬"
 };
 async function loadPersistentInventory() {
@@ -482,8 +482,7 @@ function hideMainScreens() {
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
-  const showBottomNav = ["home", "equipment", "menu"].includes(view);
-  $("bottomNav").hidden = !showBottomNav;
+  $("bottomNav").hidden = true;
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "menu") $("menuScreen").hidden = false;
@@ -492,7 +491,7 @@ function showMainView(view) {
   else $("lobby").hidden = false;
 }
 function renderRunLoadout() {
-  const names = { sword:"검", staff:"마법 지팡이", bow:"활", "starter-armor":"초보자 갑옷",
+  const names = { sword:"검", staff:"마법 지팡이", bow:"활", "starter-armor":"헌 옷",
     "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
   const label = key => key ? (names[key] || key) : "없음";
   const weapon = state?.players.find(p => p.id === me)?.weapon || equippedItems.weapon || currentWeapon;
@@ -507,7 +506,7 @@ const itemDetails = {
   sword:{stats:"공격력 2 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나를 공격해."},
   staff:{stats:"공격력 1 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
   bow:{stats:"공격력 1 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적을 공격해."},
-  "starter-armor":{stats:"방어 장비 · 초보자 등급",skill:"갑옷 장착 정보는 저장돼. 몬스터의 플레이어 피해 기능은 아직 구현 전이야."},
+  "starter-armor":{stats:"방어력 1 · 몬스터 피해 1 감소",skill:"헌 옷을 장착하면 몬스터의 기본 공격 피해가 4에서 3으로 감소해."},
   "gravity-rune":{stats:"중력 룬 · 희귀도 고급",skill:"중력 효과는 설명용이며 실제 몬스터 끌어당김은 아직 구현 전이야."},
   "vampire-rune":{stats:"흡혈 룬 · 희귀도 고급",skill:"흡혈 효과는 설명용이며 실제 체력 회복은 아직 구현 전이야."},
   "flame-rune":{stats:"화염 룬 · 희귀도 고급",skill:"화염 효과는 설명용이며 실제 추가 피해는 아직 구현 전이야."}
@@ -527,8 +526,9 @@ function renderInventory() {
   if ($("equipmentDefense")) $("equipmentDefense").textContent = equippedItems.armor ? "1" : "0";
   $("inventoryCategory").textContent=inventoryCategory==="weapon"?"장비":inventoryCategory==="armor"?"갑옷":"룬";
   document.querySelectorAll(".inventoryTab").forEach(b=>b.classList.toggle("active",b.dataset.category===inventoryCategory));
+  const rarityClass = value => ({common:"common",uncommon:"uncommon",rare:"rare",epic:"epic",legendary:"legendary",mythic:"mythic"}[String(value||"common").toLowerCase()]||"common");
   $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>
-    '<button type="button" class="inventoryItem'+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'"><b>'+item.name+'</b><small>'+item.detail+'</small></button>'
+    '<button type="button" class="inventoryItem rarity-'+rarityClass(item.rarity)+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'"><b>'+item.name+'</b><small>'+item.detail+'</small></button>'
   ).join("");
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
   for(const [slot,id] of Object.entries(labels)){
@@ -571,13 +571,8 @@ $("startAfterVote").onclick=()=>{
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
 let selectedMap="forest";
 document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{selectedMap=b.dataset.map;document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));}));
-$("homeMenu").onclick=()=>showMainView("menu");
-document.querySelectorAll("[data-home-view]").forEach(b=>b.addEventListener("click",()=>{
-  const v=b.dataset.homeView;
-  if(v==="friends"||v==="trades"){showMainView("menu");renderFriendsPanel(v==="trades");}
-  else if(v==="missions"||v==="collection"){showMainView("menu");$("menuDetail").textContent=v==="missions"?"임무 시스템은 준비 중이야.":"몬스터 도감은 준비 중이야.";}
-  else showMainView(v);
-}));
+$("homeSocial").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="소셜";renderFriendsPanel();};
+$("homeSettings").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="설정";renderThemeSettings();};
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
@@ -589,9 +584,10 @@ $("menuDetail").addEventListener("click", e => {
   renderThemeSettings();
 });
 document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
-  const content={friends:"친구 검색 및 요청을 불러오는 중...",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
+  const content={friends:"친구 검색 및 요청을 불러오는 중...",trades:"거래 요청을 불러오는 중...",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
   if(b.dataset.menu==="settings"){renderThemeSettings();return;}
   if(b.dataset.menu==="friends"){renderFriendsPanel();return;}
+  if(b.dataset.menu==="trades"){renderFriendsPanel(true);return;}
   $("menuDetail").innerHTML=content[b.dataset.menu];
   const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
 });
