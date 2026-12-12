@@ -44,7 +44,7 @@
   <button id="modeCancel" class="secondaryButton">취소</button>
 </section>
 <section id="mapVoteScreen" class="panel featureScreen mapVoteScreen" hidden>
-  <h2>맵 투표</h2><p id="mapVotePlayers">모드를 불러오는 중</p>
+  <h2>맵 투표</h2><p id="mapVotePlayers">모드를 불러오는 중</p><div class="roomCodeBox">내 방 코드 <b id="mapVoteRoomCode">------</b><button id="copyMapRoomCode" class="secondaryButton">코드 복사</button></div>
   <div class="mapCards">
     <button data-map="forest" class="mapCard selected"><span>🌲</span><b>잊혀진 숲</b><small>기본 생존 맵</small></button>
     <button data-map="ruins" class="mapCard"><span>🏛️</span><b>고대 폐허</b><small>돌길과 유적</small></button>
@@ -55,7 +55,7 @@
   <label>친구 방 코드 <input id="voteRoomCode" maxlength="6" placeholder="방 코드 입력"></label>
   <button id="joinFromVote" class="secondaryButton">협동 방 참가</button>
   <p id="mapVoteMsg" class="message"></p>
-  <button id="startAfterVote" class="primaryButton">투표 결과로 시작</button>
+  <button id="startAfterVote" class="primaryButton" hidden>투표 후 게임 시작</button>
 </section>
 <section id="equipmentScreen" class="panel featureScreen" hidden>
   <div class="screenTop"><h2>장비</h2></div>
