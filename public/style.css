@@ -757,3 +757,13 @@ body.in-game #bottomNav,
 #homeScreen.map-ruins:before,#homeScreen.map-ruins:after{background:radial-gradient(ellipse at 50% 20%,#817b82 0 17%,transparent 18%),radial-gradient(ellipse at 30% 42%,#514b59 0 23%,transparent 24%),radial-gradient(ellipse at 70% 65%,#6c626d 0 25%,transparent 26%),radial-gradient(ellipse at 40% 88%,#45404d 0 25%,transparent 26%)}
 #homeScreen.map-ruins .homePath{background:repeating-linear-gradient(0deg,#9b9294 0 26px,#756d75 27px 30px),linear-gradient(90deg,#8d8589,#c1b5aa);border-color:#5d5660;box-shadow:inset 0 0 22px #302b3855}
 #homeScreen.map-ruins .homeCloud{background:#d6d0d0;opacity:.45}
+
+
+/* 플레이 모드 선택 화면도 홈에서 고른 맵 테마를 이어받음 */
+.modeSelect.map-forest{background:linear-gradient(145deg,#244b35 0%,#315f3d 48%,#1c382d 100%);border-color:#78a85f;box-shadow:0 25px 80px #071b0d99}
+.modeSelect.map-forest h2,.modeSelect.map-forest .joinByCode{color:#f0ffe5}
+.modeSelect.map-forest .modeCard{background:linear-gradient(145deg,#659b48,#356b3d);border-color:#b2d58b;box-shadow:inset 0 0 0 1px #d8f0a044}
+.modeSelect.map-ruins{background:linear-gradient(145deg,#514b58 0%,#716872 48%,#393540 100%);border-color:#b3a6a0;box-shadow:0 25px 80px #17131dcc}
+.modeSelect.map-ruins h2,.modeSelect.map-ruins .joinByCode{color:#fff4e9}
+.modeSelect.map-ruins .modeCard{background:linear-gradient(145deg,#95878a,#625b68);border-color:#d2c2b7;box-shadow:inset 0 0 0 1px #f4e6dc44}
+.modeSelect.map-forest .modeCard small,.modeSelect.map-ruins .modeCard small{color:#fff}
