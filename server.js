@@ -714,7 +714,7 @@ io.on("connection", socket => {
       savePlayer(player);
     }
     // 맵은 방장이 홈 화면에서 방 생성 시 선택한 값으로 고정합니다.
-    r.started = true; r.startedAt = Date.now(); r.runStartedAt = Date.now(); r.transitionUntil = Date.now() + 1100; startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
+    r.started = true; r.startedAt = Date.now(); r.runStartedAt = Date.now(); r.transitionUntil = Date.now() + 1000; startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
   });
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
