@@ -519,6 +519,7 @@ const publicRoom = r => ({
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
     maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon,
+    ownedWeapons: Array.isArray(p.ownedWeapons) ? p.ownedWeapons : [],
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], 
   })),
   elapsedSeconds: r.startedAt ? Math.min(60, Math.floor((Date.now() - r.startedAt) / 1000)) : 0,

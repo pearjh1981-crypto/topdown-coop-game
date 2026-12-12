@@ -1041,3 +1041,25 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 #game .gameMenuHeader button::before,#game .gameMenuHeader button::after{content:"";position:absolute;left:7px;top:14px;width:18px;height:2.5px;border-radius:2px;background:#fff;transform-origin:center;pointer-events:none}
 #game .gameMenuHeader button::before{transform:rotate(45deg)}
 #game .gameMenuHeader button::after{transform:rotate(-45deg)}
+
+
+/* Keep menu symbols fully inside their hit areas on mobile. */
+#game .gameMenuButton{font-size:0!important;overflow:hidden!important}
+#game .gameMenuButton::before{content:"";display:block;width:20px;height:16px;border-top:3px solid #fff;border-bottom:3px solid #fff;position:relative;box-sizing:border-box}
+#game .gameMenuButton::after{content:"";position:absolute;width:20px;height:3px;background:#fff;border-radius:2px}
+#game .gameMenuHeader button{position:relative;font-size:0!important;overflow:hidden!important}
+#game .gameMenuHeader button::before,#game .gameMenuHeader button::after{content:"";position:absolute;width:17px;height:2.5px;border-radius:2px;background:#fff}
+#game .gameMenuHeader button::before{transform:rotate(45deg)}
+#game .gameMenuHeader button::after{transform:rotate(-45deg)}
+#game .gameMenuButton:active,#game .gameMenuHeader button:active{transform:scale(.96)}
+
+/* Map-tinted defeat backdrop and compact run summary. */
+#game .defeatOverlay{background:#07100dcc;backdrop-filter:blur(1px)}
+#game .defeatOverlay[data-map="forest"]{background:linear-gradient(145deg,#142b17df,#263c19e8 48%,#101d13ed)}
+#game .defeatOverlay[data-map="ruins"]{background:linear-gradient(145deg,#3c3325e8,#77705ce8 48%,#29271fed)}
+#game .defeatResult{border-color:#171717;background:linear-gradient(180deg,#747985f5,#454b58f5)}
+#game .defeatChapter{color:#fff}
+#game .defeatWeapons{display:grid;gap:6px}
+#game .defeatWeaponGroup{min-height:40px;padding:8px 12px;background:#4c515f;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:clamp(13px,3.5vw,17px);font-weight:900}
+#game .defeatWeaponGroup b{color:#f8e98a;text-align:right}
+@media(max-height:700px){#game .defeatOverlay{gap:9px;padding:12px 14px}#game .defeatResult{gap:6px;padding:10px}#game .defeatTime{font-size:clamp(42px,10vw,64px)}#game .defeatConfirm{min-height:54px}}
