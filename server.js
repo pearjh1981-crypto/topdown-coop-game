@@ -502,6 +502,7 @@ async function removePlayer(socket, shouldDisconnect = false) {
   const p = r.players.get(socket.id);
   if (p) await savePlayer(p);
   r.players.delete(socket.id);
+  r.mapVotes?.delete(socket.id);
   socket.leave(c);
   socket.data.room = null;
   if (!r.players.size) {
@@ -560,11 +561,16 @@ io.on("connection", socket => {
     if (!r) return cb({ ok: false, error: "방을 찾을 수 없습니다." });
     if (r.hostId !== socket.id) return cb({ ok: false, error: "방장만 시작할 수 있습니다." });
     if (r.started) return cb({ ok: false, error: "이미 시작된 게임입니다." });
+    if (r.mode !== "solo" && r.mapVotes.size < r.players.size)
+      return cb({ ok: false, error: "현재 방에 있는 모든 인원이 맵 투표를 완료해야 해요." });
+    if (r.mode === "solo" && !r.mapVotes.has(socket.id))
+      return cb({ ok: false, error: "맵을 선택해 주세요." });
     const mapIds = ["forest","ruins","park"];
     const counts = mapIds.map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length]);
     const highest = Math.max(0, ...counts.map(x => x[1]));
     const leaders = highest > 0 ? counts.filter(x => x[1] === highest).map(x => x[0]) : [r.map || "forest"];
-    r.map = leaders[Math.floor(Math.random() * leaders.length)];
+    const hostVote = r.mapVotes.get(socket.id);
+    r.map = leaders.includes(hostVote) ? hostVote : leaders.includes(r.map) ? r.map : leaders[0];
     r.started = true; startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
   });
   socket.on("move", ({ x, y }) => {
