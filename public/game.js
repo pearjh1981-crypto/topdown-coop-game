@@ -598,7 +598,6 @@ function draw() {
     const bob = Math.sin(phase) * (walking ? 2.8 : 0.8);
     const stride = walking ? Math.sin(phase) * 3.2 : 0;
     // Draw a four-frame walk cycle for the empty-handed hero.
-    const walking = visual.moving || (isMe && movingNow);
     const frameIndex = walking ? Math.floor(now / 135) % 4 : 0;
     const idleBob = walking ? 0 : Math.sin(now / 420 + (p.x + p.y) * .01) * 0.8;
     const heroWidth = Math.min(190, Math.max(160, viewW * 0.268));
