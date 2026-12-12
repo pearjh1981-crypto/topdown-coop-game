@@ -25,6 +25,7 @@
 <section id="homeScreen" class="homeScreen" hidden>
 <div class="homeTop"><div class="homeProfile"><span class="homeAvatar">👤</span><div><small>PLAYER</small><b id="homeUsername">모험가</b></div></div><div class="homeResources"><span>기력 <b>30/30</b></span><span>🪙 <b id="homeCoins">0</b></span><span>💎 <b>0</b></span><button id="homeSettingsCard" class="homeTopSettings" aria-label="설정">⚙️</button></div></div>
 
+<div class="popupMapPicker"><button id="homeMapPrev" aria-label="이전 맵">◀</button><div><b id="homeMapName">잊혀진 숲</b><small id="homeMapDesc">나무가 우거진 생존 지역</small></div><button id="homeMapNext" aria-label="다음 맵">▶</button></div>
 <div class="homeScene"><div class="homeCloud cloudOne"></div><div class="homeCloud cloudTwo"></div><div class="homePath"></div><div class="homeHero">🧙</div></div>
 <div class="homeStartArea"><button id="homeStart" class="homeStart"><b>모험 시작!</b><small>선택한 맵으로 출발</small></button></div>
 
@@ -32,7 +33,6 @@
 <section id="modeSelect" class="modeSelectOverlay" hidden>
   <div class="modeDialog">
     <h2>게임 모드 선택</h2>
-    <div class="popupMapPicker"><button id="homeMapPrev" aria-label="이전 맵">◀</button><div><b id="homeMapName">잊혀진 숲</b><small id="homeMapDesc">나무가 우거진 생존 지역</small></div><button id="homeMapNext" aria-label="다음 맵">▶</button></div>
     <button id="soloMode" class="modeCard">싱글 플레이 <small>혼자서 생존에 도전</small></button>
     <button id="coopMode" class="modeCard">협동 모드 <small>최대 5명이 함께 플레이</small></button>
     <div class="joinByCode"><input id="modeRoomCode" maxlength="6" placeholder="친구의 방 코드"><button id="joinFromMode" class="secondaryButton">친구 방 참가</button></div>
