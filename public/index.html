@@ -32,7 +32,7 @@
 <section id="homeScreen" class="homeScreen" hidden>
 <div class="homeTop"><div class="homeProfile"><span class="homeAvatar">👤</span><div><small>PLAYER</small><b id="homeUsername">모험가</b></div></div><div class="homeResources"><span>⚡ <b>30/30</b></span><span>🪙 <b id="homeCoins">0</b></span><span>💎 <b>0</b></span><button id="homeSettingsCard" class="homeTopSettings" aria-label="설정">⚙️</button></div></div>
 <div class="homeSide homeSideRight"><button id="homeSocialCard" class="homeSideCard"><span>🧑‍🤝‍🧑</span><b>친구</b><small>친구·거래</small></button></div>
-<div class="homeScene"><div class="homeCloud cloudOne"></div><div class="homeCloud cloudTwo"></div><div class="homePath"></div><div class="homeHero">🧙</div><div class="homeSceneCaption">잊혀진 숲 · 모험의 시작</div></div>
+<div class="homeScene"><div class="homeCloud cloudOne"></div><div class="homeCloud cloudTwo"></div><div class="homePath"></div><div class="homeHero">🧙</div><div class="homeMapPicker"><button id="homeMapPrev" aria-label="이전 맵">◀</button><div><b id="homeMapName">잊혀진 숲</b><small id="homeMapDesc">기본 생존 맵</small></div><button id="homeMapNext" aria-label="다음 맵">▶</button></div></div>
 <div class="homeStartArea"><button id="homeStart" class="homeStart"><b>모험 시작!</b><small>⚡ 에너지를 모아 출발</small></button></div>
 
 </section>
@@ -44,16 +44,16 @@
   <button id="modeCancel" class="secondaryButton">취소</button>
 </section>
 <section id="mapVoteScreen" class="panel featureScreen mapVoteScreen" hidden>
-  <h2>맵 투표</h2><p id="mapVotePlayers">모드를 불러오는 중</p><div class="roomCodeBox">내 방 코드 <b id="mapVoteRoomCode">------</b><button id="copyMapRoomCode" class="secondaryButton">코드 복사</button></div>
+  <h2>협동 대기실</h2><p id="mapVotePlayers">모드를 불러오는 중</p><div class="roomCodeBox">내 방 코드 <b id="mapVoteRoomCode">------</b><button id="copyMapRoomCode" class="secondaryButton">코드 복사</button></div>
   <div class="mapCards">
     <button data-map="forest" class="mapCard selected"><span>🌲</span><b>잊혀진 숲</b><small>기본 생존 맵</small></button>
     <button data-map="ruins" class="mapCard"><span>🏛️</span><b>고대 폐허</b><small>돌길과 유적</small></button>
     <button data-map="park" class="mapCard"><span>🌳</span><b>도시 공원</b><small>밝은 잔디 지형</small></button>
   </div>
-  <p id="mapVoteChosen">현재 선택 맵: 잊혀진 숲</p><p id="mapVoteCounts">숲 0 · 폐허 0 · 공원 0</p>
-  <button id="voteMapBtn" class="primaryButton">이 맵에 투표</button>
-  <label>친구 방 코드 <input id="voteRoomCode" maxlength="6" placeholder="방 코드 입력"></label>
-  <button id="joinFromVote" class="secondaryButton">협동 방 참가</button>
+  <p id="mapVoteChosen">방장이 홈 화면에서 선택한 맵으로 시작합니다.</p><p id="mapVoteCounts" hidden></p>
+  <button id="voteMapBtn" hidden></button>
+  <label id="voteJoinLabel" hidden>친구 방 코드 <input id="voteRoomCode" maxlength="6" placeholder="방 코드 입력"></label>
+  <button id="joinFromVote" hidden></button>
   <p id="mapVoteMsg" class="message"></p>
   <button id="startAfterVote" class="primaryButton" hidden>투표 후 게임 시작</button>
 </section>
@@ -70,7 +70,7 @@
   <div class="inventoryHead"><h3>보유 아이템</h3><span id="inventoryCategory">장비</span></div>
   <div class="inventoryTabs"><button class="inventoryTab active" data-category="weapon">장비</button><button class="inventoryTab" data-category="armor">갑옷</button><button class="inventoryTab" data-category="rune">룬</button></div>
   <div id="inventoryList" class="inventoryList"></div>
-  <section id="itemDetail" class="itemDetail" aria-live="polite"><b>장비를 선택해 줘</b><p>아이템을 누르면 능력치와 스킬 설명을 볼 수 있어.</p><button id="equipSelected" type="button" disabled>장착하기</button></section>
+  <section id="itemDetail" class="itemDetail" aria-live="polite"><b></b><p></p><button id="equipSelected" type="button" disabled>장착하기</button></section>
   <p class="message">아이템을 선택한 뒤 장착하기를 눌러 줘.</p>
 </section>
 

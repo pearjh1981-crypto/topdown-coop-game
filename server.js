@@ -518,11 +518,11 @@ async function removePlayer(socket, shouldDisconnect = false) {
 
 io.on("connection", socket => {
   onlineAccounts.set(String(socket.data.account.id), socket.id);
-  socket.on("createRoom", async ({ mode = "coop" } = {}, cb = () => {}) => {
+  socket.on("createRoom", async ({ mode = "coop", map = "forest" } = {}, cb = () => {}) => {
     try {
       const player = await loadPlayer(socket);
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: "forest", mapVotes: new Map(), spawnTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: ["forest","ruins","park"].includes(map) ? map : "forest", mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
@@ -561,16 +561,7 @@ io.on("connection", socket => {
     if (!r) return cb({ ok: false, error: "방을 찾을 수 없습니다." });
     if (r.hostId !== socket.id) return cb({ ok: false, error: "방장만 시작할 수 있습니다." });
     if (r.started) return cb({ ok: false, error: "이미 시작된 게임입니다." });
-    if (r.mode !== "solo" && r.mapVotes.size < r.players.size)
-      return cb({ ok: false, error: "현재 방에 있는 모든 인원이 맵 투표를 완료해야 해요." });
-    if (r.mode === "solo" && !r.mapVotes.has(socket.id))
-      return cb({ ok: false, error: "맵을 선택해 주세요." });
-    const mapIds = ["forest","ruins","park"];
-    const counts = mapIds.map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length]);
-    const highest = Math.max(0, ...counts.map(x => x[1]));
-    const leaders = highest > 0 ? counts.filter(x => x[1] === highest).map(x => x[0]) : [r.map || "forest"];
-    const hostVote = r.mapVotes.get(socket.id);
-    r.map = leaders.includes(hostVote) ? hostVote : leaders.includes(r.map) ? r.map : leaders[0];
+    // 맵은 방장이 홈 화면에서 방 생성 시 선택한 값으로 고정합니다.
     r.started = true; startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
   });
   socket.on("move", ({ x, y }) => {
