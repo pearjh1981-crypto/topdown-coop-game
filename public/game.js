@@ -81,14 +81,7 @@ socket.on("bossSpawned", point => {
   setTimeout(() => { if (Date.now() >= bossAnnouncementUntil) $("bossAnnouncement").hidden = true; }, 3100);
 });
 socket.on("bossDefeated", point => { chestEffect = { x: point.x, y: point.y, born: Date.now() }; });
-socket.on("bossLoot", loot => {
-  loadPersistentInventory();
-  const names = { sword: "검", staff: "마법 지팡이", bow: "활" };
-  const rarityNames = { rare: "희귀", epic: "영웅" };
-  $("bossLootNotice").textContent = (rarityNames[loot.rarity] || "희귀") + " " + (names[loot.itemKey] || "장비") + " 획득!";
-  $("bossLootNotice").hidden = false;
-  setTimeout(() => { $("bossLootNotice").hidden = true; }, 4000);
-});
+
 socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
   explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 105, born: Date.now() });
@@ -458,23 +451,32 @@ function draw() {
     ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
     ctx.fillText(p.name, q.x, q.y - 27);
   }
+  // Chest-only visual loop: splash, appear, open, vanish, then repeat.
   if (chestEffect) {
-    const age = now - chestEffect.born, q = pos(chestEffect);
-    if (age < 2600) {
-      ctx.save();
-      for (let i = 0; i < 18; i++) {
-        const angle = i * Math.PI * 2 / 18, travel = Math.min(age / 420, 1) * (24 + (i % 5) * 10);
-        ctx.globalAlpha = Math.max(0, 1 - age / 1600); ctx.fillStyle = i % 3 ? "#65e65d" : "#b5ff79";
-        ctx.beginPath(); ctx.arc(q.x + Math.cos(angle) * travel, q.y + Math.sin(angle) * travel, 4 + (i % 4), 0, Math.PI * 2); ctx.fill();
+    const cycle = 3000, age = (now - chestEffect.born) % cycle, q = pos(chestEffect);
+    const fadeIn = Math.min(1, age / 250);
+    const fadeOut = age < 2250 ? 1 : Math.max(0, 1 - (age - 2250) / 350);
+    ctx.save();
+    ctx.globalAlpha = fadeIn * fadeOut;
+    if (age < 650) {
+      for (let i = 0; i < 16; i++) {
+        const angle = i * Math.PI * 2 / 16, travel = Math.min(age / 380, 1) * (20 + (i % 5) * 8);
+        ctx.fillStyle = i % 3 ? "#65e65d" : "#b5ff79";
+        ctx.beginPath(); ctx.arc(q.x + Math.cos(angle) * travel, q.y + Math.sin(angle) * travel, 3 + (i % 4), 0, Math.PI * 2); ctx.fill();
       }
-      if (age > 450) {
-        const open = Math.min(1, (age - 450) / 700);
-        ctx.globalAlpha = 1; ctx.fillStyle = "#75451f"; ctx.fillRect(q.x - 22, q.y - 8, 44, 28);
-        ctx.fillStyle = "#b87932"; ctx.fillRect(q.x - 22, q.y - 8 - open * 16, 44, 13);
-        ctx.fillStyle = "#f5d36a"; ctx.fillRect(q.x - 3, q.y + 1, 6, 9);
+    }
+    if (age >= 300 && age < 2250) {
+      const open = Math.max(0, Math.min(1, (age - 750) / 450));
+      ctx.translate(q.x, q.y);
+      ctx.fillStyle = "#75451f"; ctx.fillRect(-22, -5, 44, 27);
+      ctx.fillStyle = "#b87932"; ctx.fillRect(-22, -5 - open * 17, 44, 13);
+      ctx.fillStyle = "#f5d36a"; ctx.fillRect(-3, 4, 6, 10);
+      if (open > 0) {
+        ctx.globalAlpha *= open;
+        ctx.fillStyle = "#fff3a6"; ctx.beginPath(); ctx.arc(0, -24, 18 + open * 22, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.restore();
-    } else chestEffect = null;
+    }
+    ctx.restore();
   }
   drawMinimap();
 }
