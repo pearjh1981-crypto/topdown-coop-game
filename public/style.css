@@ -828,3 +828,117 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 @media(max-width:650px){
   #game .gameExitButton{top:calc(9px + env(safe-area-inset-top));right:calc(9px + env(safe-area-inset-right));padding:9px 13px;font-size:12px}
 }
+
+
+/* Final warm parchment theme pass: remove leftover dark controls and account panels. */
+:root{
+  --warm-panel:#f6e7c5;
+  --warm-panel-deep:#e5c995;
+  --warm-border:#bd8b4e;
+  --warm-ink:#57391f;
+  --warm-button-top:#bd8950;
+  --warm-button-bottom:#80532f;
+}
+#homeScreen .homeTop{background:linear-gradient(145deg,#f4dfb5,#d9b77e)!important;border:2px solid #a8753e!important;color:var(--warm-ink)!important}
+#homeScreen .homeProfile small{color:#805d39!important}
+#homeScreen .homeProfile b{color:#57391f!important}
+#homeScreen .homeResources span{background:linear-gradient(145deg,#fff0cf,#e5c995)!important;border:1px solid #bd9258!important;color:#57391f!important}
+#homeScreen .homeResources b{color:#57391f!important}
+#modeSelect .secondaryButton,
+.secondaryButton,
+#mapVoteScreen button.secondaryButton,
+#equipmentScreen #equipSelected,
+#settingsScreen button,
+#menuScreen button{
+  background:linear-gradient(180deg,var(--warm-button-top),var(--warm-button-bottom))!important;
+  border:2px solid #dfb66f!important;
+  color:#fff2d4!important;
+  box-shadow:0 3px 0 #57391f!important;
+}
+#modeSelect .secondaryButton:disabled,
+#equipmentScreen #equipSelected:disabled{opacity:.55!important}
+#settingsScreen .menuDetail,
+#menuScreen .menuDetail{
+  background:linear-gradient(145deg,#f8edcf,#e7d1a4)!important;
+  border:2px solid #bd9258!important;
+  color:#57391f!important;
+}
+#settingsScreen .menuDetail p,
+#settingsScreen .menuDetail span,
+#settingsScreen .menuDetail label,
+#settingsScreen .menuDetail strong,
+#settingsScreen .menuDetail h3,
+#menuScreen .menuDetail p,
+#menuScreen .menuDetail span,
+#menuScreen .menuDetail label,
+#menuScreen .menuDetail strong,
+#menuScreen .menuDetail h3{color:#57391f!important}
+#settingsScreen .accountSettings,
+#menuScreen .accountSettings{
+  background:linear-gradient(145deg,#fff2d5,#ead3a6)!important;
+  border:2px solid #c69a5b!important;
+  border-radius:13px!important;
+  color:#57391f!important;
+  padding:14px!important;
+}
+#settingsScreen .accountSettings p,
+#menuScreen .accountSettings p{color:#76502e!important}
+#settingsScreen .accountIdValue,
+#menuScreen .accountIdValue{
+  background:linear-gradient(145deg,#fff9e9,#f0dfba)!important;
+  border:2px solid #bd9258!important;
+  color:#57391f!important;
+}
+#settingsScreen .howToPlay{
+  background:linear-gradient(145deg,#fff0cc,#e5c995)!important;
+  border:2px solid #bd9258!important;
+  color:#57391f!important;
+}
+#settingsScreen .howToGroup{border-color:#bd925866!important}
+#settingsScreen .howToGroup b,
+#settingsScreen .howToGroup p{color:#684728!important}
+#settingsScreen input,
+#menuScreen input,
+#modeSelect input{
+  background:#fff8e8!important;
+  border:1px solid #bd9258!important;
+  color:#57391f!important;
+}
+#settingsScreen input::placeholder,
+#menuScreen input::placeholder,
+#modeSelect input::placeholder{color:#9b7b55!important}
+#waitingRoom .roomCodeBox,
+#mapVoteScreen .roomCodeBox{
+  background:linear-gradient(145deg,#fff1d0,#e8d0a0)!important;
+  border:2px solid #bd9258!important;
+  color:#76502e!important;
+}
+#waitingRoom .roomCodeBox b,
+#mapVoteScreen .roomCodeBox b{color:#57391f!important}
+#waitingRoom .waitingPlayer{
+  background:linear-gradient(145deg,#fff1d0,#e8d0a0)!important;
+  border:1px solid #bd9258!important;
+  color:#57391f!important;
+}
+#waitingRoom .waitingTitle,
+#waitingRoom .waitingTitle span{color:#57391f!important}
+#waitingRoom .message,
+#mapVoteScreen .message{color:#765b3a!important}
+#equipmentScreen .itemDetail{
+  background:linear-gradient(145deg,#fff1d0,#e8d0a0)!important;
+  color:#57391f!important;
+}
+#equipmentScreen .itemDetail b,
+#equipmentScreen .itemDetail p{color:#57391f!important}
+#equipmentScreen .inventoryTabs button:not(.active){
+  background:linear-gradient(180deg,#bd8950,#80532f)!important;
+  color:#fff2d4!important;
+}
+#codexScreen .codexTab:not(.active){
+  background:linear-gradient(180deg,#d9b77e,#b88950)!important;
+  color:#57391f!important;
+}
+#game .gameExitButton{
+  background:linear-gradient(145deg,#ffb72d,#f07814)!important;
+  color:#fff!important;
+}
