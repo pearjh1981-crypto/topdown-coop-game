@@ -610,3 +610,19 @@ body[data-theme="light"] .codexEntry.undiscovered{opacity:.82}
   .codexEntryInfo b{font-size:12px}
   .codexEntryInfo p{font-size:10px}
 }
+
+
+/* Make the codex panel independently scrollable on desktop and mobile. */
+#codexScreen.featureScreen{
+  box-sizing:border-box;
+  width:calc(100% - 28px);
+  max-width:680px;
+  max-height:calc(100dvh - 112px - env(safe-area-inset-top));
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-gutter:stable;
+  padding-bottom:calc(100px + env(safe-area-inset-bottom));
+}
+#codexScreen .codexList{min-height:0}
