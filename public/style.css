@@ -470,3 +470,9 @@ body:has(#homeScreen:not([hidden])){background:#0874b5;color:#fff}
 @media(max-width:420px){.inventoryList{grid-template-columns:repeat(3,minmax(0,1fr));max-height:38dvh}.equipSlots{grid-template-columns:repeat(2,minmax(0,1fr))}.mapCards{grid-template-columns:1fr}.mapCard{min-height:72px;flex-direction:row}.modeSelect,.mapVoteScreen{margin:3dvh 10px 90px;padding:14px}}
 
 .joinByCode{display:flex;gap:8px;margin-top:14px}.joinByCode input{min-width:0;flex:1;padding:12px;border-radius:8px}
+
+/* Keep the requested quick navigation visible during the original arena view. */
+#bottomNav:not([hidden]){z-index:1200}
+#game:not([hidden]){padding-bottom:76px;box-sizing:border-box}
+#game .arenaWrap{height:calc(100dvh - 76px - 58px);}
+@media(max-width:650px){#game .arenaWrap{height:calc(100dvh - 76px - 52px)}}
