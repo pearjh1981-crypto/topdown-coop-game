@@ -436,6 +436,8 @@ function renderThemeSettings() {
   $("menuDetail").innerHTML = '<div><b>화면 테마</b><p>원하는 배경 테마를 선택해 줘.</p><div class="themeChoices"><button type="button" data-theme-choice="dark" class="' + (currentTheme === "dark" ? "active" : "") + '">🌙 블랙</button><button type="button" data-theme-choice="light" class="' + (currentTheme === "light" ? "active" : "") + '">☀️ 화이트</button></div><small class="themeHint">선택한 테마는 다음 접속에도 유지돼.</small></div>';
 }
 let inventoryCategory = "weapon";
+let weaponEffects = {};
+let selectedEffect = "flame";
 let inventoryItems = { weapon: [], armor: [], rune: [] };
 let equippedItems = { weapon: "staff", armor: null, rune1: null, rune2: null };
 const itemNames = {
@@ -473,6 +475,7 @@ async function loadPersistentInventory() {
       const runes = Array.isArray(profileData.progress.equipped_runes) ? profileData.progress.equipped_runes : [];
       equippedItems.rune1 = runes[0] || null;
       equippedItems.rune2 = runes[1] || null;
+      weaponEffects = profileData.progress.weapon_effects || {};
     }
     renderInventory();
     renderRunLoadout();
@@ -481,13 +484,14 @@ async function loadPersistentInventory() {
   }
 }
 function hideMainScreens() {
-  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","menuScreen"].forEach(id => $(id).hidden = true);
+  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","effectsScreen","menuScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
-  $("bottomNav").hidden = !["home", "equipment", "menu"].includes(view);
+  $("bottomNav").hidden = !["home", "equipment", "effects", "menu"].includes(view);
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
+  else if (view === "effects") { $("effectsScreen").hidden = false; loadPersistentInventory().then(renderEffectsScreen); renderEffectsScreen(); }
   else if (view === "menu") $("menuScreen").hidden = false;
   else if (view === "game" && state?.started) { $("game").hidden = false; $("bottomNav").hidden = false; }
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
@@ -531,7 +535,7 @@ function renderInventory() {
   document.querySelectorAll(".inventoryTab").forEach(b=>b.classList.toggle("active",b.dataset.category===inventoryCategory));
   const rarityClass = value => ({common:"common",uncommon:"uncommon",rare:"rare",epic:"epic",legendary:"legendary",mythic:"mythic"}[String(value||"common").toLowerCase()]||"common");
   $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>
-    '<button type="button" class="inventoryItem rarity-'+rarityClass(item.rarity)+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'"><b>'+item.name+'</b><small>'+item.detail+'</small></button>'
+    '<button type="button" class="inventoryItem rarity-'+rarityClass(item.rarity)+(item.type==="rune"?' rune-item':' common-item')+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'"><b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small></button>'
   ).join("");
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
   for(const [slot,id] of Object.entries(labels)){
@@ -556,8 +560,46 @@ async function equipSelectedItem(){
   }catch(error){$("itemDetail").querySelector("p").textContent="서버에 연결할 수 없어요.";}
   finally{$("equipSelected").disabled=false;}
 }
+function renderEffectsScreen() {
+  const select = $("effectWeaponSelect");
+  if (!select) return;
+  const weapons = inventoryItems.weapon || [];
+  const previous = select.value;
+  select.innerHTML = weapons.map(item => '<option value="'+esc(item.key)+'">'+esc(item.name)+'</option>').join("");
+  if (weapons.some(item => item.key === previous)) select.value = previous;
+  const key = select.value;
+  const active = weaponEffects[key] || "none";
+  const labels = { flame:"화염", frost:"빙결", lightning:"번개", none:"효과 없음" };
+  $("currentWeaponEffect").textContent = key
+    ? "현재 적용: " + (labels[active] || "효과 없음")
+    : "효과를 적용할 보유 무기가 없어.";
+  document.querySelectorAll(".effectChoice").forEach(button => button.classList.toggle("selected", button.dataset.effect === selectedEffect));
+  $("applyWeaponEffect").disabled = !key;
+}
+async function applySelectedWeaponEffect() {
+  const weaponKey = $("effectWeaponSelect").value;
+  if (!weaponKey) { $("effectMessage").textContent = "효과를 적용할 무기가 없어."; return; }
+  const item = inventoryItems.weapon.find(x => x.key === weaponKey);
+  if (!item) { $("effectMessage").textContent = "보유한 무기를 찾을 수 없어."; return; }
+  $("applyWeaponEffect").disabled = true;
+  $("effectMessage").textContent = "효과 적용 중...";
+  try {
+    const response = await fetch("/api/weapon-effect", {
+      method:"POST",
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+authToken},
+      body:JSON.stringify({itemId:Number(item.id),effect:selectedEffect})
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || "효과 적용에 실패했어.");
+    weaponEffects = data.weaponEffects || {};
+    renderEffectsScreen();
+    $("effectMessage").textContent = selectedEffect === "none" ? "무기 효과를 해제했어." : "효과를 무기에 적용했어!";
+  } catch (error) {
+    $("effectMessage").textContent = error.message || "서버에 연결할 수 없어.";
+  } finally { $("applyWeaponEffect").disabled = false; }
+}
 $("navEquipment").onclick=()=>showMainView("equipment");
-$("navMenu").onclick=()=>showMainView("menu");
+$("navEffects").onclick=()=>showMainView("effects");
 $("navPlay").onclick=()=>showMainView("home");
 $("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=true; };
 $("soloMode").onclick=()=>socket.emit("createRoom",{mode:"solo"},result);
@@ -578,6 +620,11 @@ $("homeSocial").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(
 $("homeSettings").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="설정";renderThemeSettings();};
 $("closeSocialSettings").onclick=()=>{showMainView("home");};
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
+$("effectWeaponSelect").addEventListener("change",renderEffectsScreen);
+document.querySelectorAll(".effectChoice").forEach(button=>button.addEventListener("click",()=>{
+  selectedEffect=button.dataset.effect;renderEffectsScreen();
+}));
+$("applyWeaponEffect").onclick=applySelectedWeaponEffect;
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
 $("equipSelected").addEventListener("click",equipSelectedItem);
