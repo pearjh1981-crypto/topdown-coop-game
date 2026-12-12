@@ -316,7 +316,13 @@ app.post("/api/weapon-effect", requireDatabase, requireAccount, async (req,res) 
       );
     }
     const saved = await pool.query("SELECT weapon_effects FROM account_progress WHERE account_id=$1",[req.account.id]);
-    res.json({ok:true,weaponEffects:saved.rows[0]?.weapon_effects || {}});
+    const effects = saved.rows[0]?.weapon_effects || {};
+    const liveSocketId = onlineAccounts.get(String(req.account.id));
+    const liveSocket = liveSocketId ? io.sockets.sockets.get(liveSocketId) : null;
+    const liveRoom = liveSocket?.data?.room ? rooms.get(liveSocket.data.room) : null;
+    const livePlayer = liveRoom?.players.get(liveSocketId);
+    if (livePlayer) { livePlayer.weaponEffects = effects; emitRoom(liveRoom); }
+    res.json({ok:true,weaponEffects:effects});
   } catch (err) {
     console.error("Weapon effect error:",err.message);
     res.status(500).json({ok:false,error:"무기 효과를 저장하지 못했어."});
