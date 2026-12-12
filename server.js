@@ -522,7 +522,7 @@ io.on("connection", socket => {
       const roomCode = code();
       const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: "forest", mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
-      cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, player });
+      cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
     } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
   });
@@ -539,17 +539,19 @@ io.on("connection", socket => {
       p.x = clamp(900 + (Math.random() - .5) * 120, 20, ARENA.w - 20);
       p.y = clamp(600 + (Math.random() - .5) * 120, 20, ARENA.h - 20);
       r.players.set(socket.id, p); socket.join(c); socket.data.room = c;
-      cb({ ok: true, code: c, playerId: socket.id, isHost: false, player: p }); emitRoom(r);
+      cb({ ok: true, code: c, playerId: socket.id, isHost: false, mode: r.mode, player: p }); emitRoom(r);
     } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
   });
   socket.on("voteMap", ({ map } = {}, cb = () => {}) => {
     const r = rooms.get(socket.data.room);
     if (!r || r.started) return cb({ ok: false, error: "맵 투표를 할 수 없어요." });
     if (!["forest","ruins","park"].includes(map)) return cb({ ok: false, error: "맵을 선택해 주세요." });
+    if (r.mode === "solo" && r.hostId !== socket.id) return cb({ ok: false, error: "싱글 플레이 맵은 방장만 선택할 수 있어요." });
     r.mapVotes.set(socket.id, map);
     const counts = ["forest","ruins","park"].map(id => [id, [...r.mapVotes.values()].filter(v => v === id).length]);
-    counts.sort((a,b) => b[1]-a[1]);
-    r.map = counts[0][0];
+    const high = Math.max(...counts.map(x => x[1]));
+    const leaders = counts.filter(x => x[1] === high && high > 0).map(x => x[0]);
+    r.map = leaders.length === 1 ? leaders[0] : (leaders.includes(r.map) ? r.map : leaders[0]);
     emitRoom(r); cb({ ok: true });
   });
   socket.on("startRoom", (cb = () => {}) => {
@@ -557,7 +559,12 @@ io.on("connection", socket => {
     if (!r) return cb({ ok: false, error: "방을 찾을 수 없습니다." });
     if (r.hostId !== socket.id) return cb({ ok: false, error: "방장만 시작할 수 있습니다." });
     if (r.started) return cb({ ok: false, error: "이미 시작된 게임입니다." });
-    r.started = true; startSpawning(r); emitRoom(r); cb({ ok: true });
+    const mapIds = ["forest","ruins","park"];
+    const counts = mapIds.map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length]);
+    const highest = Math.max(0, ...counts.map(x => x[1]));
+    const leaders = highest > 0 ? counts.filter(x => x[1] === highest).map(x => x[0]) : [r.map || "forest"];
+    r.map = leaders[Math.floor(Math.random() * leaders.length)];
+    r.started = true; startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
   });
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
