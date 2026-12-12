@@ -942,3 +942,16 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   background:linear-gradient(145deg,#ffb72d,#f07814)!important;
   color:#fff!important;
 }
+
+
+/* Brown outlines for the home Play button and mode selection buttons. */
+#homeScreen .homeStart,
+#modeSelect .modeCard{
+  border:3px solid #754522!important;
+  box-shadow:0 4px 0 #4b2d18,0 6px 14px #24170f55!important;
+}
+#homeScreen .homeStart:focus-visible,
+#modeSelect .modeCard:focus-visible{
+  outline:3px solid #e4bd78!important;
+  outline-offset:3px;
+}
