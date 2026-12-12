@@ -149,7 +149,7 @@ socket.on("state", s => {
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started && !wasStarted) {
       if (!irisTransitionBusy) playStartTransition(showGameScreen);
-    } else if (s.started) {
+    } else if (s.started && !irisTransitionBusy) {
       showGameScreen();
     } else if (s.mode === "solo") {
       activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
