@@ -154,6 +154,10 @@ socket.on("state", s => {
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started) {
       document.body.classList.add("in-game"); activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
+    } else if (s.mode === "solo") {
+      // A solo room is started immediately; never flash the co-op waiting room
+      // while the startRoom acknowledgement/state update is in flight.
+      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     } else if (activeMainView === "mapVote") {
       $("lobby").hidden = true; $("mapVoteScreen").hidden = false; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     } else {
