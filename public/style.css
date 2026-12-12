@@ -805,3 +805,26 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 /* Map selection lives on the home screen, before opening the mode dialog. */
 #homeScreen>.popupMapPicker{position:relative;z-index:2;margin:12px auto 8px;width:min(92%,360px);}
 #modeSelect .popupMapPicker{display:none!important}
+
+
+/* Match the home adventure CTA and mode choices; provide an in-game exit control. */
+.homeStart{background:linear-gradient(145deg,#ffb72d,#f07814)}
+.modeCard{background:linear-gradient(145deg,#ffb72d,#f07814)}
+#game .gameExitButton{
+  position:absolute;
+  z-index:15;
+  top:calc(12px + env(safe-area-inset-top));
+  right:calc(12px + env(safe-area-inset-right));
+  padding:10px 16px;
+  border:1px solid #ffd27b;
+  border-radius:12px;
+  background:linear-gradient(145deg,#ffb72d,#f07814);
+  color:#fff;
+  font-size:13px;
+  font-weight:900;
+  box-shadow:0 4px 14px #0006;
+}
+#game .gameExitButton:active{transform:translateY(1px)}
+@media(max-width:650px){
+  #game .gameExitButton{top:calc(9px + env(safe-area-inset-top));right:calc(9px + env(safe-area-inset-right));padding:9px 13px;font-size:12px}
+}
