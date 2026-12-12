@@ -619,7 +619,7 @@ $("copyMapRoomCode").onclick=async()=>{
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
 let selectedMap="forest";
 const homeMaps=[{id:"forest",name:"잊혀진 숲",desc:"나무가 우거진 생존 지역"},{id:"ruins",name:"고대 폐허",desc:"오래된 석조 유적 지역"}];
-function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[0];selectedMap=m.id;$("homeMapName").textContent=m.name;$("homeMapDesc").textContent=m.desc;$("homeScreen").classList.toggle("map-ruins",m.id==="ruins");$("homeScreen").classList.toggle("map-forest",m.id==="forest");}
+function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[0];selectedMap=m.id;$("homeMapName").textContent=m.name;$("homeMapDesc").textContent=m.desc;["homeScreen","modeSelect"].forEach(id=>{ $(id).classList.toggle("map-ruins",m.id==="ruins");$(id).classList.toggle("map-forest",m.id==="forest");});}
 $("homeMapPrev").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+homeMaps.length-1)%homeMaps.length].id;renderHomeMap();};
 $("homeMapNext").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+1)%homeMaps.length].id;renderHomeMap();};
 renderHomeMap();
