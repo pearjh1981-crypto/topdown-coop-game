@@ -48,8 +48,11 @@ async function startGuestSession() {
     if (!socket.connected) socket.connect();
     loadPersistentInventory();
   } catch (error) {
+    $("homeScreen").hidden = true;
+    $("bottomNav").hidden = true;
     $("lobby").hidden = false;
-    $("lobbyMsg").textContent = error.message || "서버 연결에 실패했어요.";
+    const status = $("lobbyMsg");
+    if (status) status.textContent = error.message || "서버 연결에 실패했어요.";
   }
 }
 $("login").onclick = () => {};
@@ -57,9 +60,11 @@ $("register").onclick = () => {};
 $("create").onclick = () => {};
 $("join").onclick = () => {};
 $("logout").onclick = () => {};
+const retryGuest = $("retryGuest");
+if (retryGuest) retryGuest.onclick = () => { retryGuest.disabled = true; retryGuest.textContent = "연결 중..."; startGuestSession().finally(() => { retryGuest.disabled = false; retryGuest.textContent = "다시 연결"; }); };
 socket.on("connect_error", error => {
-  $("lobby").hidden = false;
-  $("lobbyMsg").textContent = error.message === "DATABASE_UNAVAILABLE" ? "서버 연결을 확인해 주세요." : "서버 연결에 실패했어요.";
+  const status = $("lobbyMsg");
+  if (status) status.textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요." : "서버 연결에 실패했어요. 다시 연결해 주세요.";
 });
 startGuestSession();
 
@@ -72,7 +77,9 @@ socket.on("connect_error", error => {
   $("lobbyMsg").textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버가 연결되지 않았어요. Render 데이터베이스 설정이 필요해요." : "로그인 연결 실패. 다시 로그인해 주세요.";
   if (error.message === "AUTH_REQUIRED" || error.message === "AUTH_FAILED") {
     localStorage.removeItem("starlightToken"); authToken = "";
-    $("roomActions").hidden = true; $("authPanel").hidden = false;
+    $("homeScreen").hidden = true; $("bottomNav").hidden = true; $("lobby").hidden = false;
+    const status = $("lobbyMsg"); if (status) status.textContent = "접속 정보가 만료되어 새 접속 정보를 만들고 있어요...";
+    startGuestSession();
   }
 });
 $("startGame").onclick = () => socket.emit("startRoom", r => {
