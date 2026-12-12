@@ -589,8 +589,13 @@ io.on("connection", socket => {
   socket.on("createRoom", async ({ mode = "coop", map = "forest" } = {}, cb = () => {}) => {
     try {
       const player = await loadPlayer(socket);
+      const selectedMap = ["forest","ruins"].includes(map) ? map : "forest";
+      if (blockedAt(selectedMap, player.x, player.y, 18)) {
+        const point = randomOpenPoint(selectedMap);
+        player.x = point.x; player.y = point.y;
+      }
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: ["forest","ruins"].includes(map) ? map : "forest", mapVotes: new Map(), spawnTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
