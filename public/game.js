@@ -133,6 +133,7 @@ socket.on("state", s => {
   renderHud();
   updateBossHud();
   renderRunLoadout();
+  renderGameMenu();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started) {
       document.body.classList.add("in-game"); activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
@@ -156,6 +157,7 @@ function showDefeatScreen() {
   $("defeatMap").textContent = state.map === "ruins" ? "고대 유적" : "숲";
   $("defeatGold").textContent = String(mePlayer?.coins || 0);
   $("defeatXp").textContent = String(mePlayer?.xp || 0);
+  closeGameMenu();
   $("defeatOverlay").hidden = false;
   $("teamHealthHud").hidden = true;
   stickVec = { x: 0, y: 0 };
@@ -586,12 +588,44 @@ window.addEventListener("resize", resizeArena);
 resizeArena();
 loop();
 
-// 나가기 버튼도 바로 홈으로 이동하지 않고 결과 화면을 먼저 보여줍니다.
-$("gameExitButton").onclick = () => showDefeatScreen();
+function closeGameMenu() {
+  $("gameMenuPanel").hidden = true;
+  $("gameMenuButton").setAttribute("aria-expanded", "false");
+}
+function renderGameMenu() {
+  if (!state) return;
+  const mePlayer = state.players.find(p => p.id === me);
+  const names = { sword:"검", staff:"마법 지팡이", bow:"활", "starter-armor":"헌 옷",
+    "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
+  const label = key => key ? (names[key] || key) : "없음";
+  const runes = Array.isArray(mePlayer?.runes) ? mePlayer.runes : [];
+  $("menuEquippedItems").innerHTML =
+    '<div class="menuEquipItem"><span>⚔️ 무기</span><b>' + esc(label(mePlayer?.weapon)) + '</b></div>' +
+    '<div class="menuEquipItem"><span>🛡️ 갑옷</span><b>' + esc(label(mePlayer?.armor)) + '</b></div>' +
+    '<div class="menuEquipItem"><span>🔮 룬</span><b>' + esc(runes.length ? runes.map(label).join(" · ") : "없음") + '</b></div>';
+  $("menuPartyPlayers").innerHTML = state.players.map(p =>
+    '<div class="menuPartyPlayer"><span>' + esc(p.name) + (p.id === state.hostId ? ' <small>방장</small>' : '') +
+    (p.id === me ? ' <small>나</small>' : '') + '</span><b>' + p.hp + ' / ' + p.maxHp + ' HP</b></div>'
+  ).join("");
+}
+$("gameMenuButton").onclick = () => {
+  if (defeatShown) return;
+  const panel = $("gameMenuPanel");
+  panel.hidden = !panel.hidden;
+  $("gameMenuButton").setAttribute("aria-expanded", String(!panel.hidden));
+  if (!panel.hidden) renderGameMenu();
+};
+$("gameMenuClose").onclick = closeGameMenu;
+$("menuLeaveGame").onclick = () => {
+  closeGameMenu();
+  $("leaveGame").click();
+};
 
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
-  state = null; me = null; document.body.classList.remove("in-game");
+  state = null; me = null; defeatShown = false; closeGameMenu();
+  $("defeatOverlay").hidden = true;
+  document.body.classList.remove("in-game");
   showMainView("home");
   $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
 });

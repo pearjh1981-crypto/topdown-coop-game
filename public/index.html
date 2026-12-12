@@ -123,7 +123,13 @@
     <canvas id="arena" width="900" height="600"></canvas>
     <div class="miniMapWrap" aria-label="게임 미니맵"><span>WORLD MAP</span><canvas id="minimap" width="300" height="200"></canvas></div>
   </div>
-  <button id="gameExitButton" class="gameExitButton" type="button">나가기</button>
+  <button id="gameMenuButton" class="gameMenuButton" type="button" aria-label="게임 메뉴 열기" aria-expanded="false">☰</button>
+  <div id="gameMenuPanel" class="gameMenuPanel" hidden>
+    <div class="gameMenuHeader"><b>게임 메뉴</b><button id="gameMenuClose" type="button" aria-label="닫기">×</button></div>
+    <section class="gameMenuSection"><h3>현재 장착 장비</h3><div id="menuEquippedItems" class="menuEquippedItems"></div></section>
+    <section class="gameMenuSection"><h3>함께 플레이 중</h3><div id="menuPartyPlayers" class="menuPartyPlayers"></div></section>
+    <button id="menuLeaveGame" class="menuLeaveButton" type="button">게임 나가기</button>
+  </div>
   <div class="mobileControls"><div id="stick" class="stick"><div id="knob"></div></div></div>
 </section>
 </div>
