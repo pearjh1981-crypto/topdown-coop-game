@@ -98,9 +98,7 @@ socket.on("connect_error", error => {
     startGuestSession();
   }
 });
-$("startGame").onclick = () => socket.emit("startRoom", r => {
-  if (!r.ok) $("waitingMsg").textContent = r.error;
-});
+$("startGame").onclick = () => startRoomWithTransition($("waitingMsg"));
 
 function result(r) {
   if (!r.ok) { $("lobbyMsg").textContent = r.error; return; }
@@ -118,11 +116,7 @@ function result(r) {
   $("waitingCode").textContent = r.code || "------";
   $("bottomNav").hidden = true;
   activeMainView = currentRoomMode === "solo" ? "game" : "waiting";
-  if (currentRoomMode === "solo") {
-    socket.emit("startRoom", startResult => {
-      if (!startResult?.ok) $("lobbyMsg").textContent = startResult?.error || "게임을 시작하지 못했어요.";
-    });
-  }
+  if (currentRoomMode === "solo") startRoomWithTransition($("lobbyMsg"));
 }
 
 socket.on("playerDefeated", result => {
@@ -154,14 +148,9 @@ socket.on("state", s => {
   renderGameMenu();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started && !wasStarted) {
-      playStartTransition(() => {
-        document.body.classList.add("in-game");
-        activeMainView = "game";
-        $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true;
-        $("game").hidden = false; $("bottomNav").hidden = true;
-      });
+      if (!irisTransitionBusy) playStartTransition(showGameScreen);
     } else if (s.started) {
-      document.body.classList.add("in-game"); activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
+      showGameScreen();
     } else if (s.mode === "solo") {
       activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     } else if (activeMainView === "mapVote") {
@@ -173,6 +162,24 @@ socket.on("state", s => {
 });
 
 let irisTransitionBusy = false;
+function showGameScreen() {
+  document.body.classList.add("in-game");
+  activeMainView = "game";
+  $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true;
+  $("game").hidden = false; $("bottomNav").hidden = true;
+}
+function startRoomWithTransition(errorTarget) {
+  if (irisTransitionBusy) return;
+  let resolveStart;
+  const startPromise = new Promise(resolve => { resolveStart = resolve; });
+  // Send the start request immediately; the iris closes at the same time.
+  socket.emit("startRoom", response => resolveStart(response || { ok: false, error: "게임을 시작하지 못했어요." }));
+  playStartTransition(async () => {
+    const response = await startPromise;
+    if (response.ok) showGameScreen();
+    else if (errorTarget) errorTarget.textContent = response.error || "게임을 시작하지 못했어요.";
+  });
+}
 function playStartTransition(onCovered) {
   const overlay = $("startTransition");
   if (!overlay || irisTransitionBusy) return;
@@ -885,11 +892,7 @@ $("coopMode").onclick=()=>socket.emit("createRoom",{mode:"coop",map:selectedMap}
 $("modeCancel").onclick=()=>{ $("modeSelect").hidden=true; $("homeScreen").hidden=false; };
 $("joinFromMode").onclick=()=>socket.emit("joinRoom",{code:$("modeRoomCode").value},result);
 $("voteMapBtn").onclick=()=>{};
-$("startAfterVote").onclick=()=>{
-  socket.emit("startRoom",startResult=>{
-    if(!startResult?.ok)$("mapVoteMsg").textContent=startResult?.error||"게임을 시작하지 못했어요.";
-  });
-};
+$("startAfterVote").onclick=()=>startRoomWithTransition($("mapVoteMsg"));
 $("copyMapRoomCode").onclick=async()=>{
   const code=$("mapVoteRoomCode").textContent;
   try{await navigator.clipboard.writeText(code);$("mapVoteMsg").textContent="방 코드를 복사했어. 친구에게 보내 줘.";}
