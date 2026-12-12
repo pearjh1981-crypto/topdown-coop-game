@@ -747,3 +747,5 @@ body.in-game #bottomNav,
 #mapVoteScreen{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
 #equipmentScreen>.message{display:none!important}
 @media(max-width:420px){.homeMapPicker{top:64%;gap:8px;min-width:215px;padding:7px 9px}.homeMapPicker>div{min-width:120px}}
+
+.modeSelect{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
