@@ -978,3 +978,17 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 .bossAnnouncement{position:absolute;z-index:12;left:50%;bottom:22%;transform:translateX(-50%);padding:9px 30px;border:3px solid #f5c84c;border-radius:14px;background:#17251def;color:#fff1a0;font-size:clamp(28px,7vw,52px);font-weight:900;letter-spacing:4px;text-shadow:0 3px 5px #000;box-shadow:0 5px 24px #0009;pointer-events:none;white-space:nowrap}
 .bossLootNotice{position:absolute;z-index:13;left:50%;top:22%;transform:translateX(-50%);padding:12px 20px;border-radius:12px;background:#193c27ed;border:2px solid #a6e878;color:#e7ffd0;font-weight:900;font-size:18px;box-shadow:0 4px 18px #0009;pointer-events:none;white-space:nowrap}
 @media(max-width:650px){.bossHud{top:7px;left:8px;transform:none;width:calc(100% - 132px);gap:5px}.survivalTimer{padding:5px 7px 6px}.survivalTimer span{font-size:10px;margin-bottom:3px}.survivalTimerTrack,.bossHealthTrack{height:9px}.bossHealthPanel{padding:5px 8px}.bossHealthPanel>div:first-child{font-size:10px}.bossAnnouncement{bottom:24%;padding:8px 18px}.bossLootNotice{top:25%;font-size:14px}}
+
+
+/* Player HP and cooperative teammate HP */
+#game .playerHealthHud{position:absolute;z-index:11;left:12px;top:12px;width:clamp(120px,24vw,190px);padding:8px 10px;border:2px solid #d8c18b;border-radius:10px;background:#17251eeF;color:#fff4d3;box-shadow:0 3px 12px #0007;display:grid;grid-template-columns:1fr auto;gap:5px 8px;font-size:11px;font-weight:900;pointer-events:none}
+#game .playerHealthHud i,#game .teamHpRow i{grid-column:1/-1;height:8px;border-radius:8px;overflow:hidden;background:#381c1c;border:1px solid #a77}
+#game .playerHealthHud em,#game .teamHpRow em{display:block;height:100%;background:linear-gradient(90deg,#28a84c,#7ee66d);border-radius:8px}
+#game .teamHealthHud{position:absolute;z-index:11;left:12px;top:76px;width:clamp(120px,24vw,190px);display:grid;gap:4px;pointer-events:none}
+#game .teamHpRow{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:5px 8px;border:1px solid #9db6a0;border-radius:7px;background:#17251edb;color:#fff;font-size:10px;font-weight:800}
+#game .teamHpRow i{height:5px}
+#game .teamHpRow em{background:linear-gradient(90deg,#4289d8,#8ac8ff)}
+#game .bossHud{top:12px}
+#game .bossHealthPanel{min-height:42px}
+#game .survivalTimer[hidden],#game .bossHealthPanel[hidden]{display:none!important}
+@media(max-width:650px){#game .playerHealthHud{left:8px;top:8px;width:clamp(112px,32vw,145px);padding:6px 8px;font-size:10px}#game .teamHealthHud{left:8px;top:67px;width:clamp(112px,32vw,145px)}#game .bossHud{top:8px;left:50%;transform:translateX(-50%);width:calc(100% - 170px)}}
