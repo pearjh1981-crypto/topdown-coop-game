@@ -125,10 +125,25 @@ function result(r) {
   }
 }
 
+socket.on("playerDefeated", result => {
+  if (!state) state = { started: true, players: [], enemies: [], map: result?.map || "forest", runElapsedSeconds: result?.elapsedSeconds || 0 };
+  const local = state.players?.find(p => p.id === me);
+  if (local) { local.hp = 0; local.defeated = true; }
+  if (result) {
+    state.map = result.map || state.map;
+    state.runElapsedSeconds = result.elapsedSeconds || state.runElapsedSeconds || 0;
+    if (local) {
+      local.coins = result.coins ?? local.coins;
+      local.weapon = result.weapon || local.weapon;
+      local.ownedWeapons = result.ownedWeapons || local.ownedWeapons;
+    }
+  }
+  showDefeatScreen();
+});
 socket.on("state", s => {
   state = s;
   const localPlayer = s.players.find(p => p.id === me);
-  if (s.started && localPlayer && (localPlayer.defeated === true || Number(localPlayer.hp) <= 0) && !defeatShown) {
+  if (localPlayer && (localPlayer.defeated === true || Number(localPlayer.hp) <= 0) && !defeatShown) {
     showDefeatScreen();
   }
   if (!s.started) document.body.classList.remove("in-game");

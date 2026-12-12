@@ -616,7 +616,18 @@ function startSpawning(r) {
           enemy.attackingUntil = Date.now() + 260;
           const armorDefense = target.armor ? 1 : 0;
           const monsterDamage = isBoss ? 8 : 4;
+          const previousHp = target.hp;
           target.hp = Math.max(0, target.hp - Math.max(0, monsterDamage - armorDefense));
+          if (previousHp > 0 && target.hp <= 0) {
+            io.to(target.id).emit("playerDefeated", {
+              hp: 0, maxHp: target.maxHp || 10,
+              map: r.map || "forest",
+              coins: target.coins || 0,
+              weapon: target.weapon || null,
+              ownedWeapons: target.ownedWeapons || [],
+              elapsedSeconds: r.runStartedAt ? Math.max(0, Math.floor((Date.now() - r.runStartedAt) / 1000)) : 0
+            });
+          }
         }
       }
     }
