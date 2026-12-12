@@ -1102,7 +1102,7 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 }
 .startTransition.closing,
 .startTransition.opening{opacity:1}
-.startTransition.closing{--iris-hole:150vmax;animation:irisClose .45s ease-in forwards}
-.startTransition.opening{--iris-hole:0px;animation:irisOpen .55s ease-out forwards}
+.startTransition.closing{--iris-hole:150vmax;animation:irisClose .45s ease-in-out forwards}
+.startTransition.opening{--iris-hole:0px;animation:irisOpen .45s ease-in-out forwards}
 @keyframes irisClose{from{--iris-hole:150vmax}to{--iris-hole:0px}}
 @keyframes irisOpen{from{--iris-hole:0px}to{--iris-hole:150vmax}}
