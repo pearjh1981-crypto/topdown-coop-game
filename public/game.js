@@ -34,14 +34,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
   ctx.translate(centerX - targetWidth / 2, top);
   ctx.scale(scale, scale);
 
-  // Put the selected weapon behind the hand so the hero appears to grip its handle.
-  const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
-  const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
-  if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
-    ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
-  }
-
-  // Eight real poses alternate the legs, arms, and cape; no whole-sprite side-to-side wobble.
+  // Draw a real alternating walk pose from the transparent 8-frame atlas.
   if (heroWalkAtlas.complete && heroWalkAtlas.naturalWidth > 0) {
     const frame = Math.max(0, Math.min(HERO_WALK_FRAME_COUNT - 1, Math.floor(walkFrame)));
     ctx.drawImage(
@@ -50,6 +43,28 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
       0, 0, HERO_FRAME_WIDTH, HERO_FRAME_HEIGHT
     );
   }
+
+  // Weapon PNGs are separate transparent files, never rectangular sprite-sheet crops.
+  const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
+  const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
+  if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
+    ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
+    // Draw the dark gauntlet over the handle, making the grip read clearly.
+    ctx.save();
+    ctx.fillStyle = "#080708";
+    ctx.strokeStyle = "#080708";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(111, 101, 10, 12, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#3c292e";
+    ctx.beginPath();
+    ctx.ellipse(111, 101, 6.8, 8.5, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   ctx.restore();
   return { top, height };
 }
