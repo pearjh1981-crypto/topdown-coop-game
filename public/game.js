@@ -427,7 +427,14 @@ let activeMainView = "lobby";
 let currentRoomMode = "coop";
 function renderAccountSettings() {
   const accountId = $("homeUsername").textContent && $("homeUsername").textContent !== "저장된 계정" ? $("homeUsername").textContent : "계정 정보를 불러오는 중...";
-  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="settingsLogout" class="secondaryButton">로그아웃</button></div>';
+  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
+    '<section class="howToPlay"><h3>플레이 방법</h3>' +
+    '<div class="howToGroup"><b>1. 게임 시작</b><p>홈에서 모험 시작을 누르고 싱글 플레이 또는 협동 모드를 선택해. 협동 모드는 방 코드를 친구에게 공유해 최대 5명이 함께할 수 있어.</p></div>' +
+    '<div class="howToGroup"><b>2. 맵 선택</b><p>플레이할 맵을 선택하고 투표해. 싱글 플레이는 선택한 맵으로 바로 시작하고, 협동 모드는 방장이 시작 버튼을 눌러 출발해.</p></div>' +
+    '<div class="howToGroup"><b>3. 이동과 전투</b><p>PC에서는 WASD 또는 방향키, 모바일에서는 화면의 조이스틱으로 이동해. 공격은 자동으로 진행되며 사거리 안의 가까운 몬스터를 공격해.</p></div>' +
+    '<div class="howToGroup"><b>4. 장비와 룬</b><p>아래 장비 메뉴에서 무기와 갑옷, 룬을 확인하고 장착할 수 있어. 아이템을 선택하면 능력치와 효과 설명을 볼 수 있어.</p></div>' +
+    '<div class="howToGroup"><b>5. 도감과 친구</b><p>도감에서 몬스터·장비·룬 정보를 확인해. 친구 메뉴에서는 친구 검색과 요청, 장비 거래를 할 수 있어.</p></div>' +
+    '<div class="howToGroup"><b>6. 게임 나가기</b><p>플레이 중 저장 후 나가기를 누르면 진행 상황을 저장하고 홈으로 돌아가.</p></div></section>';
   const logout = $("settingsLogout"); if (logout) logout.onclick = () => $("logout").click();
 }
 let inventoryCategory = "weapon";
@@ -462,7 +469,6 @@ async function loadPersistentInventory() {
     if (profileData.ok) { $("homeUsername").textContent = profileData.username || $("homeUsername").textContent; $("signedName").textContent = profileData.username || $("signedName").textContent; }
     if (profileData.ok && profileData.progress) {
       $("homeCoins").textContent = profileData.progress.coins || 0;
-      $("homeLevel").textContent = "Lv. " + (1 + Math.floor((profileData.progress.xp || 0) / 100));
       equippedItems.weapon = profileData.progress.equipped_weapon || "staff";
       equippedItems.armor = profileData.progress.equipped_armor || null;
       const runes = Array.isArray(profileData.progress.equipped_runes) ? profileData.progress.equipped_runes : [];
