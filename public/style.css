@@ -759,9 +759,9 @@ body.in-game #bottomNav,
 #homeScreen.map-ruins .homeCloud{background:#d6d0d0;opacity:.45}
 
 
-/* 플레이 모드 선택 시 화면 전체 바탕을 선택한 맵 테마로 변경 */
-body:has(#modeSelect.map-forest:not([hidden])){background:#244b35;background-image:radial-gradient(ellipse at 50% 15%,#6d9d52 0%,#315f3d 48%,#183629 100%)}
-body:has(#modeSelect.map-ruins:not([hidden])){background:#514b58;background-image:radial-gradient(ellipse at 50% 15%,#9b9090 0%,#716872 48%,#393540 100%)}
+/* 홈에서 선택한 맵 테마를 홈·장비·도감·모드 선택 등 공통 화면 배경에 적용 */
+body.map-forest{background:#244b35!important;background-image:radial-gradient(ellipse at 50% 15%,#8cb46a 0%,#426f45 48%,#244735 100%)!important}
+body.map-ruins{background:#514b58!important;background-image:radial-gradient(ellipse at 50% 15%,#aaa0a0 0%,#716872 48%,#393540 100%)!important}
 .modeSelect.map-forest,.modeSelect.map-ruins{background:transparent;border-color:transparent;box-shadow:none}
 .modeSelect.map-forest h2,.modeSelect.map-forest .joinByCode{color:#f0ffe5}
 .modeSelect.map-ruins h2,.modeSelect.map-ruins .joinByCode{color:#fff4e9}
