@@ -1106,3 +1106,7 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 .startTransition.opening{--iris-hole:0px;animation:irisOpen .45s ease-in-out forwards}
 @keyframes irisClose{from{--iris-hole:150vmax}to{--iris-hole:0px}}
 @keyframes irisOpen{from{--iris-hole:0px}to{--iris-hole:150vmax}}
+
+/* Joystick rests precisely in its socket center when released. */
+#game .stick{display:grid;place-items:center;position:relative;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
+#game .stick #knob{position:relative;left:0;top:0;margin:0;transform:translate(0px,0px);transition:none;will-change:transform}
