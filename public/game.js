@@ -3,7 +3,7 @@ let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
 let facing = 1, movingNow = false, lastFrameAt = 0;
 const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 310, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "부서진 활 · 장거리" } };
-const weaponArt = new Image(); weaponArt.src = "/weapons.png";
+const weaponArt = new Image(); weaponArt.src = "/weapons.svg";
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
@@ -472,26 +472,46 @@ function draw() {
     }
   }
 
-  // Slimes and the crowned King Slime boss.
+  // Cute monsters with thick, sticker-like outlines.
   for (const e of state.enemies) {
     const visual = smoothEntity("enemy", e), q = pos(visual), boss = e.type === "boss";
-    const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2), radius = boss ? 39 : 13;
-    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + radius * .62, radius * 1.12, radius * .48, 0, 0, Math.PI * 2); ctx.fill();
+    const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2);
+    const radius = boss ? 39 : 15;
+    ctx.fillStyle = "#263027";
+    ctx.beginPath(); ctx.ellipse(q.x, q.y + radius * .72, radius * 1.05, radius * .38, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(q.x, q.y + wobble);
-    ctx.shadowColor = boss ? "#d8ff69" : e.attacking ? "#ff654e" : "#7ce5a0"; ctx.shadowBlur = boss ? 24 : e.attacking ? 18 : 9;
-    ctx.fillStyle = boss ? "#69d94c" : e.attacking ? "#ff795f" : "#4b9b79";
-    ctx.beginPath(); ctx.arc(0, 0, radius + wobble * .2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.fillStyle = boss ? "#a5f47a" : "#76d9a1"; ctx.beginPath(); ctx.arc(-radius * .3, -radius * .34, radius * .43, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#18352d"; ctx.beginPath(); ctx.arc(-radius * .28, -radius * .05, boss ? 4 : 2, 0, Math.PI * 2); ctx.arc(radius * .3, -radius * .05, boss ? 4 : 2, 0, Math.PI * 2); ctx.fill();
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.fillStyle = boss ? "#83df50" : e.attacking ? "#ff927d" : "#77c98b";
+    ctx.strokeStyle = "#17151b"; ctx.lineWidth = boss ? 7 : 5;
+    ctx.beginPath();
+    ctx.moveTo(-radius, radius * .48);
+    ctx.quadraticCurveTo(-radius * 1.18, -radius * .12, -radius * .72, -radius * .72);
+    ctx.quadraticCurveTo(-radius * .28, -radius * 1.18, radius * .2, -radius * .96);
+    ctx.quadraticCurveTo(radius * 1.08, -radius * .82, radius, radius * .12);
+    ctx.quadraticCurveTo(radius * .94, radius * .82, radius * .25, radius * .9);
+    ctx.lineTo(-radius * .35, radius * .9);
+    ctx.quadraticCurveTo(-radius * .9, radius * .9, -radius, radius * .48);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Bright cheek highlight and oversized friendly eyes.
+    ctx.fillStyle = boss ? "#b9f28b" : "#a8e9ad";
+    ctx.beginPath(); ctx.ellipse(-radius * .3, -radius * .48, radius * .3, radius * .18, -.35, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff7e9";
+    ctx.beginPath(); ctx.ellipse(-radius * .3, -radius * .02, boss ? 6 : 4.5, boss ? 8 : 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(radius * .34, -radius * .02, boss ? 6 : 4.5, boss ? 8 : 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#30222a";
+    ctx.beginPath(); ctx.arc(-radius * .27, -radius * .01, boss ? 3 : 2.4, 0, Math.PI * 2);
+    ctx.arc(radius * .36, -radius * .01, boss ? 3 : 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#30222a"; ctx.lineWidth = boss ? 3 : 2;
+    ctx.beginPath(); ctx.arc(radius * .04, radius * .25, radius * .16, .15, Math.PI - .15); ctx.stroke();
     if (boss) {
-      ctx.fillStyle = "#f8c844"; ctx.strokeStyle = "#9a641c"; ctx.lineWidth = 3;
+      ctx.fillStyle = "#f8c844"; ctx.strokeStyle = "#17151b"; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(-25, -31); ctx.lineTo(-22, -54); ctx.lineTo(-8, -42); ctx.lineTo(0, -61); ctx.lineTo(9, -42); ctx.lineTo(23, -54); ctx.lineTo(25, -29); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#fff2a8"; ctx.beginPath(); ctx.arc(0, -43, 4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
     if (!boss) {
-      ctx.fillStyle = "#14251f"; ctx.fillRect(q.x - 17, q.y - 24, 34, 5);
-      ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 24, 34 * e.hp / e.maxHp, 5);
+      ctx.fillStyle = "#17151b"; ctx.fillRect(q.x - 17, q.y - 25, 34, 6);
+      ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 25, 34 * e.hp / e.maxHp, 6);
     }
   }
 
@@ -591,11 +611,11 @@ function draw() {
     ctx.strokeStyle="#d9b18e"; ctx.lineWidth=3.5; ctx.lineCap="round";
     ctx.beginPath(); ctx.moveTo(-7,0); ctx.lineTo(-11,8); ctx.moveTo(7,0); ctx.lineTo(12,5); ctx.stroke();
     if (weaponArt.complete && weaponArt.naturalWidth) {
-      const sourceX = p.weapon === "sword" ? 0 : p.weapon === "staff" ? 32 : 64;
+      const sourceX = p.weapon === "sword" ? 0 : p.weapon === "staff" ? 128 : 256;
       const drawWidth = p.weapon === "staff" ? 22 : 24;
       const drawHeight = p.weapon === "bow" ? 39 : 43;
       ctx.save(); ctx.translate(12, 4); ctx.rotate(angle + Math.PI / 2);
-      ctx.drawImage(weaponArt, sourceX, 0, 32, 48, -drawWidth / 2, -drawHeight + 4, drawWidth, drawHeight);
+      ctx.drawImage(weaponArt, sourceX, 0, 128, 128, -drawWidth / 2, -drawHeight + 4, drawWidth, drawHeight);
       ctx.restore();
     }
     ctx.restore();

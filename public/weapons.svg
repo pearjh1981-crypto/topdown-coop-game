@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="128" viewBox="0 0 384 128">
+<g stroke="#171318" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+<!-- Worn sword: chipped blade and tired leather grip -->
+<path fill="#858596" d="M18 91 L73 14 Q80 5 91 13 L108 30 L55 104 L38 111 Z"/>
+<path fill="#d7d7df" stroke="none" d="M27 88 L79 18 L92 29 L51 92 Z"/>
+<path fill="#666779" stroke="none" d="M51 92 L92 29 L108 30 L55 104 Z"/>
+<path fill="#a7a3a8" d="M13 91 L60 104 L53 116 L7 103 Z"/>
+<path fill="#79503a" d="M37 108 L52 117 L36 140 L20 132 Z" transform="translate(0,-20)"/>
+<path fill="none" stroke="#4a3028" stroke-width="4" d="M29 112 L42 120 M25 120 L38 128"/>
+<path fill="#777583" d="M15 123 Q28 115 42 127 L38 139 Q25 147 13 136 Z"/>
+<path fill="none" stroke="#4d4a57" stroke-width="3" d="M67 46 l8 5 M54 65 l7 3"/>
+<!-- Old crooked magic staff with blue crystal -->
+<path fill="#9b6035" d="M161 113 Q177 88 190 66 L216 27 Q225 15 244 19 L260 30 Q250 38 238 34 L213 61 L179 119 Q169 128 161 113 Z" transform="translate(0,0)"/>
+<path fill="none" stroke="#d49a59" stroke-width="7" d="M170 111 L215 52"/>
+<path fill="#e7d1a0" d="M186 75 l17 10 -7 10 -17 -10 Z M197 57 l17 10 -7 10 -17 -10 Z"/>
+<path fill="#8b542f" d="M211 34 Q202 16 220 8 Q235 0 249 12 L262 26 L250 43 L229 48 Z"/>
+<path fill="#55bde9" d="M226 18 L242 9 L256 22 L248 39 L230 39 L219 27 Z"/>
+<path fill="#d7f5ff" stroke="none" d="M226 18 L242 9 L240 25 L230 29 Z"/>
+<!-- Tattered bow with worn limbs and slack string -->
+<path fill="none" stroke="#171318" stroke-width="16" d="M318 13 Q285 35 292 67 Q298 92 321 113"/>
+<path fill="none" stroke="#b9783e" stroke-width="10" d="M318 13 Q285 35 292 67 Q298 92 321 113"/>
+<path fill="none" stroke="#5b392a" stroke-width="3" d="M318 13 L321 113"/>
+<path fill="none" stroke="#e2b477" stroke-width="5" d="M303 36 l-11 8 M298 83 l12 6"/>
+<path fill="none" stroke="#171318" stroke-width="8" d="M318 13 l7 -5 M321 113 l-7 7"/>
+</g></svg>
