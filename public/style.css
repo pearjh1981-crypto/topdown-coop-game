@@ -1083,7 +1083,7 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 #modeSelect .modeCard small{color:#ffe6bc;font-size:12px;font-weight:800}
 
 
-/* One-second cinematic iris transition when a run begins. */
+/* Iris transition: close over the old screen, swap content under black, then reveal. */
 @property --iris-hole {
   syntax: "<length>";
   inherits: false;
@@ -1100,13 +1100,9 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0,transparent var(--iris-hole),#000 calc(var(--iris-hole) + 1px));
   mask-image:radial-gradient(circle at 50% 50%,transparent 0,transparent var(--iris-hole),#000 calc(var(--iris-hole) + 1px));
 }
-.startTransition.play{
-  opacity:1;
-  animation: startIris 1s ease-in-out forwards;
-}
-@keyframes startIris{
-  0%{--iris-hole:150vmax;opacity:1}
-  48%{--iris-hole:0px;opacity:1}
-  52%{--iris-hole:0px;opacity:1}
-  100%{--iris-hole:150vmax;opacity:1}
-}
+.startTransition.closing,
+.startTransition.opening{opacity:1}
+.startTransition.closing{--iris-hole:150vmax;animation:irisClose .45s ease-in forwards}
+.startTransition.opening{--iris-hole:0px;animation:irisOpen .55s ease-out forwards}
+@keyframes irisClose{from{--iris-hole:150vmax}to{--iris-hole:0px}}
+@keyframes irisOpen{from{--iris-hole:0px}to{--iris-hole:150vmax}}

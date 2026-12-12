@@ -579,7 +579,7 @@ function spawnEnemy(r) {
 function startSpawning(r) {
   for (let i = 0; i < 5; i++) spawnEnemy(r);
   r.spawnTimer = setInterval(() => {
-    if (!rooms.has(r.code) || !r.started || r.bossSpawned) return;
+    if (!rooms.has(r.code) || !r.started || r.bossSpawned || (r.transitionUntil && Date.now() < r.transitionUntil)) return;
     spawnEnemy(r); emitRoom(r);
   }, 2600);
   // Enemies actively chase the closest living player.
@@ -714,17 +714,17 @@ io.on("connection", socket => {
       savePlayer(player);
     }
     // 맵은 방장이 홈 화면에서 방 생성 시 선택한 값으로 고정합니다.
-    r.started = true; r.startedAt = Date.now(); r.runStartedAt = Date.now(); startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
+    r.started = true; r.startedAt = Date.now(); r.runStartedAt = Date.now(); r.transitionUntil = Date.now() + 1100; startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
   });
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
-    if (!r || !r.started || !p || (r.bossIntroUntil && Date.now() < r.bossIntroUntil)) return;
+    if (!r || !r.started || !p || (r.transitionUntil && Date.now() < r.transitionUntil) || (r.bossIntroUntil && Date.now() < r.bossIntroUntil)) return;
     moveWithCollision(r.map, p, x, y, 18);
     emitRoom(r);
   });
   socket.on("attack", async ({ targetId }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
-    if (!r || !r.started || !p || (r.bossIntroUntil && Date.now() < r.bossIntroUntil)) return;
+    if (!r || !r.started || !p || (r.transitionUntil && Date.now() < r.transitionUntil) || (r.bossIntroUntil && Date.now() < r.bossIntroUntil)) return;
     const weapon = WEAPONS[p.weapon], now = Date.now();
     if (!weapon || now - p.lastAttack < weapon.cooldown) return;
     const target = r.enemies.find(e => e.id === targetId);
@@ -762,7 +762,7 @@ io.on("connection", socket => {
     for (let i = 0; i < 5; i++) spawnEnemy(r);
     if (r.spawnTimer) clearInterval(r.spawnTimer);
     r.spawnTimer = setInterval(() => {
-      if (!rooms.has(r.code) || !r.started || r.bossSpawned) return;
+      if (!rooms.has(r.code) || !r.started || r.bossSpawned || (r.transitionUntil && Date.now() < r.transitionUntil)) return;
       spawnEnemy(r); emitRoom(r);
     }, 2600);
     r.cycleResetting = false;
