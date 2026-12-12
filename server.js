@@ -518,7 +518,7 @@ const publicRoom = r => ({
   mapVotes: Object.fromEntries(["forest","ruins"].map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length])),
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
-    maxHp: p.maxHp, coins: p.coins || 0, weapon: p.weapon,
+    maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, weapon: p.weapon,
     ownedWeapons: Array.isArray(p.ownedWeapons) ? p.ownedWeapons : [],
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], 
   })),
