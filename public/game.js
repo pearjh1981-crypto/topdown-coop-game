@@ -426,7 +426,8 @@ $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
 let activeMainView = "lobby";
 let currentRoomMode = "coop";
 function renderAccountSettings() {
-  $("menuDetail").innerHTML = '<div class="accountSettings"><h3>모험가 설정</h3><p>계정 정보와 접속 설정을 관리할 수 있어.</p><div class="accountBadge">🌿 ENDLESS HUNTER · 모험가의 기록</div><button id="menuLogout" class="secondaryButton">로그아웃</button></div>';
+  const accountId = $("homeUsername").textContent || $("signedName").textContent || "확인 중";
+  $("menuDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="menuLogout" class="secondaryButton">로그아웃</button></div>';
   const logout = $("menuLogout"); if (logout) logout.onclick = () => $("logout").click();
 }
 let inventoryCategory = "weapon";
@@ -458,7 +459,7 @@ async function loadPersistentInventory() {
         itemData: row.item_data || {}
       });
     }
-    if (profileData.ok) $("homeUsername").textContent = profileData.username || $("homeUsername").textContent;
+    if (profileData.ok) { $("homeUsername").textContent = profileData.username || $("homeUsername").textContent; $("signedName").textContent = profileData.username || $("signedName").textContent; }
     if (profileData.ok && profileData.progress) {
       $("homeCoins").textContent = profileData.progress.coins || 0;
       $("homeLevel").textContent = "Lv. " + (1 + Math.floor((profileData.progress.xp || 0) / 100));
@@ -598,21 +599,17 @@ $("startAfterVote").onclick=()=>{
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
 let selectedMap="forest";
 document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{selectedMap=b.dataset.map;document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));}));
-$("homeSocial").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="소셜";renderFriendsPanel();};
-$("homeSocialCard").onclick=()=>$("homeSocial").click();
-$("homeCodexCard").onclick=()=>showMainView("codex");
-$("homeSettings").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="설정";renderAccountSettings();};
-$("closeSocialSettings").onclick=()=>{showMainView("home");};
+$("homeSocialCard").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
+$("homeSettingsCard").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="설정";renderAccountSettings();};
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
 $("equipSelected").addEventListener("click",equipSelectedItem);
 
 document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
-  const content={friends:"친구 검색 및 요청을 불러오는 중...",trades:"거래 요청을 불러오는 중...",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
-  if(b.dataset.menu==="settings"){renderAccountSettings();return;}
-  if(b.dataset.menu==="friends"){renderFriendsPanel();return;}
-  if(b.dataset.menu==="trades"){renderFriendsPanel(true);return;}
+  const content={friends:"",settings:""};
+  if(b.dataset.menu==="settings"){ $("menuScreen").querySelector(".screenTop h2").textContent="설정"; renderAccountSettings(); return; }
+  if(b.dataset.menu==="friends"){ $("menuScreen").querySelector(".screenTop h2").textContent="친구"; renderFriendsPanel(); return; }
   $("menuDetail").innerHTML=content[b.dataset.menu];
   const logout=$("menuLogout");if(logout)logout.onclick=()=>$("logout").click();
 });

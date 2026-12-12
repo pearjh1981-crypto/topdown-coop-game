@@ -689,3 +689,25 @@ button:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #ffffff44,0 2px
 #menuScreen .menuOptions button,#menuScreen .menuDetail{background:#a77a4c!important;color:#fff1d1!important;border:2px solid #d3a25e}
 #menuScreen .menuOptions button span{color:#f5d9a5!important}
 @media(max-width:520px){.homeTop{padding:7px;gap:5px}.homeAvatar{width:39px;height:39px;font-size:21px}.homeResources{gap:3px}.homeResources span{padding:5px 6px;font-size:9px}.homeTopAction{font-size:9px!important;padding:5px 6px!important}.homeSide{top:25%;width:clamp(66px,18vw,82px);gap:9px}.homeSideLeft{left:5px}.homeSideRight{right:5px}.homeSideCard{min-height:69px;padding:7px 2px}.homeSideCard span{font-size:23px}.homePath{left:18%;right:18%}.homeStartArea{bottom:calc(94px + env(safe-area-inset-bottom))}.homeStart{width:min(62vw,230px);height:86px}.homeStart b{font-size:21px}#codexScreen .codexEntry{min-height:160px}}
+
+
+/* Final navigation and account panel refinements */
+.homeTopAction,.homeSideLeft,#homeSocial,#homeSettings,#homeCodexCard{display:none!important}
+.homeSideRight{top:24%;display:grid;gap:12px}
+#menuScreen .socialCloseButton{display:none!important}
+#menuScreen .menuOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#menuScreen .menuOptions button{min-width:0;padding:14px 8px}
+#menuScreen .menuDetail{max-height:calc(100dvh - 250px);overflow-y:auto}
+.accountSettings{display:grid;gap:12px;padding:8px}
+.accountSettings h3{margin:0;font-size:20px}
+.accountSettings p{margin:0;color:#f8e7c5}
+.accountIdValue{display:block;padding:12px;border:2px solid #e0b66c;border-radius:10px;background:#704728;color:#fff!important;font-size:18px;overflow-wrap:anywhere}
+#equipmentScreen .equipmentStats,
+#equipmentScreen .equipmentStats>div,
+#equipmentScreen .equipmentStats small,
+#equipmentScreen .equipmentStats b{color:#fff!important}
+#equipmentScreen .itemDetail,
+#equipmentScreen .itemDetail b,
+#equipmentScreen .itemDetail p{color:#fff!important}
+#equipmentScreen .itemDetail{background:linear-gradient(145deg,#80542f,#573820)!important;border:2px solid #d7aa62!important}
+#equipmentScreen .equipmentStats small{opacity:1!important}
