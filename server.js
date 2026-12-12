@@ -15,7 +15,41 @@ app.use(express.static("public"));
 const rooms = new Map();
 const MAX_PLAYERS = 5;
 const ARENA = { w: 1800, h: 1200 };
+const FOREST_TREES = [[250,220,34],[500,350,38],[1500,260,40],[1400,900,38],[300,950,42],[700,160,34],[1100,220,38],[1650,600,42],[650,1030,38],[1150,980,40],[1600,1050,36],[200,600,38],[1450,480,34],[430,730,36]].map(([x,y,r]) => ({x,y,r}));
+const RUINS_PILLARS = [[220,220,27],[560,220,27],[1240,220,27],[1580,220,27],[220,980,27],[560,980,27],[1240,980,27],[1580,980,27],[350,600,27],[1450,600,27]].map(([x,y,r]) => ({x,y,r}));
+const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,430,34,170],[850,170,34,120],[920,910,34,120]].map(([x,y,w,h]) => ({x,y,w,h}));
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+function mapObstacles(map) {
+  return map === "ruins"
+    ? [...RUINS_PILLARS.map(o => ({type:"circle",x:o[0] ?? o.x,y:o[1] ?? o.y,r:o[2] ?? o.r})), ...RUINS_WALLS.map(o => ({type:"rect",...{x:o[0] ?? o.x,y:o[1] ?? o.y,w:o[2] ?? o.w,h:o[3] ?? o.h}}))]
+    : FOREST_TREES.map(o => ({type:"circle",x:o[0] ?? o.x,y:o[1] ?? o.y,r:(o[2] ?? o.r) * .72}));
+}
+function blockedAt(map, x, y, radius = 18) {
+  for (const obstacle of mapObstacles(map)) {
+    if (obstacle.type === "circle") {
+      if (Math.hypot(x - obstacle.x, y - obstacle.y) < radius + obstacle.r) return true;
+    } else {
+      const nearestX = clamp(x, obstacle.x, obstacle.x + obstacle.w);
+      const nearestY = clamp(y, obstacle.y, obstacle.y + obstacle.h);
+      if (Math.hypot(x - nearestX, y - nearestY) < radius) return true;
+    }
+  }
+  return false;
+}
+function moveWithCollision(map, entity, x, y, radius = 18) {
+  const nextX = clamp(Number(x) || entity.x, radius, ARENA.w - radius);
+  const nextY = clamp(Number(y) || entity.y, radius, ARENA.h - radius);
+  if (!blockedAt(map, nextX, entity.y, radius)) entity.x = nextX;
+  if (!blockedAt(map, entity.x, nextY, radius)) entity.y = nextY;
+  return entity;
+}
+function randomOpenPoint(map) {
+  for (let i = 0; i < 80; i++) {
+    const x = 45 + Math.random() * (ARENA.w - 90), y = 45 + Math.random() * (ARENA.h - 90);
+    if (!blockedAt(map, x, y, 22)) return {x,y};
+  }
+  return {x:900,y:600};
+}
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 const tokenHash = token => crypto.createHash("sha256").update(token).digest("hex");
 const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString("hex");
@@ -489,8 +523,8 @@ function emitRoom(r) { io.to(r.code).emit("state", publicRoom(r)); }
 function spawnEnemy(r) {
   if (!r.started || r.enemies.length >= 35) return;
   const side = Math.floor(Math.random() * 4);
-  const x = side === 0 ? 35 : side === 1 ? ARENA.w - 35 : 100 + Math.random() * (ARENA.w - 200);
-  const y = side === 2 ? 35 : side === 3 ? ARENA.h - 35 : 100 + Math.random() * (ARENA.h - 200);
+  const point = randomOpenPoint(r.map);
+  const {x,y} = point;
   const hp = 2;
   r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {} });
 }
@@ -515,8 +549,7 @@ function startSpawning(r) {
       const distance = Math.hypot(dx, dy) || 1;
       const speed = 3.4;
       if (distance > 28) {
-        enemy.x = clamp(enemy.x + dx / distance * speed, 20, ARENA.w - 20);
-        enemy.y = clamp(enemy.y + dy / distance * speed, 20, ARENA.h - 20);
+        moveWithCollision(r.map, enemy, enemy.x + dx / distance * speed, enemy.y + dy / distance * speed, 14);
       } else {
         const lastHit = enemy.lastHitBy?.[target.id] || 0;
         if (Date.now() - lastHit >= 900 && target.hp > 0) {
@@ -556,8 +589,13 @@ io.on("connection", socket => {
   socket.on("createRoom", async ({ mode = "coop", map = "forest" } = {}, cb = () => {}) => {
     try {
       const player = await loadPlayer(socket);
+      const selectedMap = ["forest","ruins"].includes(map) ? map : "forest";
+      if (blockedAt(selectedMap, player.x, player.y, 18)) {
+        const point = randomOpenPoint(selectedMap);
+        player.x = point.x; player.y = point.y;
+      }
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: ["forest","ruins"].includes(map) ? map : "forest", mapVotes: new Map(), spawnTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
@@ -602,8 +640,7 @@ io.on("connection", socket => {
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     if (!r || !r.started || !p) return;
-    p.x = clamp(Number(x) || p.x, 20, ARENA.w - 20);
-    p.y = clamp(Number(y) || p.y, 20, ARENA.h - 20);
+    moveWithCollision(r.map, p, x, y, 18);
     emitRoom(r);
   });
   socket.on("attack", ({ targetId }) => {

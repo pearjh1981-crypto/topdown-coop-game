@@ -8,11 +8,14 @@ let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
-const terrain = Array.from({ length: 110 }, (_, i) => {
+const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
-  return { x: 55 + rand(1) * 1690, y: 55 + rand(2) * 1090, type: i % 5, size: 5 + rand(3) * 8, turn: rand(4) * Math.PI * 2 };
+  return { x: 18 + rand(1) * 1760, y: 18 + rand(2) * 1160, size: 2 + rand(3) * 4, turn: rand(4) * Math.PI * 2 };
 });
+const FOREST_TREES = [[250,220,34],[500,350,38],[1500,260,40],[1400,900,38],[300,950,42],[700,160,34],[1100,220,38],[1650,600,42],[650,1030,38],[1150,980,40],[1600,1050,36],[200,600,38],[1450,480,34],[430,730,36]].map(([x,y,r]) => ({x,y,r}));
+const RUINS_PILLARS = [[220,220,27],[560,220,27],[1240,220,27],[1580,220,27],[220,980,27],[560,980,27],[1240,980,27],[1580,980,27],[350,600,27],[1450,600,27]].map(([x,y,r]) => ({x,y,r}));
+const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,430,34,170],[850,170,34,120],[920,910,34,120]].map(([x,y,w,h]) => ({x,y,w,h}));
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
 const renderPositions = new Map();
@@ -230,38 +233,77 @@ function draw() {
   cameraState = { x: camX, y: camY, w: viewW, h: viewH };
   function pos(o) { return { x: o.x - camX, y: o.y - camY }; }
 
-  // Textured grass floor with alternating stone paths.
-  const mapPalette = state.map === "ruins" ? ["#393640","#48434d","#514b56","#6b626d"] : ["#243b36","#29443b","#2b473c","#304b40"];
-  ctx.fillStyle = mapPalette[0]; ctx.fillRect(0, 0, viewW, viewH);
-  for (let y = 0; y < viewH + 50; y += 50) for (let x = 0; x < viewW + 50; x += 50) {
-    const n = ((Math.floor((x + camX) / 50) * 17 + Math.floor((y + camY) / 50) * 31) % 7);
-    ctx.fillStyle = n < 2 ? mapPalette[1] : n < 4 ? mapPalette[2] : mapPalette[3];
-    ctx.fillRect(x, y, 49, 49);
-    ctx.strokeStyle = "#3b5948"; ctx.globalAlpha = .24;
-    ctx.strokeRect(x + 1, y + 1, 48, 48); ctx.globalAlpha = 1;
-    if (n === 3) {
-      ctx.fillStyle = "#45604b"; ctx.fillRect(x + 10, y + 12, 2, 2); ctx.fillRect(x + 34, y + 31, 2, 2);
+  // Brighter map-specific ground: natural grass in the forest, hand-laid brickwork in ruins.
+  if (state.map === "ruins") {
+    ctx.fillStyle = "#b9aa8d"; ctx.fillRect(0, 0, viewW, viewH);
+    const brickW = 76, brickH = 38;
+    const startX = -((camX % brickW) + brickW), startY = -((camY % brickH) + brickH);
+    for (let row = 0, y = startY; y < viewH + brickH; row++, y += brickH) {
+      const offset = row % 2 ? brickW / 2 : 0;
+      for (let x = startX - offset; x < viewW + brickW; x += brickW) {
+        const wx = x + camX, wy = y + camY;
+        const shade = (Math.floor(wx / brickW) * 7 + row * 11) % 5;
+        ctx.fillStyle = ["#c9b99a","#bfae8f","#b5a486","#d0c09f","#c2b18f"][shade];
+        ctx.fillRect(x + 1, y + 1, brickW - 2, brickH - 2);
+        ctx.strokeStyle = "#887b66"; ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, brickW - 2, brickH - 2);
+        ctx.strokeStyle = "#e1d2b4"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x + 7, y + 7); ctx.lineTo(x + 22, y + 7); ctx.stroke();
+      }
+    }
+  } else {
+    ctx.fillStyle = "#83c65d"; ctx.fillRect(0, 0, viewW, viewH);
+    for (let y = -24; y < viewH + 24; y += 48) for (let x = -24; x < viewW + 24; x += 48) {
+      const wx = Math.floor((x + camX) / 48), wy = Math.floor((y + camY) / 48);
+      const n = Math.abs((wx * 17 + wy * 31) % 9);
+      ctx.fillStyle = n < 3 ? "#8dce66" : n < 6 ? "#79bd55" : "#91d06b";
+      ctx.globalAlpha = .34; ctx.beginPath(); ctx.ellipse(x + 22, y + 20, 23, 18, .25, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    for (const t of terrain) {
+      const q = pos(t);
+      if (q.x < -8 || q.x > viewW + 8 || q.y < -8 || q.y > viewH + 8) continue;
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(t.turn);
+      ctx.strokeStyle = "#397d35"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 3); ctx.quadraticCurveTo(-t.size, -t.size, -t.size * 1.4, -t.size * 2); ctx.moveTo(0, 3); ctx.quadraticCurveTo(t.size, -t.size, t.size * 1.3, -t.size * 2.2); ctx.stroke();
+      ctx.restore();
     }
   }
 
-  // Decorative rocks, grass and glowing crystals placed consistently in the world.
-  for (const t of terrain) {
-    const q = pos(t);
-    if (q.x < -30 || q.x > viewW + 30 || q.y < -30 || q.y > viewH + 30) continue;
-    ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(t.turn);
-    if (t.type === 0 || t.type === 1) {
-      ctx.fillStyle = "#172b2b"; ctx.beginPath(); ctx.ellipse(0, 3, t.size * 1.15, t.size * .72, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#657b70"; ctx.beginPath(); ctx.moveTo(-t.size, 2); ctx.lineTo(-t.size * .4, -t.size); ctx.lineTo(t.size, -t.size * .35); ctx.lineTo(t.size * .8, t.size * .55); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "#91a99a"; ctx.lineWidth = 1; ctx.stroke();
-    } else if (t.type === 2 || t.type === 3) {
-      ctx.strokeStyle = "#77a66e"; ctx.lineWidth = 2;
-      for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(0, 4); ctx.quadraticCurveTo(k * 5, -t.size, k * 8, -t.size * 1.2); ctx.stroke(); }
-    } else {
-      ctx.shadowColor = "#69e8ff"; ctx.shadowBlur = 12;
-      ctx.fillStyle = "#64d9e8"; ctx.beginPath(); ctx.moveTo(0, -t.size * 1.5); ctx.lineTo(t.size * .65, 0); ctx.lineTo(0, t.size); ctx.lineTo(-t.size * .55, 0); ctx.closePath(); ctx.fill();
-      ctx.shadowBlur = 0; ctx.strokeStyle = "#d2fbff"; ctx.stroke();
+  // Large map landmarks are drawn in-world and match the server-side collision shapes.
+  if (state.map === "forest") {
+    for (const tree of FOREST_TREES) {
+      const q = pos(tree); if (q.x < -100 || q.x > viewW + 100 || q.y < -110 || q.y > viewH + 100) continue;
+      ctx.save(); ctx.translate(q.x, q.y);
+      ctx.fillStyle = "#526b35"; ctx.beginPath(); ctx.ellipse(5, 20, tree.r * .95, tree.r * .48, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#80512f"; ctx.fillRect(-9, -8, 18, 43);
+      ctx.fillStyle = "#a56b3d"; ctx.fillRect(-5, -8, 6, 42);
+      ctx.fillStyle = "#347b39"; ctx.beginPath(); ctx.arc(0, -27, tree.r * 1.22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#4d9847"; ctx.beginPath(); ctx.arc(-tree.r * .42, -34, tree.r * .72, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#69ad50"; ctx.beginPath(); ctx.arc(tree.r * .35, -38, tree.r * .68, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#8bcf61"; ctx.globalAlpha = .65; ctx.beginPath(); ctx.arc(-tree.r * .2, -tree.r * .78, tree.r * .3, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.restore();
     }
-    ctx.restore();
+  } else {
+    for (const wall of RUINS_WALLS) {
+      const q = pos(wall); if (q.x > viewW + wall.w || q.x + wall.w < -wall.w || q.y > viewH + wall.h || q.y + wall.h < -wall.h) continue;
+      ctx.fillStyle = "#75634e"; ctx.fillRect(q.x, q.y + 9, wall.w, wall.h);
+      ctx.fillStyle = "#d0bd98"; ctx.fillRect(q.x, q.y, wall.w, wall.h);
+      ctx.strokeStyle = "#8f7b5c"; ctx.lineWidth = 3; ctx.strokeRect(q.x, q.y, wall.w, wall.h);
+      for (let by = 0; by < wall.h; by += 18) for (let bx = 0; bx < wall.w; bx += 38) {
+        ctx.strokeStyle = "#9e8968"; ctx.lineWidth = 1;
+        ctx.strokeRect(q.x + bx, q.y + by, Math.min(38, wall.w - bx), Math.min(18, wall.h - by));
+      }
+    }
+    for (const pillar of RUINS_PILLARS) {
+      const q = pos(pillar); if (q.x < -70 || q.x > viewW + 70 || q.y < -70 || q.y > viewH + 70) continue;
+      ctx.fillStyle = "#75634e"; ctx.beginPath(); ctx.ellipse(q.x + 7, q.y + 15, pillar.r * 1.1, pillar.r * .72, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#d0bd98"; ctx.fillRect(q.x - 19, q.y - 42, 38, 78);
+      ctx.fillStyle = "#e1d0ae"; ctx.fillRect(q.x - 25, q.y - 45, 50, 12);
+      ctx.fillStyle = "#a58f6d"; ctx.fillRect(q.x - 25, q.y + 29, 50, 12);
+      ctx.strokeStyle = "#887456"; ctx.lineWidth = 2; ctx.strokeRect(q.x - 19, q.y - 42, 38, 78);
+      ctx.strokeStyle = "#9b8769"; ctx.lineWidth = 1;
+      for (let yy = -25; yy < 30; yy += 20) { ctx.beginPath(); ctx.moveTo(q.x - 18, q.y + yy); ctx.lineTo(q.x + 18, q.y + yy); ctx.stroke(); }
+    }
   }
 
   // Enemies: small shadow, layered body, eyes and health bar.
