@@ -109,7 +109,7 @@ socket.on("state", s => {
   renderRunLoadout();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started) {
-      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
+      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = false;
     } else if (activeMainView === "mapVote") {
       $("lobby").hidden = true; $("mapVoteScreen").hidden = false; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     } else {
@@ -486,7 +486,7 @@ function showMainView(view) {
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "menu") $("menuScreen").hidden = false;
-  else if (view === "game" && state?.started) $("game").hidden = false;
+  else if (view === "game" && state?.started) { $("game").hidden = false; $("bottomNav").hidden = false; }
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
   else $("lobby").hidden = false;
 }
