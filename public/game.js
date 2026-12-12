@@ -8,7 +8,7 @@ let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
-let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false;
+let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
 const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
@@ -104,6 +104,8 @@ $("startGame").onclick = () => socket.emit("startRoom", r => {
 
 function result(r) {
   if (!r.ok) { $("lobbyMsg").textContent = r.error; return; }
+  defeatShown = false;
+  $("defeatOverlay").hidden = true;
   me = r.playerId;
   currentRoomMode = r.mode || "coop";
   if (r.player?.weapon) currentWeapon = r.player.weapon;
@@ -125,6 +127,8 @@ function result(r) {
 
 socket.on("state", s => {
   state = s;
+  const localPlayer = s.players.find(p => p.id === me);
+  if (s.started && localPlayer && localPlayer.hp <= 0 && !defeatShown) showDefeatScreen();
   if (!s.started) document.body.classList.remove("in-game");
   renderHud();
   updateBossHud();
@@ -140,6 +144,25 @@ socket.on("state", s => {
   }
 });
 
+function showDefeatScreen() {
+  if (defeatShown || !state) return;
+  defeatShown = true;
+  const elapsed = Math.max(0, state.runElapsedSeconds || state.elapsedSeconds || 0);
+  const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
+  const seconds = String(elapsed % 60).padStart(2, "0");
+  const mePlayer = state.players.find(p => p.id === me);
+  $("defeatTime").textContent = minutes + ":" + seconds;
+  $("defeatTimeStat").textContent = minutes + ":" + seconds;
+  $("defeatMap").textContent = state.map === "ruins" ? "고대 유적" : "숲";
+  $("defeatGold").textContent = String(mePlayer?.coins || 0);
+  $("defeatXp").textContent = String(mePlayer?.xp || 0);
+  $("defeatOverlay").hidden = false;
+  $("teamHealthHud").hidden = true;
+  stickVec = { x: 0, y: 0 };
+  keys = {};
+}
+$("defeatConfirm").onclick = () => $("leaveGame").click();
+
 function updateBossHud() {
   if (!state || !state.started) return;
   const boss = state.enemies.find(e => e.type === "boss");
@@ -153,9 +176,9 @@ function updateBossHud() {
     $("bossHealthFill").style.width = Math.max(0, boss.hp / 50 * 100) + "%";
   }
   const mePlayer = state.players.find(p => p.id === me);
-  $("myHealthText").textContent = mePlayer ? mePlayer.hp + " / " + mePlayer.maxHp : "-- / 100";
+  $("myHealthText").textContent = mePlayer ? mePlayer.hp + " / " + mePlayer.maxHp : "-- / 10";
   $("myHealthFill").style.width = (mePlayer ? Math.max(0, mePlayer.hp / mePlayer.maxHp * 100) : 0) + "%";
-  $("teamHealthHud").hidden = state.mode !== "coop";
+  $("teamHealthHud").hidden = state.mode !== "coop" || defeatShown;
   $("teamHealthHud").innerHTML = state.mode === "coop" ? state.players.filter(p => p.id !== me).map(p =>
     '<div class="teamHpRow"><span>' + esc(p.name) + '</span><b>' + p.hp + '/' + p.maxHp + '</b><i><em style="width:' + Math.max(0, p.hp / p.maxHp * 100) + '%"></em></i></div>'
   ).join("") : "";
@@ -217,7 +240,7 @@ stick.addEventListener("pointerup", release);
 stick.addEventListener("pointercancel", release);
 
 function autoAttack() {
-  if (!state || !state.started || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
+  if (!state || !state.started || defeatShown || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
   lastAttack = Date.now();
   const p = state.players.find(x => x.id === me);
   if (!p) return;
@@ -239,7 +262,8 @@ function loop() {
   lastFrameAt = frameNow;
   if (!state || !me || !state.started) return;
   const bossIntro = Date.now() < bossAnnouncementUntil || !!state.bossIntro;
-  const dxRaw = bossIntro ? 0 : (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stickVec.x;
+  const defeated = defeatShown || (state.players.find(x => x.id === me)?.hp ?? 1) <= 0;
+  const dxRaw = bossIntro || defeated ? 0 : (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stickVec.x;
   const dyRaw = bossIntro ? 0 : (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stickVec.y;
   let dx = dxRaw, dy = dyRaw;
   const len = Math.hypot(dx, dy);
@@ -251,7 +275,7 @@ function loop() {
     lastMove = Date.now();
     socket.emit("move", { x: p.x + dx * 22, y: p.y + dy * 22 });
   }
-  if (!bossIntro) autoAttack();
+  if (!bossIntro && !defeated) autoAttack();
   draw();
 }
 

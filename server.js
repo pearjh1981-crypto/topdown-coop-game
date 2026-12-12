@@ -524,6 +524,7 @@ const publicRoom = r => ({
   elapsedSeconds: r.startedAt ? Math.min(60, Math.floor((Date.now() - r.startedAt) / 1000)) : 0,
   bossSpawned: !!r.bossSpawned, bossDefeated: !!r.bossDefeated,
   bossIntro: !!r.bossIntroUntil && Date.now() < r.bossIntroUntil,
+  runElapsedSeconds: r.runStartedAt ? Math.max(0, Math.floor((Date.now() - r.runStartedAt) / 1000)) : 0,
   enemies: r.enemies.map(e => ({ id: e.id, type: e.type || "slime", x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now(), slowed: false }))
 });
 
@@ -543,7 +544,7 @@ async function loadPlayer(socket) {
     id: socket.id, accountId: account.id, name: row.player_name || account.username,
     x: clamp(Number(row.x) || 900, 20, ARENA.w - 20),
     y: clamp(Number(row.y) || 600, 20, ARENA.h - 20),
-    hp: Number(row.hp) > 0 ? Number(row.hp) : 100, maxHp: 100, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
+    hp: Number(row.hp) > 0 ? Math.min(10, Number(row.hp)) : 10, maxHp: 10, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
@@ -691,7 +692,7 @@ io.on("connection", socket => {
     if (r.hostId !== socket.id) return cb({ ok: false, error: "방장만 시작할 수 있습니다." });
     if (r.started) return cb({ ok: false, error: "이미 시작된 게임입니다." });
     // 맵은 방장이 홈 화면에서 방 생성 시 선택한 값으로 고정합니다.
-    r.started = true; r.startedAt = Date.now(); startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
+    r.started = true; r.startedAt = Date.now(); r.runStartedAt = Date.now(); startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
   });
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
