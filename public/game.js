@@ -562,7 +562,12 @@ $("coopMode").onclick=()=>socket.emit("createRoom",{mode:"coop"},result);
 $("modeCancel").onclick=()=>{ $("modeSelect").hidden=true; $("homeScreen").hidden=false; };
 $("joinFromMode").onclick=()=>socket.emit("joinRoom",{code:$("modeRoomCode").value},result);
 $("voteMapBtn").onclick=()=>socket.emit("voteMap",{map:selectedMap},r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
-$("startAfterVote").onclick=()=>socket.emit("startRoom",r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
+$("startAfterVote").onclick=()=>{
+  const start = () => socket.emit("startRoom",r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;});
+  if (currentRoomMode === "solo") {
+    socket.emit("voteMap",{map:selectedMap},r=>{if(!r.ok)$("mapVoteMsg").textContent=r.error;else start();});
+  } else start();
+};
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
 let selectedMap="forest";
 document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{selectedMap=b.dataset.map;document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));}));
