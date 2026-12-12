@@ -108,6 +108,17 @@
   <div id="bossAnnouncement" class="bossAnnouncement" hidden>킹 슬라임</div>
   <div class="playerHealthHud"><span>내 HP</span><b id="myHealthText">100 / 100</b><i><em id="myHealthFill"></em></i></div>
   <div id="teamHealthHud" class="teamHealthHud" hidden></div>
+  <div id="defeatOverlay" class="defeatOverlay" hidden>
+    <div class="defeatBanner">실패</div>
+    <div class="defeatResult">
+      <div class="defeatTime" id="defeatTime">00:00</div>
+      <div class="defeatChapter" id="defeatMap">숲</div>
+      <div class="defeatStat"><span>생존 기록</span><b id="defeatTimeStat">00:00</b></div>
+      <div class="defeatStat"><span>보유 골드</span><b id="defeatGold">0</b></div>
+      <div class="defeatStat"><span>누적 경험치</span><b id="defeatXp">0</b></div>
+    </div>
+    <button id="defeatConfirm" class="defeatConfirm" type="button">확인</button>
+  </div>
   <div class="arenaWrap">
     <canvas id="arena" width="900" height="600"></canvas>
     <div class="miniMapWrap" aria-label="게임 미니맵"><span>WORLD MAP</span><canvas id="minimap" width="300" height="200"></canvas></div>
