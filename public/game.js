@@ -95,7 +95,7 @@ function result(r) {
   $("waitingRoom").hidden = true;
   $("mapVoteScreen").hidden = false;
   $("mapVoteRoomCode").textContent = r.code || "------";
-  $("mapVoteMsg").textContent = "방장이 홈 화면에서 선택한 맵으로 시작할 수 있어.";
+  $("mapVoteMsg").textContent = "";
   $("voteMapBtn").hidden = true;
   $("joinFromVote").hidden = true;
   $("startAfterVote").hidden = currentRoomMode === "solo";
@@ -600,7 +600,8 @@ async function equipSelectedItem(){
 $("navEquipment").onclick=()=>showMainView("equipment");
 $("navCodex").onclick=()=>showMainView("codex");
 $("navPlay").onclick=()=>showMainView("home");
-$("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=true; };
+$("navFriends").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
+$("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=false; };
 $("soloMode").onclick=()=>socket.emit("createRoom",{mode:"solo",map:selectedMap},result);
 $("coopMode").onclick=()=>socket.emit("createRoom",{mode:"coop",map:selectedMap},result);
 $("modeCancel").onclick=()=>{ $("modeSelect").hidden=true; $("homeScreen").hidden=false; };
@@ -623,7 +624,6 @@ function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[
 $("homeMapPrev").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+homeMaps.length-1)%homeMaps.length].id;renderHomeMap();};
 $("homeMapNext").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+1)%homeMaps.length].id;renderHomeMap();};
 renderHomeMap();
-$("homeSocialCard").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
 $("homeSettingsCard").onclick=()=>showMainView("settings");
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
