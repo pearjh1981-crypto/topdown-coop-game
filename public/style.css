@@ -626,3 +626,66 @@ body[data-theme="light"] .codexEntry.undiscovered{opacity:.82}
   padding-bottom:calc(100px + env(safe-area-inset-bottom));
 }
 #codexScreen .codexList{min-height:0}
+
+
+/* COZY ADVENTURE ART DIRECTION — fixed warm forest palette */
+:root{--wood-900:#51301d;--wood-800:#704326;--wood-700:#8d572d;--wood-500:#bd8244;--parchment:#f4dfad;--parchment-light:#fff0c9;--ink:#49301e;--leaf:#477744;--leaf-light:#80a956;--gold:#f3b52e;--gold-light:#ffdc69}
+body{background:#254b36!important;background-image:radial-gradient(ellipse at 50% 15%,#8cb46a 0,#426f45 48%,#244735 100%)!important;color:#fff4d5}
+button{border-radius:12px;border:2px solid #6e4729;box-shadow:inset 0 2px 0 #ffffff55,0 4px 0 #4b301e;background:linear-gradient(180deg,#a97845,#79502e);color:#fff4d5;text-shadow:0 1px 1px #54331d}
+button:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #ffffff44,0 2px 0 #4b301e}
+.panel,.featureScreen{background:linear-gradient(145deg,#fff0c8,#e8c98c)!important;border:4px solid #8d5b32!important;border-radius:20px!important;color:var(--ink)!important;box-shadow:0 8px 0 #57371f,0 18px 35px #102b1d88!important}
+.panel h2,.screenTop h2,.inventoryHead h3{color:#57351f}
+.panel input{background:#fff5dc!important;color:#50331e!important;border:2px solid #bd9258!important}
+.primary,.primaryButton,.homeStart{background:linear-gradient(180deg,#ffd65c,#e89a22)!important;border:3px solid #9b5b22!important;color:#fff!important;text-shadow:0 2px 1px #78451d!important;box-shadow:inset 0 2px 0 #fff9bd,0 5px 0 #75431f!important}
+.homeScreen{position:fixed;inset:0;overflow:hidden;padding:calc(12px + env(safe-area-inset-top)) 12px calc(90px + env(safe-area-inset-bottom));background:linear-gradient(90deg,#326a3d 0%,#76a44e 15%,#d9c36b 16%,#f0d77d 50%,#d9c36b 84%,#76a44e 85%,#326a3d 100%);color:#fff4d2}
+.homeScreen:before,.homeScreen:after{content:"";position:absolute;top:0;bottom:0;width:17%;background:radial-gradient(ellipse at 50% 20%,#8bbd58 0 17%,transparent 18%),radial-gradient(ellipse at 30% 42%,#3d7840 0 23%,transparent 24%),radial-gradient(ellipse at 70% 65%,#548b42 0 25%,transparent 26%),radial-gradient(ellipse at 40% 88%,#39703c 0 25%,transparent 26%);pointer-events:none}
+.homeScreen:before{left:0}.homeScreen:after{right:0;transform:scaleX(-1)}
+.homeTop{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 auto;padding:9px;background:linear-gradient(180deg,#754a2a,#4e321f);border:3px solid #b9854d;border-radius:14px;box-shadow:0 4px 0 #392517;max-width:720px}
+.homeProfile{display:flex;align-items:center;gap:8px;min-width:0}.homeAvatar{display:grid;place-items:center;width:46px;height:46px;border:3px solid #e8bd58;border-radius:12px;background:#a85d3b;font-size:25px}
+.homeProfile small{display:block;color:#f8dca1;font-size:9px}.homeProfile b{display:block;font-size:13px;color:#fff4d2}
+.homeResources{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}.homeResources span{padding:6px 8px;border-radius:20px;background:#33251c;color:#ffe8a6;font-size:11px;border:1px solid #d5a54f;white-space:nowrap}
+.homeTopAction{background:#8a5a32!important;border:2px solid #e4b96b!important;padding:6px 8px!important}
+.homeScene{position:absolute;z-index:1;inset:0;pointer-events:none;overflow:hidden}
+.homePath{position:absolute;top:14%;bottom:0;left:21%;right:21%;background:linear-gradient(90deg,#c7a957,#f0d77d 12%,#f4df8c 50%,#f0d77d 88%,#c7a957);border-left:5px dashed #9d8745;border-right:5px dashed #9d8745;box-shadow:inset 0 0 22px #8e753c55}
+.homeCloud{position:absolute;width:140px;height:54px;border-radius:50px;background:#fff0ce;filter:drop-shadow(0 5px 0 #ad985d55);opacity:.8}
+.cloudOne{top:17%;left:25%}.cloudTwo{top:23%;right:24%;transform:scale(.7)}
+.homeHero{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);font-size:54px;filter:drop-shadow(0 5px 2px #644323)}
+.homeSceneCaption{position:absolute;top:58%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#75502b;font-size:11px;font-weight:900}
+.homeSide{position:absolute;z-index:4;top:23%;display:grid;gap:12px;width:clamp(72px,19vw,112px)}
+.homeSideLeft{left:10px}.homeSideRight{right:10px}
+.homeSideCard{display:grid;justify-items:center;gap:4px;padding:9px 4px;min-height:78px;background:linear-gradient(180deg,#a56e39,#684327);border:3px solid #d9aa5c;border-radius:13px;box-shadow:0 4px 0 #3e291b;color:#fff2ce}
+.homeSideCard span{font-size:27px}.homeSideCard b{font-size:10px}.homeSideCard small{font-size:8px;color:#ffe0a0}
+.homeStartArea{position:absolute;z-index:5;left:0;right:0;bottom:calc(94px + env(safe-area-inset-bottom));margin:0;display:flex;justify-content:center}
+.homeStart{width:min(58vw,250px);height:94px;min-height:0;border-radius:18px!important;display:grid;align-content:center;gap:5px}
+.homeStart b{font-size:25px}.homeStart small{font-size:10px;color:#fff2c6}
+.bottomNav{background:linear-gradient(180deg,#80512e,#4d301f)!important;border-top:4px solid #c18a4b!important;padding:7px max(10px,calc((100vw - 700px)/2)) max(8px,env(safe-area-inset-bottom))!important;gap:7px!important}
+.bottomNav button{background:linear-gradient(180deg,#a87548,#70472b)!important;border:2px solid #c18c50!important;border-radius:10px!important;color:#fff0ce!important;box-shadow:0 3px 0 #392518!important}
+.bottomNav button span{font-size:23px!important}.bottomNav .navPlay{background:linear-gradient(180deg,#ffdc63,#e99c23)!important;color:#57371f!important;border-color:#ffe28a!important}
+#equipmentScreen.featureScreen{background:linear-gradient(145deg,#f6e5bc,#d8b77d)!important;border-color:#86552e!important;color:#4b301e!important}
+#equipmentScreen .screenTop h2{font-family:Georgia,serif;font-size:25px}
+#equipmentScreen .equipmentStats>div{background:linear-gradient(180deg,#c58a43,#98602f)!important;border:2px solid #e4b967!important;border-radius:12px;color:#fff4d8}
+#equipmentScreen .equipSlot{background:linear-gradient(145deg,#9b7047,#68452c)!important;border:3px solid #d3a45e!important;box-shadow:inset 0 0 0 2px #f5d69a55,0 3px 0 #684126!important;color:#fff0ce}
+#equipmentScreen .equipSlot small{color:#f1d6a3!important}#equipmentScreen .equipSlot strong{color:#ffdf70!important}
+#equipmentScreen .inventoryHead h3,#equipmentScreen .inventoryHead span{color:#563820}
+#equipmentScreen .inventoryTabs button{background:#9b7047!important;border:2px solid #d4a762!important;color:#fff0ce!important}
+#equipmentScreen .inventoryTabs button.active{background:linear-gradient(180deg,#e8b94e,#b9772d)!important;color:#fff!important}
+#equipmentScreen .inventoryList{background:linear-gradient(145deg,#754b2c,#51331f)!important;border:4px solid #b78249;border-radius:14px;padding:10px}
+#equipmentScreen .inventoryItem{background:linear-gradient(145deg,#b68b5a,#80552f)!important;border:3px solid #d9b476!important;color:#fff5dc!important;box-shadow:inset 0 0 0 2px #fff2c455,0 3px 0 #402719!important}
+#equipmentScreen .inventoryItem.rune-item{background:linear-gradient(145deg,#8560a6,#52356d)!important;border-color:#c6a0e3!important}
+#equipmentScreen .inventoryItem small{color:#f6dfb9!important}
+#equipmentScreen .itemDetail{background:#f8e9c6;border:2px solid #bd9258;border-radius:13px;color:#563820;padding:12px}
+#codexScreen.featureScreen{background:repeating-linear-gradient(0deg,#efd9a5,#efd9a5 3px,#f5e5bd 4px,#f5e5bd 8px)!important;border:7px double #95633b!important;color:#54371f!important;box-shadow:inset 0 0 35px #a77a3c55,0 8px 0 #52321e!important}
+#codexScreen .screenTop h2{font-family:Georgia,serif;font-size:28px;color:#5b371d}
+#codexScreen .codexIntro{color:#765332;font-family:Georgia,serif}
+#codexScreen .codexTab{background:#c9a36b!important;border:2px solid #8f633c!important;color:#54371f!important;font-family:Georgia,serif}
+#codexScreen .codexTab.active{background:#79502e!important;color:#fff0c9!important;border-color:#57351f!important}
+#codexScreen .codexEntry{background:rgba(255,248,222,.68)!important;border:2px solid #b28a53!important;border-radius:8px!important;color:#50351f!important;box-shadow:inset 0 0 12px #a77a3c22}
+#codexScreen .codexIcon{background:#dfc18a!important;border:1px solid #b28a53;border-radius:7px;color:#57371f}
+#codexScreen .codexEntryInfo b{color:#56371f!important;font-family:Georgia,serif}
+#codexScreen .codexEntryInfo small,#codexScreen .codexEntryInfo p{color:#775b3c!important}
+#codexScreen .codexEntryInfo strong{color:#8a5426!important}
+#codexScreen .codexEntry.undiscovered{opacity:.72}
+#menuScreen.featureScreen{background:linear-gradient(145deg,#f5e4bd,#ddbd85)!important;color:#51331e!important}
+#menuScreen .menuOptions button,#menuScreen .menuDetail{background:#a77a4c!important;color:#fff1d1!important;border:2px solid #d3a25e}
+#menuScreen .menuOptions button span{color:#f5d9a5!important}
+@media(max-width:520px){.homeTop{padding:7px;gap:5px}.homeAvatar{width:39px;height:39px;font-size:21px}.homeResources{gap:3px}.homeResources span{padding:5px 6px;font-size:9px}.homeTopAction{font-size:9px!important;padding:5px 6px!important}.homeSide{top:25%;width:clamp(66px,18vw,82px);gap:9px}.homeSideLeft{left:5px}.homeSideRight{right:5px}.homeSideCard{min-height:69px;padding:7px 2px}.homeSideCard span{font-size:23px}.homePath{left:18%;right:18%}.homeStartArea{bottom:calc(94px + env(safe-area-inset-bottom))}.homeStart{width:min(62vw,230px);height:86px}.homeStart b{font-size:21px}#codexScreen .codexEntry{min-height:160px}}
