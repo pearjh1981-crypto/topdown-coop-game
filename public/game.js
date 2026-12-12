@@ -2,8 +2,9 @@ const socket = io({ autoConnect: false });
 let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
 let facing = 1, movingNow = false, lastFrameAt = 0;
-const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 310, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "부서진 활 · 장거리" } };
-const weaponArt = new Image(); weaponArt.src = "/weapons.svg";
+const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 310, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "해진 활 · 장거리" } };
+const heroArt = new Image(); heroArt.src = "/hero.png";
+const weaponArt = new Image(); weaponArt.src = "/weapons.png";
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
@@ -590,59 +591,26 @@ function draw() {
     const bob = Math.sin(phase) * (walking ? 2.8 : 0.8);
     const stride = walking ? Math.sin(phase) * 3.2 : 0;
     // HP bar above each character.
-    ctx.fillStyle = "#251c1c"; ctx.fillRect(q.x - 18, q.y - 47, 36, 5);
+    ctx.fillStyle = "#251c1c"; ctx.fillRect(q.x - 18, q.y - 34, 36, 5);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
-    ctx.fillRect(q.x - 18, q.y - 47, 36 * Math.max(0, p.hp / p.maxHp), 5);
-    ctx.save(); ctx.translate(q.x, q.y + bob);
-    // Two-head-tall chibi hero: oversized head, tiny armored body, thick black sticker outline.
-    const ink = "#171318";
-    ctx.lineJoin = "round"; ctx.lineCap = "round";
-    // Red hero cape behind the body.
-    ctx.fillStyle = isMe ? "#e9434e" : "#3f83c5"; ctx.strokeStyle = ink; ctx.lineWidth = 4.5;
-    ctx.beginPath(); ctx.moveTo(-8,-10); ctx.quadraticCurveTo(-20,-3,-18,14);
-    ctx.lineTo(-12,20); ctx.lineTo(-3,14); ctx.lineTo(8,18); ctx.lineTo(16,10);
-    ctx.lineTo(9,-10); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Little boots with a walking bounce.
-    ctx.fillStyle = "#49332f";
-    ctx.beginPath(); ctx.roundRect(-10,14 + stride,8,9,3); ctx.roundRect(2,14 - stride,8,9,3); ctx.fill(); ctx.stroke();
-    // Compact gray armor and brown belt.
-    ctx.fillStyle = "#a8a7b2";
-    ctx.beginPath(); ctx.moveTo(-11,-6); ctx.lineTo(-13,13); ctx.quadraticCurveTo(0,18,13,13);
-    ctx.lineTo(10,-7); ctx.quadraticCurveTo(0,-12,-11,-6); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#6b4432"; ctx.fillRect(-11,7,22,5); ctx.strokeRect(-11,7,22,5);
-    ctx.fillStyle = "#f5c45b"; ctx.fillRect(-3,7,6,5); ctx.strokeRect(-3,7,6,5);
-    // Small shoulder guards and arms.
-    ctx.fillStyle = "#777784";
-    ctx.beginPath(); ctx.ellipse(-12,1,6,7,-.25,0,Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(12,1,6,7,.25,0,Math.PI*2); ctx.fill(); ctx.stroke();
-    // Oversized face.
-    ctx.fillStyle = "#f5c99c";
-    ctx.beginPath(); ctx.roundRect(-13,-31,26,27,9); ctx.fill(); ctx.stroke();
-    // Dark spiky hair, with a bold silhouette.
-    ctx.fillStyle = "#50332f";
-    ctx.beginPath(); ctx.moveTo(-14,-21); ctx.lineTo(-17,-32); ctx.lineTo(-8,-29);
-    ctx.lineTo(-5,-38); ctx.lineTo(1,-31); ctx.lineTo(8,-36); ctx.lineTo(10,-29);
-    ctx.lineTo(16,-31); ctx.lineTo(13,-18); ctx.quadraticCurveTo(0,-24,-14,-21); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Bright pink eyes like the reference character.
-    ctx.fillStyle = "#ff2864";
-    ctx.beginPath(); ctx.ellipse(-6,-15,2.8,4.2,0,0,Math.PI*2); ctx.ellipse(6,-15,2.8,4.2,0,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.ellipse(-6,-15,3.8,5.3,0,0,Math.PI*2); ctx.ellipse(6,-15,3.8,5.3,0,0,Math.PI*2); ctx.stroke();
-    // Red scarf crossing the neck and chest.
-    ctx.fillStyle = "#f04b38"; ctx.strokeStyle = ink; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-12,-5); ctx.lineTo(12,-5); ctx.lineTo(5,4); ctx.lineTo(0,10); ctx.lineTo(-8,2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Weapon held in the hero's right hand.
+    ctx.fillRect(q.x - 18, q.y - 34, 36 * Math.max(0, p.hp / p.maxHp), 5);
+    // Use the generated transparent PNG artwork directly; no procedural redraw.
+    ctx.save();
+    if (heroArt.complete && heroArt.naturalWidth) {
+      ctx.drawImage(heroArt, q.x - 25, q.y - 27 + bob, 50, 50);
+    }
+    // Draw the matching generated weapon PNG as a separate transparent sprite.
     if (weaponArt.complete && weaponArt.naturalWidth) {
-      const sourceX = p.weapon === "sword" ? 0 : p.weapon === "staff" ? 128 : 256;
-      const drawWidth = p.weapon === "staff" ? 22 : 24;
-      const drawHeight = p.weapon === "bow" ? 39 : 43;
-      ctx.save(); ctx.translate(13, 5); ctx.rotate(angle + Math.PI / 2);
-      ctx.drawImage(weaponArt, sourceX, 0, 128, 128, -drawWidth / 2, -drawHeight + 4, drawWidth, drawHeight);
+      const sourceX = p.weapon === "sword" ? 0 : p.weapon === "staff" ? 36 : 72;
+      ctx.save(); ctx.translate(q.x + 15, q.y + 1 + bob);
+      ctx.rotate(angle + Math.PI / 2);
+      ctx.drawImage(weaponArt, sourceX, 0, 36, 36, -9, -29, 18, 36);
       ctx.restore();
     }
     ctx.restore();
+    ctx.restore();
     ctx.fillStyle="#fff"; ctx.font="bold 11px sans-serif"; ctx.textAlign="center";
-    ctx.shadowColor="#172016"; ctx.shadowBlur=4; ctx.fillText(p.name,q.x,q.y-53); ctx.shadowBlur=0;
+    ctx.shadowColor="#172016"; ctx.shadowBlur=4; ctx.fillText(p.name,q.x,q.y-40); ctx.shadowBlur=0;
   }
   // Single chest opening: ornate chest appears, opens once, fades away, then the next timer begins.
   if (chestEffect) {
