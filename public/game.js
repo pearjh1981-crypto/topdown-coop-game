@@ -22,9 +22,9 @@ const HERO_FRAME_WIDTH = 128;
 const HERO_FRAME_HEIGHT = 156;
 const HERO_WALK_FRAME_COUNT = 8;
 const WEAPON_HOLD = {
-  sword: { x: 82, y: 42, w: 48, h: 60 },
-  staff: { x: 82, y: 34, w: 48, h: 68 },
-  bow: { x: 62, y: 51, w: 66, h: 76 }
+  sword: { x: 98, y: 28, w: 62, h: 80, handX: 109, handY: 98 },
+  staff: { x: 98, y: 26, w: 60, h: 84, handX: 107, handY: 104 },
+  bow: { x: 63, y: 63, w: 55, h: 68, handX: 101, handY: 97 }
 };
 function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame = 0, weapon = "sword") {
   const scale = targetWidth / HERO_FRAME_WIDTH;
@@ -55,12 +55,12 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
     ctx.strokeStyle = "#080708";
     ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.ellipse(111, 101, 10, 12, -0.18, 0, Math.PI * 2);
+    ctx.ellipse(hold.handX, hold.handY, 10, 12, -0.18, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = "#3c292e";
     ctx.beginPath();
-    ctx.ellipse(111, 101, 6.8, 8.5, -0.18, 0, Math.PI * 2);
+    ctx.ellipse(hold.handX, hold.handY, 6.8, 8.5, -0.18, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
