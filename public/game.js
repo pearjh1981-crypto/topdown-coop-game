@@ -85,6 +85,7 @@ $("startGame").onclick = () => socket.emit("startRoom", r => {
 function result(r) {
   if (!r.ok) { $("lobbyMsg").textContent = r.error; return; }
   me = r.playerId;
+  currentRoomMode = r.mode || "coop";
   if (r.player?.weapon) currentWeapon = r.player.weapon;
   $("lobby").hidden = true;
   $("homeScreen").hidden = true;
@@ -92,9 +93,13 @@ function result(r) {
   activeMainView = "mapVote";
   $("mapVoteScreen").hidden = false;
   $("voteRoomCode").value = r.code;
-  $("mapVoteMsg").textContent = r.isHost ? "맵을 선택하고 투표해 줘. 협동 모드는 친구에게 방 코드를 알려 줘." : "맵을 선택하고 투표해 줘.";
+  const solo = currentRoomMode === "solo";
+  $("mapVoteMsg").textContent = solo ? "맵을 선택한 뒤 바로 시작할 수 있어." : (r.isHost ? "맵에 투표하고, 방장이 원할 때 시작할 수 있어. 모두 투표할 필요는 없어." : "원하는 맵에 투표해 줘. 방장이 시작하면 투표 결과로 출발해.");
   $("startAfterVote").hidden = !r.isHost;
-  $("voteMapBtn").hidden = false;
+  $("startAfterVote").textContent = solo ? "선택한 맵으로 시작" : "투표 결과로 시작";
+  $("voteMapBtn").hidden = solo;
+  $("voteRoomCode").parentElement.hidden = solo;
+  $("joinFromVote").hidden = solo;
   $("bottomNav").hidden = true;
 }
 
@@ -104,7 +109,7 @@ socket.on("state", s => {
   renderRunLoadout();
   if (activeMainView === "lobby" || activeMainView === "waiting" || activeMainView === "mapVote" || activeMainView === "game") {
     if (s.started) {
-      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = true;
+      activeMainView = "game"; $("lobby").hidden = true; $("mapVoteScreen").hidden = true; $("waitingRoom").hidden = true; $("game").hidden = false; $("bottomNav").hidden = false;
     } else if (activeMainView === "mapVote") {
       $("lobby").hidden = true; $("mapVoteScreen").hidden = false; $("waitingRoom").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     } else {
@@ -411,11 +416,12 @@ loop();
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
   state = null; me = null;
-  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = false; $("bottomNav").hidden = false;
+  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = false; activeMainView = "home";
   $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
 });
 
 let activeMainView = "lobby";
+let currentRoomMode = "coop";
 let currentTheme = localStorage.getItem("endlessHunterTheme") === "light" ? "light" : "dark";
 function applyTheme(theme) {
   currentTheme = theme === "light" ? "light" : "dark";
