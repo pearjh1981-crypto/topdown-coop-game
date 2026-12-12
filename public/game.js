@@ -141,6 +141,7 @@ socket.on("playerDefeated", result => {
   showDefeatScreen();
 });
 socket.on("state", s => {
+  const wasStarted = Boolean(state?.started);
   state = s;
   const localPlayer = s.players.find(p => p.id === me);
   if (localPlayer && (localPlayer.defeated === true || Number(localPlayer.hp) <= 0) && !defeatShown) {
@@ -164,7 +165,18 @@ socket.on("state", s => {
       activeMainView = "waiting"; $("lobby").hidden = true; $("waitingRoom").hidden = false; $("mapVoteScreen").hidden = true; $("game").hidden = true; $("bottomNav").hidden = true;
     }
   }
+  if (s.started && !wasStarted) playStartTransition();
 });
+
+function playStartTransition() {
+  const overlay = $("startTransition");
+  if (!overlay) return;
+  overlay.classList.remove("play");
+  // Restart the one-second edge-to-center blackout and center-out reveal.
+  void overlay.offsetWidth;
+  overlay.classList.add("play");
+  overlay.addEventListener("animationend", () => overlay.classList.remove("play"), { once: true });
+}
 
 function showDefeatScreen() {
   if (defeatShown || !state) return;
