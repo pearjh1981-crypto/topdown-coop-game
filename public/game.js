@@ -557,7 +557,8 @@ const itemDetails = {
 function getInventoryItem(id){return Object.values(inventoryItems).flat().find(item=>item.id===String(id));}
 function renderItemDetail(){
   const item=getInventoryItem(selectedInventoryItemId), panel=$("itemDetail");
-  if(!item){panel.querySelector("b").textContent="장비를 선택해 줘";panel.querySelector("p").textContent="아이템을 누르면 능력치와 스킬 설명을 볼 수 있어."; $("equipSelected").disabled=true;return;}
+  if(!item){panel.hidden=true; $("equipSelected").disabled=true;return;}
+  panel.hidden=false;
   const info=itemDetails[item.key]||{stats:"희귀도: "+(item.rarity||"일반"),skill:item.itemData?.skill||"등록된 스킬 설명이 없어."};
   panel.querySelector("b").textContent=item.name+" · "+(item.rarity||"일반");
   panel.querySelector("p").textContent=info.stats+"\\n"+info.skill;
