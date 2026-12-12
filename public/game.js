@@ -175,7 +175,6 @@ function showDefeatScreen() {
   $("defeatOverlay").dataset.map = mapId;
   $("defeatMap").textContent = mapId === "ruins" ? "고대 유적" : "숲";
   $("defeatGold").textContent = Number(mePlayer?.coins || 0).toLocaleString("ko-KR");
-  $("defeatXp").textContent = Number(mePlayer?.xp || 0).toLocaleString("ko-KR");
   const weaponNames = { sword:"검", staff:"마법 지팡이", bow:"활" };
   const ownedWeapons = Array.isArray(mePlayer?.ownedWeapons) ? mePlayer.ownedWeapons : [];
   const weapons = [...new Set(ownedWeapons)].filter(key => weaponNames[key]);
@@ -319,7 +318,7 @@ function loop() {
   const bossIntro = Date.now() < bossAnnouncementUntil || !!state.bossIntro;
   const defeated = defeatShown || (state.players.find(x => x.id === me)?.hp ?? 1) <= 0;
   const dxRaw = bossIntro || defeated ? 0 : (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stickVec.x;
-  const dyRaw = bossIntro ? 0 : (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stickVec.y;
+  const dyRaw = bossIntro || defeated ? 0 : (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stickVec.y;
   let dx = dxRaw, dy = dyRaw;
   const len = Math.hypot(dx, dy);
   if (len > 1) { dx /= len; dy /= len; }
