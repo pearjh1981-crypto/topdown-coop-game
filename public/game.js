@@ -42,12 +42,6 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0) {
   return { top, height };
 }
 // Cache-bust the artwork URLs so mobile browsers don't keep an older failed image response.
-const heroArt = new Image();
-heroArt.decoding = "async";
-heroArt.src = "/hero.png?v=2";
-const weaponArt = new Image();
-weaponArt.decoding = "async";
-weaponArt.src = "/weapons.png?v=2";
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
