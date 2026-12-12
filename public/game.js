@@ -128,7 +128,9 @@ function result(r) {
 socket.on("state", s => {
   state = s;
   const localPlayer = s.players.find(p => p.id === me);
-  if (s.started && localPlayer && localPlayer.hp <= 0 && !defeatShown) showDefeatScreen();
+  if (s.started && localPlayer && (localPlayer.defeated === true || Number(localPlayer.hp) <= 0) && !defeatShown) {
+    showDefeatScreen();
+  }
   if (!s.started) document.body.classList.remove("in-game");
   renderHud();
   updateBossHud();
@@ -173,7 +175,33 @@ function showDefeatScreen() {
   stickVec = { x: 0, y: 0 };
   keys = {};
 }
-$("defeatConfirm").onclick = () => $("leaveGame").click();
+function returnToHomeAfterRun() {
+  const finish = () => {
+    state = null;
+    me = null;
+    defeatShown = false;
+    closeGameMenu();
+    $("defeatOverlay").hidden = true;
+    $("game").hidden = true;
+    $("waitingRoom").hidden = true;
+    $("mapVoteScreen").hidden = true;
+    document.body.classList.remove("in-game");
+    showMainView("home");
+    $("lobbyMsg").textContent = "이번 플레이 결과를 저장했어요.";
+  };
+  if (!socket.connected) {
+    finish();
+    return;
+  }
+  socket.emit("leaveRoom", response => {
+    if (!response?.ok) {
+      $("defeatConfirm").textContent = "다시 확인";
+      return;
+    }
+    finish();
+  });
+}
+$("defeatConfirm").onclick = returnToHomeAfterRun;
 
 function updateBossHud() {
   if (!state || !state.started) return;
@@ -631,14 +659,7 @@ $("menuLeaveGame").onclick = () => {
   showDefeatScreen();
 };
 
-$("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
-  if (!response?.ok) return;
-  state = null; me = null; defeatShown = false; closeGameMenu();
-  $("defeatOverlay").hidden = true;
-  document.body.classList.remove("in-game");
-  showMainView("home");
-  $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
-});
+$("leaveGame").onclick = returnToHomeAfterRun;
 
 let activeMainView = "lobby";
 let currentRoomMode = "coop";

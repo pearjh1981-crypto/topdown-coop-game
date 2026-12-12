@@ -1063,3 +1063,21 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 #game .defeatWeaponGroup{min-height:40px;padding:8px 12px;background:#4c515f;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:clamp(13px,3.5vw,17px);font-weight:900}
 #game .defeatWeaponGroup b{color:#f8e98a;text-align:right}
 @media(max-height:700px){#game .defeatOverlay{gap:9px;padding:12px 14px}#game .defeatResult{gap:6px;padding:10px}#game .defeatTime{font-size:clamp(42px,10vw,64px)}#game .defeatConfirm{min-height:54px}}
+
+
+/* Match the result confirmation and mode choices to the home play button. */
+#game .defeatConfirm,
+#modeSelect .modeCard{
+  box-sizing:border-box;
+  border:5px solid #293b4b;
+  border-radius:22px;
+  background:radial-gradient(circle at 40% 25%,#ff5145,#c71b16 72%);
+  box-shadow:0 0 0 3px #b6d6e4,0 8px 0 #152b3e;
+  color:#fff;
+  font-weight:1000;
+  text-shadow:0 2px 2px #7d1712;
+}
+#game .defeatConfirm{width:min(64vw,250px);min-height:92px;font-size:clamp(25px,6vw,34px)}
+#game .defeatConfirm:active,#modeSelect .modeCard:active{transform:translateY(3px);box-shadow:0 0 0 3px #b6d6e4,0 5px 0 #152b3e}
+#modeSelect .modeCard{min-height:88px;margin:12px 0;padding:15px 12px;font-size:20px}
+#modeSelect .modeCard small{color:#ffe6bc;font-size:12px;font-weight:800}
