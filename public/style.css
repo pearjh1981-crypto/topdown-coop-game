@@ -738,3 +738,12 @@ body.in-game #bottomNav,
 #mapVoteScreen .roomCodeBox{margin:12px 0}
 #mapVoteScreen .roomCodeBox button{margin-top:10px}
 #startAfterVote[hidden]{display:none!important}
+
+.homeMapPicker{position:absolute;z-index:5;top:65%;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:14px;min-width:230px;padding:9px 12px;border:3px solid #d9aa5c;border-radius:15px;background:linear-gradient(180deg,#80512e,#4d301f);box-shadow:0 4px 0 #392517;color:#fff2ce;pointer-events:auto;text-align:center}
+.homeMapPicker>div{display:grid;gap:3px;min-width:130px}.homeMapPicker b{font-size:14px}.homeMapPicker small{font-size:10px;color:#ffe0a0}
+.homeMapPicker button{width:34px;height:34px;min-height:34px;padding:0;border:2px solid #e4b96b;border-radius:9px;background:#a56e39;color:white;font-weight:900}
+.homeHero{top:45%}.homeSceneCaption{display:none}
+#mapVoteScreen .mapCards,#mapVoteScreen #mapVoteCounts,#mapVoteScreen #voteMapBtn,#mapVoteScreen #voteJoinLabel,#mapVoteScreen #joinFromVote{display:none!important}
+#mapVoteScreen{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+#equipmentScreen .itemDetail,#equipmentScreen>.message{display:none!important}
+@media(max-width:420px){.homeMapPicker{top:64%;gap:8px;min-width:215px;padding:7px 9px}.homeMapPicker>div{min-width:120px}}
