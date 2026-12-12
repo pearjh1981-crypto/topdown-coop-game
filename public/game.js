@@ -427,14 +427,19 @@ function draw() {
 function drawMinimap() {
   const w = mapCanvas.width, h = mapCanvas.height;
   mapCtx.clearRect(0, 0, w, h);
-  mapCtx.fillStyle = "#17243a"; mapCtx.fillRect(0, 0, w, h);
-  mapCtx.strokeStyle = "#52658e"; mapCtx.lineWidth = 2; mapCtx.strokeRect(1, 1, w - 2, h - 2);
+  mapCtx.fillStyle = state?.map === "ruins" ? "#c5b596" : "#78b957"; mapCtx.fillRect(0, 0, w, h);
+  mapCtx.strokeStyle = state?.map === "ruins" ? "#76634d" : "#386b36"; mapCtx.lineWidth = 3; mapCtx.strokeRect(1, 1, w - 2, h - 2);
   if (!state) return;
-  mapCtx.strokeStyle = "#52658e"; mapCtx.lineWidth = 1; mapCtx.globalAlpha = .45;
-  for (let x = 1; x < 6; x++) { mapCtx.beginPath(); mapCtx.moveTo(w * x / 6, 0); mapCtx.lineTo(w * x / 6, h); mapCtx.stroke(); }
-  for (let y = 1; y < 4; y++) { mapCtx.beginPath(); mapCtx.moveTo(0, h * y / 4); mapCtx.lineTo(w, h * y / 4); mapCtx.stroke(); }
-  mapCtx.globalAlpha = 1;
   const sx = w / 1800, sy = h / 1200;
+  // 미니맵에도 충돌 지형을 표시해 이동 경로를 파악할 수 있게 한다.
+  if (state.map === "ruins") {
+    mapCtx.fillStyle = "#806b50";
+    for (const wall of RUINS_WALLS) mapCtx.fillRect(wall.x * sx, wall.y * sy, wall.w * sx, wall.h * sy);
+    for (const pillar of RUINS_PILLARS) { mapCtx.beginPath(); mapCtx.arc(pillar.x * sx, pillar.y * sy, pillar.r * sx, 0, Math.PI * 2); mapCtx.fill(); }
+  } else {
+    mapCtx.fillStyle = "#315d2e";
+    for (const tree of FOREST_TREES) { mapCtx.beginPath(); mapCtx.arc(tree.x * sx, tree.y * sy, tree.r * sx, 0, Math.PI * 2); mapCtx.fill(); }
+  }
   mapCtx.strokeStyle = "#ffffff"; mapCtx.lineWidth = 2; mapCtx.globalAlpha = .75;
   mapCtx.strokeRect(cameraState.x * sx, cameraState.y * sy, Math.min(w, cameraState.w * sx), Math.min(h, cameraState.h * sy));
   mapCtx.globalAlpha = 1;

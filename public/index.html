@@ -9,7 +9,6 @@
 <body>
 <div id="app">
 <div id="legacyCompatibility" hidden aria-hidden="true">
-  <canvas id="minimap" width="300" height="200"></canvas>
   <span id="players"></span><span id="party"></span><span id="coins"></span>
   <button id="leaveGame" type="button"></button>
 </div>
@@ -23,7 +22,7 @@
 </section>
 
 <section id="homeScreen" class="homeScreen" hidden>
-<div class="homeTop"><div class="homeProfile"><span class="homeAvatar">👤</span><div><small>PLAYER</small><b id="homeUsername">모험가</b></div></div><div class="homeResources"><span>기력 <b>30/30</b></span><span>🪙 <b id="homeCoins">0</b></span><span>💎 <b>0</b></span><button id="homeSettingsCard" class="homeTopSettings" aria-label="설정">⚙️</button></div></div>
+<div class="homeTop"><div class="homeProfile"><span class="homeAvatar">👤</span><div><small>PLAYER</small><b id="homeUsername">모험가</b></div></div><div class="homeResources"><span>🪙 <b id="homeCoins">0</b></span><span>💎 <b>0</b></span><button id="homeSettingsCard" class="homeTopSettings" aria-label="설정">⚙️</button></div></div>
 
 <div class="popupMapPicker"><button id="homeMapPrev" aria-label="이전 맵">◀</button><div><b id="homeMapName">잊혀진 숲</b><small id="homeMapDesc">나무가 우거진 생존 지역</small></div><button id="homeMapNext" aria-label="다음 맵">▶</button></div>
 <div class="homeScene"><div class="homeCloud cloudOne"></div><div class="homeCloud cloudTwo"></div><div class="homePath"></div><div class="homeHero">🧙</div></div>
@@ -104,6 +103,7 @@
 <section id="game" hidden>
   <div class="arenaWrap">
     <canvas id="arena" width="900" height="600"></canvas>
+    <div class="miniMapWrap" aria-label="게임 미니맵"><span>WORLD MAP</span><canvas id="minimap" width="300" height="200"></canvas></div>
   </div>
   <button id="gameExitButton" class="gameExitButton" type="button">나가기</button>
   <div class="mobileControls"><div id="stick" class="stick"><div id="knob"></div></div></div>

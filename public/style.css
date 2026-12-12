@@ -955,3 +955,10 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   outline:3px solid #e4bd78!important;
   outline-offset:3px;
 }
+
+
+/* 실제 게임 화면 오른쪽 위 미니맵 */
+#game .miniMapWrap{display:block!important;position:absolute;z-index:12;top:58px;right:12px;width:clamp(112px,18vw,168px);padding:5px;background:#172417e8;border:2px solid #d6c18e;border-radius:10px;box-shadow:0 4px 14px #0007;pointer-events:none}
+#game .miniMapWrap span{display:block;margin:0 0 3px 2px;color:#fff1c9;font-size:8px;font-weight:900;letter-spacing:1.5px}
+#game #minimap{display:block;width:100%;height:auto;border:1px solid #d7c49a;border-radius:5px}
+@media(max-width:650px){#game .miniMapWrap{top:56px;right:8px;width:clamp(104px,29vw,126px);padding:4px}#game .miniMapWrap span{font-size:7px}}

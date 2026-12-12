@@ -43,6 +43,48 @@ function moveWithCollision(map, entity, x, y, radius = 18) {
   if (!blockedAt(map, entity.x, nextY, radius)) entity.y = nextY;
   return entity;
 }
+// 몬스터 전용 장애물 회피: 직진이 막히면 양쪽 대각선과 접선 방향을 탐색해 장애물 가장자리를 따라 이동한다.
+function moveEnemyAroundObstacles(map, enemy, target, speed, radius = 14) {
+  const dx = target.x - enemy.x, dy = target.y - enemy.y;
+  const distance = Math.hypot(dx, dy) || 1;
+  const base = Math.atan2(dy, dx);
+  const tryMove = angle => {
+    const nx = clamp(enemy.x + Math.cos(angle) * speed, radius, ARENA.w - radius);
+    const ny = clamp(enemy.y + Math.sin(angle) * speed, radius, ARENA.h - radius);
+    if (blockedAt(map, nx, ny, radius)) return null;
+    return {x:nx,y:ny};
+  };
+  const direct = tryMove(base);
+  if (direct) {
+    enemy.x = direct.x; enemy.y = direct.y;
+    enemy.navStuck = 0;
+    return;
+  }
+  const side = enemy.navSide || (String(enemy.id).charCodeAt(0) % 2 ? 1 : -1);
+  const offsets = [35,-35,55,-55,75,-75,95,-95,115,-115,135,-135,155,-155,180];
+  let best = null, bestScore = Infinity;
+  for (const degrees of offsets) {
+    const candidate = tryMove(base + degrees * Math.PI / 180);
+    if (!candidate) continue;
+    const remaining = Math.hypot(target.x - candidate.x, target.y - candidate.y);
+    const turnCost = Math.abs(degrees) * 0.10;
+    const sideCost = Math.sign(degrees) === side ? -2.5 : 2.5;
+    const score = remaining + turnCost + sideCost;
+    if (score < bestScore) { bestScore = score; best = candidate; }
+  }
+  if (best) {
+    enemy.x = best.x; enemy.y = best.y;
+    enemy.navSide = side;
+    enemy.navStuck = 0;
+    return;
+  }
+  enemy.navStuck = (enemy.navStuck || 0) + 1;
+  enemy.navSide = -side;
+  // 드물게 모서리에 완전히 끼면 반대쪽 접선 방향으로 한 번 더 빠져나온다.
+  const tangent = base + enemy.navSide * Math.PI / 2;
+  const escape = tryMove(tangent) || tryMove(tangent + enemy.navSide * .55);
+  if (escape) { enemy.x = escape.x; enemy.y = escape.y; }
+}
 function randomOpenPoint(map) {
   for (let i = 0; i < 80; i++) {
     const x = 45 + Math.random() * (ARENA.w - 90), y = 45 + Math.random() * (ARENA.h - 90);
@@ -526,7 +568,7 @@ function spawnEnemy(r) {
   const point = randomOpenPoint(r.map);
   const {x,y} = point;
   const hp = 2;
-  r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {} });
+  r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {}, navSide: Math.random() < .5 ? -1 : 1, navStuck: 0 });
 }
 function startSpawning(r) {
   for (let i = 0; i < 5; i++) spawnEnemy(r);
@@ -549,7 +591,7 @@ function startSpawning(r) {
       const distance = Math.hypot(dx, dy) || 1;
       const speed = 3.4;
       if (distance > 28) {
-        moveWithCollision(r.map, enemy, enemy.x + dx / distance * speed, enemy.y + dy / distance * speed, 14);
+        moveEnemyAroundObstacles(r.map, enemy, target, speed, 14);
       } else {
         const lastHit = enemy.lastHitBy?.[target.id] || 0;
         if (Date.now() - lastHit >= 900 && target.hp > 0) {
