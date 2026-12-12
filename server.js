@@ -721,14 +721,6 @@ io.on("connection", socket => {
     if (bossKilled) {
       r.bossDefeated = true;
       io.to(r.code).emit("bossDefeated", { x: target.x, y: target.y });
-      for (const pl of r.players.values()) {
-        const itemKey = ["sword", "staff", "bow"][Math.floor(Math.random() * 3)];
-        const rarity = Math.random() < 0.25 ? "epic" : "rare";
-        try {
-          await pool.query("INSERT INTO account_inventory(account_id,item_type,item_key,rarity,item_data) VALUES($1,'weapon',$2,$3,$4::jsonb)", [pl.accountId, itemKey, rarity, JSON.stringify({ source: "king-slime", boss: "킹 슬라임" })]);
-          io.to(pl.id).emit("bossLoot", { itemType: "weapon", itemKey, rarity });
-        } catch (error) { console.error("King slime loot error:", error.message); }
-      }
     }
     emitRoom(r);
   });
