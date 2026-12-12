@@ -47,8 +47,8 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, weapon = "
   ctx.save();
   ctx.globalCompositeOperation = "destination-out";
   ctx.beginPath();
-  ctx.moveTo(414, 116); ctx.lineTo(558, 116); ctx.lineTo(558, 426);
-  ctx.lineTo(420, 426); ctx.lineTo(414, 398); ctx.closePath();
+  ctx.moveTo(385, 116); ctx.lineTo(558, 116); ctx.lineTo(558, 426);
+  ctx.lineTo(390, 426); ctx.lineTo(385, 398); ctx.closePath();
   ctx.fill();
   ctx.restore();
 
