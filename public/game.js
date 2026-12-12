@@ -3,8 +3,13 @@ let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
 let facing = 1, movingNow = false, lastFrameAt = 0;
 const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 310, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "해진 활 · 장거리" } };
-const heroArt = new Image(); heroArt.src = "/hero.png";
-const weaponArt = new Image(); weaponArt.src = "/weapons.png";
+// Cache-bust the artwork URLs so mobile browsers don't keep an older failed image response.
+const heroArt = new Image();
+heroArt.decoding = "async";
+heroArt.src = "/hero.png?v=2";
+const weaponArt = new Image();
+weaponArt.decoding = "async";
+weaponArt.src = "/weapons.png?v=2";
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
@@ -594,23 +599,24 @@ function draw() {
     ctx.fillStyle = "#251c1c"; ctx.fillRect(q.x - 18, q.y - 34, 36, 5);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
     ctx.fillRect(q.x - 18, q.y - 34, 36 * Math.max(0, p.hp / p.maxHp), 5);
-    // Use the generated transparent PNG artwork directly; no procedural redraw.
+    // Render the supplied hero artwork at a readable, bottom-anchored size.
+    // Keep the name and HP bar above the full character silhouette.
     ctx.save();
-    if (heroArt.complete && heroArt.naturalWidth) {
-      ctx.drawImage(heroArt, q.x - 25, q.y - 27 + bob, 50, 50);
+    if (heroArt.complete && heroArt.naturalWidth > 0) {
+      ctx.drawImage(heroArt, q.x - 42, q.y - 76 + bob, 84, 84);
     }
-    // Draw the matching generated weapon PNG as a separate transparent sprite.
-    if (weaponArt.complete && weaponArt.naturalWidth) {
+    // Keep the selected weapon fully inside the visible play area around the hero.
+    if (weaponArt.complete && weaponArt.naturalWidth > 0) {
       const sourceX = p.weapon === "sword" ? 0 : p.weapon === "staff" ? 36 : 72;
-      ctx.save(); ctx.translate(q.x + 15, q.y + 1 + bob);
+      ctx.save();
+      ctx.translate(q.x + 25, q.y + 1 + bob);
       ctx.rotate(angle + Math.PI / 2);
-      ctx.drawImage(weaponArt, sourceX, 0, 36, 36, -9, -29, 18, 36);
+      ctx.drawImage(weaponArt, sourceX, 0, 36, 36, -15, -43, 30, 60);
       ctx.restore();
     }
     ctx.restore();
-    ctx.restore();
     ctx.fillStyle="#fff"; ctx.font="bold 11px sans-serif"; ctx.textAlign="center";
-    ctx.shadowColor="#172016"; ctx.shadowBlur=4; ctx.fillText(p.name,q.x,q.y-40); ctx.shadowBlur=0;
+    ctx.shadowColor="#172016"; ctx.shadowBlur=4; ctx.fillText(p.name,q.x,q.y-82); ctx.shadowBlur=0;
   }
   // Single chest opening: ornate chest appears, opens once, fades away, then the next timer begins.
   if (chestEffect) {
