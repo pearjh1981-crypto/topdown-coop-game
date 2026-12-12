@@ -745,5 +745,5 @@ body.in-game #bottomNav,
 .homeHero{top:45%}.homeSceneCaption{display:none}
 #mapVoteScreen .mapCards,#mapVoteScreen #mapVoteCounts,#mapVoteScreen #voteMapBtn,#mapVoteScreen #voteJoinLabel,#mapVoteScreen #joinFromVote{display:none!important}
 #mapVoteScreen{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
-#equipmentScreen .itemDetail,#equipmentScreen>.message{display:none!important}
+#equipmentScreen>.message{display:none!important}
 @media(max-width:420px){.homeMapPicker{top:64%;gap:8px;min-width:215px;padding:7px 9px}.homeMapPicker>div{min-width:120px}}
