@@ -2,12 +2,14 @@ const socket = io({ autoConnect: false });
 let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
 let facing = 1, movingNow = false, lastFrameAt = 0;
-const weaponStats = { sword: { range: 105, cooldown: 650, label: "근거리 · 최고 공격력" }, staff: { range: 310, cooldown: 950, label: "중거리 · 폭발 범위 공격" }, bow: { range: 500, cooldown: 800, label: "장거리 · 원거리 공격" } };
+const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 310, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "부서진 활 · 장거리" } };
+const weaponArt = new Image(); weaponArt.src = "/weapons.png";
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
+const damageTexts = [];
 let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
 const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
@@ -87,7 +89,11 @@ socket.on("bossDefeated", point => {
 
 socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
-  explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 105, born: Date.now() });
+  explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 55, born: Date.now() });
+});
+socket.on("damageNumber", hit => {
+  if (!hit || !Number.isFinite(hit.x) || !Number.isFinite(hit.y)) return;
+  damageTexts.push({ x: hit.x, y: hit.y, damage: Number(hit.damage) || 0, born: Date.now() });
 });
 socket.on("connect_error", error => {
   $("lobbyMsg").textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버가 연결되지 않았어요. Render 데이터베이스 설정이 필요해요." : "로그인 연결 실패. 다시 로그인해 주세요.";
@@ -216,7 +222,7 @@ function showDefeatScreen() {
   $("defeatOverlay").dataset.map = mapId;
   $("defeatMap").textContent = mapId === "ruins" ? "고대 유적" : "숲";
   $("defeatGold").textContent = Number(mePlayer?.coins || 0).toLocaleString("ko-KR");
-  const weaponNames = { sword:"검", staff:"마법 지팡이", bow:"활" };
+  const weaponNames = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활" };
   const ownedWeapons = Array.isArray(mePlayer?.ownedWeapons) ? mePlayer.ownedWeapons : [];
   const weapons = [...new Set(ownedWeapons)].filter(key => weaponNames[key]);
   const currentWeapon = mePlayer?.weapon && weaponNames[mePlayer.weapon] ? mePlayer.weapon : null;
@@ -328,15 +334,17 @@ function stickMove(e) {
 stick.addEventListener("pointerdown", e => { dragging = true; stick.setPointerCapture(e.pointerId); stickMove(e); });
 stick.addEventListener("pointermove", e => { if (dragging) stickMove(e); });
 function release() {
-  dragging = false; stickVec = { x: 0, y: 0 };
-  knob.style.transform = "translate(0,0)";
+  dragging = false; stickVec = { x: 0, y: 0 }; movingNow = false;
+  knob.style.transform = "translate(0px,0px)";
+  const player = state?.players?.find(p => p.id === me);
+  const visual = player && renderPositions.get("player:" + me);
+  if (visual) { visual.x = player.x; visual.y = player.y; visual.moving = false; }
 }
 stick.addEventListener("pointerup", release);
 stick.addEventListener("pointercancel", release);
 
 function autoAttack() {
   if (!state || !state.started || defeatShown || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
-  lastAttack = Date.now();
   const p = state.players.find(x => x.id === me);
   if (!p) return;
   const range = weaponStats[currentWeapon]?.range || 270;
@@ -344,6 +352,7 @@ function autoAttack() {
     .filter(e => Math.hypot(e.x - p.x, e.y - p.y) <= range)
     .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
   if (target) {
+    lastAttack = Date.now();
     const dx = target.x - p.x, dy = target.y - p.y;
     attackEffects.push({ x: p.x, y: p.y, tx: target.x, ty: target.y, born: Date.now(), angle: Math.atan2(dy, dx), weapon: currentWeapon });
     socket.emit("attack", { targetId: target.id });
@@ -494,10 +503,28 @@ function draw() {
     const progress = Math.min(1, age / 180);
     const x = from.x + (to.x - from.x) * progress, y = from.y + (to.y - from.y) * progress;
     ctx.save(); ctx.globalAlpha = 1 - age / 300;
-    ctx.strokeStyle = a.weapon === "sword" ? "#ffd36f" : a.weapon === "bow" ? "#9fe7c1" : "#a9f4ff"; ctx.lineWidth = a.weapon === "sword" ? 7 : 5; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16;
-    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(x, y); ctx.stroke();
-    ctx.fillStyle = "#e8ffff"; ctx.beginPath(); ctx.arc(x, y, 5 + (age / 280) * 7, 0, Math.PI * 2); ctx.fill();
+    if (a.weapon === "sword") {
+      ctx.translate(from.x, from.y); ctx.rotate(a.angle);
+      ctx.strokeStyle = "#ffe29a"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.shadowColor = "#ffd36f"; ctx.shadowBlur = 15;
+      const sweep = Math.min(1, age / 210);
+      ctx.beginPath(); ctx.arc(25, 0, 34, -1.05 + sweep * .12, 1.05 - (1 - sweep) * .12); ctx.stroke();
+      ctx.strokeStyle = "#fff4cf"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(25, 0, 29, -.8 + sweep * .12, .8 - (1 - sweep) * .12); ctx.stroke();
+    } else {
+      ctx.strokeStyle = a.weapon === "bow" ? "#9fe7c1" : "#a9f4ff"; ctx.lineWidth = 4; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = "#e8ffff"; ctx.beginPath(); ctx.arc(x, y, 4 + (age / 280) * 5, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
+  }
+
+  // Floating damage numbers appear above the monster that was hit.
+  for (let i = damageTexts.length - 1; i >= 0; i--) {
+    const hit = damageTexts[i], age = now - hit.born;
+    if (age > 850) { damageTexts.splice(i, 1); continue; }
+    const q = pos(hit), rise = age / 850 * 22;
+    ctx.save(); ctx.globalAlpha = 1 - age / 850; ctx.font = "900 17px Nunito, sans-serif"; ctx.textAlign = "center";
+    ctx.lineWidth = 4; ctx.strokeStyle = "#182016"; ctx.strokeText("-" + hit.damage, q.x, q.y - 24 - rise);
+    ctx.fillStyle = "#fff0a8"; ctx.fillText("-" + hit.damage, q.x, q.y - 24 - rise); ctx.restore();
   }
 
   // Staff impact explosions expand and fade at the hit monster.
@@ -542,7 +569,6 @@ function draw() {
     const phase = now / (walking ? 92 : 310) + (p.x + p.y) * .012;
     const bob = Math.sin(phase) * (walking ? 2.8 : 0.8);
     const stride = walking ? Math.sin(phase) * 3.2 : 0;
-    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 11, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
     // HP bar above each character.
     ctx.fillStyle = "#251c1c"; ctx.fillRect(q.x - 18, q.y - 39, 36, 5);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
@@ -564,27 +590,14 @@ function draw() {
     // Arms and weapon grip.
     ctx.strokeStyle="#d9b18e"; ctx.lineWidth=3.5; ctx.lineCap="round";
     ctx.beginPath(); ctx.moveTo(-7,0); ctx.lineTo(-11,8); ctx.moveTo(7,0); ctx.lineTo(12,5); ctx.stroke();
-    if (p.weapon === "sword") {
-      ctx.save(); ctx.translate(13,4); ctx.rotate(-.12);
-      ctx.strokeStyle="#704a2c"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(0,12); ctx.stroke();
-      ctx.strokeStyle="#e8bd68"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-5,5); ctx.lineTo(5,5); ctx.stroke();
-      ctx.fillStyle="#dce8ef"; ctx.beginPath(); ctx.moveTo(-2,3); ctx.lineTo(-3,-19); ctx.lineTo(0,-25); ctx.lineTo(3,-19); ctx.lineTo(2,3); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle="#fff"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(0,0); ctx.stroke(); ctx.restore();
-    } else if (p.weapon === "bow") {
-      ctx.save(); ctx.translate(13,3); ctx.rotate(-.12);
-      ctx.strokeStyle="#9a6336"; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(-2,0,13,-Math.PI*.78,Math.PI*.78); ctx.stroke();
-      ctx.strokeStyle="#f1dfb6"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-11,-9); ctx.lineTo(1,0); ctx.lineTo(-11,9); ctx.stroke();
-      ctx.strokeStyle="#d7dce3"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(-3,0); ctx.lineTo(15,0); ctx.stroke(); ctx.fillStyle="#d7dce3"; ctx.beginPath(); ctx.moveTo(17,0); ctx.lineTo(12,-3); ctx.lineTo(12,3); ctx.fill(); ctx.restore();
-    } else {
-      ctx.save(); ctx.translate(13,4); ctx.rotate(-.12);
-      ctx.strokeStyle="#76502e"; ctx.lineWidth=3.5; ctx.beginPath(); ctx.moveTo(0,14); ctx.lineTo(0,-21); ctx.stroke();
-      ctx.strokeStyle="#e5c17a"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-4,9); ctx.lineTo(4,9); ctx.stroke();
-      ctx.shadowColor="#7deaff"; ctx.shadowBlur=12; ctx.fillStyle="#91efff"; ctx.beginPath(); ctx.moveTo(0,-29); ctx.lineTo(6,-22); ctx.lineTo(0,-15); ctx.lineTo(-6,-22); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0; ctx.restore();
+    if (weaponArt.complete && weaponArt.naturalWidth) {
+      const sourceX = p.weapon === "sword" ? 0 : p.weapon === "staff" ? 32 : 64;
+      const drawWidth = p.weapon === "staff" ? 22 : 24;
+      const drawHeight = p.weapon === "bow" ? 39 : 43;
+      ctx.save(); ctx.translate(12, 4); ctx.rotate(angle + Math.PI / 2);
+      ctx.drawImage(weaponArt, sourceX, 0, 32, 48, -drawWidth / 2, -drawHeight + 4, drawWidth, drawHeight);
+      ctx.restore();
     }
-    if (Array.isArray(p.runes)) p.runes.slice(0,2).forEach((rune,index)=>{
-      ctx.fillStyle=rune==="flame-rune"?"#ff9b58":rune==="vampire-rune"?"#e879a5":"#8fe7ff";
-      ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=7; ctx.beginPath(); ctx.arc(index?10:-10,12,3+Math.sin(now/180+index)*.7,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
-    });
     ctx.restore();
     ctx.fillStyle="#fff"; ctx.font="bold 11px sans-serif"; ctx.textAlign="center";
     ctx.shadowColor="#172016"; ctx.shadowBlur=4; ctx.fillText(p.name,q.x,q.y-45); ctx.shadowBlur=0;
@@ -688,7 +701,7 @@ function closeGameMenu() {
 function renderGameMenu() {
   if (!state) return;
   const mePlayer = state.players.find(p => p.id === me);
-  const names = { sword:"검", staff:"마법 지팡이", bow:"활", "starter-armor":"헌 옷",
+  const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활", "starter-armor":"헌 옷",
     "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
   const label = key => key ? (names[key] || key) : "없음";
   const runes = Array.isArray(mePlayer?.runes) ? mePlayer.runes : [];
@@ -734,7 +747,7 @@ let inventoryCategory = "weapon";
 let inventoryItems = { weapon: [], armor: [], rune: [] };
 let equippedItems = { weapon: "staff", armor: null, rune1: null, rune2: null };
 const itemNames = {
-  sword:"검", staff:"마법 지팡이", bow:"활",
+  sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활",
   "starter-armor":"헌 옷",
   "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬"
 };
@@ -790,7 +803,7 @@ function showMainView(view) {
   else $("lobby").hidden = false;
 }
 function renderRunLoadout() {
-  const names = { sword:"검", staff:"마법 지팡이", bow:"활", "starter-armor":"헌 옷",
+  const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활", "starter-armor":"헌 옷",
     "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
   const label = key => key ? (names[key] || key) : "없음";
   const activePlayer = state?.players.find(p => p.id === me);

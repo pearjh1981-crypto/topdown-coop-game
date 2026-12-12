@@ -96,9 +96,9 @@ const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 const tokenHash = token => crypto.createHash("sha256").update(token).digest("hex");
 const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString("hex");
 const WEAPONS = {
-  sword: { name: "검", range: 105, damage: 2, cooldown: 650, area: 0 },
-  staff: { name: "지팡이", range: 310, damage: 1, cooldown: 950, area: 105 },
-  bow: { name: "활", range: 500, damage: 1, cooldown: 800, area: 0 }
+  sword: { name: "닳은 검", range: 105, damage: 2, cooldown: 650, area: 0 },
+  staff: { name: "낡은 마법 지팡이", range: 310, damage: 1, cooldown: 950, area: 55 },
+  bow: { name: "부서진 활", range: 500, damage: 1, cooldown: 800, area: 0 }
 };
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
 let dbReady = false;
@@ -580,8 +580,10 @@ function startSpawning(r) {
   for (let i = 0; i < 5; i++) spawnEnemy(r);
   r.spawnTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started || r.bossSpawned || (r.transitionUntil && Date.now() < r.transitionUntil)) return;
+    const elapsed = Math.floor((Date.now() - r.startedAt) / 1000);
+    if (elapsed < 30 && elapsed % 2 === 1) return;
     spawnEnemy(r); emitRoom(r);
-  }, 2600);
+  }, 1300);
   // Enemies actively chase the closest living player.
   r.enemyTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started || !r.players.size) return;
@@ -731,7 +733,10 @@ io.on("connection", socket => {
     if (!target || Math.hypot(p.x - target.x, p.y - target.y) > weapon.range) return;
     p.lastAttack = now;
     const hits = weapon.area ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= weapon.range) : [target];
-    for (const enemy of hits) enemy.hp = Math.max(0, enemy.hp - weapon.damage);
+    for (const enemy of hits) {
+      enemy.hp = Math.max(0, enemy.hp - weapon.damage);
+      io.to(r.code).emit("damageNumber", { targetId: enemy.id, x: enemy.x, y: enemy.y, damage: weapon.damage });
+    }
     if (p.weapon === "staff") io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: weapon.area });
     const bossKilled = hits.some(e => e.type === "boss" && e.hp <= 0) && !r.bossDefeated;
     const defeated = r.enemies.filter(e => e.hp <= 0);
@@ -763,8 +768,10 @@ io.on("connection", socket => {
     if (r.spawnTimer) clearInterval(r.spawnTimer);
     r.spawnTimer = setInterval(() => {
       if (!rooms.has(r.code) || !r.started || r.bossSpawned || (r.transitionUntil && Date.now() < r.transitionUntil)) return;
+      const elapsed = Math.floor((Date.now() - r.startedAt) / 1000);
+      if (elapsed < 30 && elapsed % 2 === 1) return;
       spawnEnemy(r); emitRoom(r);
-    }, 2600);
+    }, 1300);
     r.cycleResetting = false;
     emitRoom(r);
   });
