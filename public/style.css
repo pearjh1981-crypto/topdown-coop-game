@@ -711,3 +711,13 @@ button:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #ffffff44,0 2px
 #equipmentScreen .itemDetail p{color:#fff!important}
 #equipmentScreen .itemDetail{background:linear-gradient(145deg,#80542f,#573820)!important;border:2px solid #d7aa62!important}
 #equipmentScreen .equipmentStats small{opacity:1!important}
+
+/* Friends and Settings are independent destinations. Settings lives beside gems. */
+.homeResources{flex-wrap:nowrap}
+.homeTopSettings{width:34px;height:34px;min-width:34px;padding:0!important;display:grid;place-items:center;border-radius:10px!important;background:linear-gradient(180deg,#a87548,#70472b)!important;border:2px solid #e6bd70!important;color:#fff3ce!important;font-size:18px!important}
+.homeSideRight{top:27%;display:grid;gap:12px}
+#menuScreen .menuOptions{display:none!important}
+#menuScreen .menuDetail{max-height:calc(100dvh - 190px);overflow-y:auto}
+#settingsScreen.featureScreen{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+#settingsScreen .menuDetail{margin-top:12px}
+@media(max-width:420px){.homeTopSettings{width:30px;height:30px;min-width:30px;font-size:16px!important}.homeResources span{padding:5px 5px;font-size:9px}}
