@@ -544,7 +544,8 @@ async function loadPlayer(socket) {
     id: socket.id, accountId: account.id, name: row.player_name || account.username,
     x: clamp(Number(row.x) || 900, 20, ARENA.w - 20),
     y: clamp(Number(row.y) || 600, 20, ARENA.h - 20),
-    hp: Number(row.hp) > 0 ? Math.min(10, Number(row.hp)) : 10, maxHp: 10, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
+    // Every new run begins at full base health; never restore the previous run's HP.
+    hp: 10, maxHp: 10, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
@@ -646,6 +647,7 @@ io.on("connection", socket => {
   socket.on("createRoom", async ({ mode = "coop", map = "forest" } = {}, cb = () => {}) => {
     try {
       const player = await loadPlayer(socket);
+      player.hp = 10; player.maxHp = 10;
       const selectedMap = ["forest","ruins"].includes(map) ? map : "forest";
       if (blockedAt(selectedMap, player.x, player.y, 18)) {
         const point = randomOpenPoint(selectedMap);
@@ -666,6 +668,7 @@ io.on("connection", socket => {
     if (r.players.size >= MAX_PLAYERS) return cb({ ok: false, error: "방이 가득 찼습니다. (최대 5명)" });
     try {
       const p = await loadPlayer(socket);
+      p.hp = 10; p.maxHp = 10;
       if ([...r.players.values()].some(existing => existing.accountId === p.accountId))
         return cb({ ok: false, error: "이미 이 방에 접속한 계정이에요." });
       p.x = clamp(900 + (Math.random() - .5) * 120, 20, ARENA.w - 20);
