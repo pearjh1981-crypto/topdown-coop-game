@@ -599,21 +599,68 @@ function draw() {
     ctx.fillStyle = "#251c1c"; ctx.fillRect(q.x - 18, q.y - 34, 36, 5);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
     ctx.fillRect(q.x - 18, q.y - 34, 36 * Math.max(0, p.hp / p.maxHp), 5);
-    // Render the supplied hero artwork at a readable, bottom-anchored size.
-    // Keep the name and HP bar above the full character silhouette.
+    // Draw the hero as vector shapes so the character never depends on external image loading.
     ctx.save();
-    if (heroArt.complete && heroArt.naturalWidth > 0) {
-      ctx.drawImage(heroArt, q.x - 42, q.y - 76 + bob, 84, 84);
+    ctx.translate(q.x, q.y + bob);
+    ctx.scale(1.12, 1.12);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    const ink = "#100d12";
+    // Red cape, behind the body.
+    ctx.fillStyle = "#ef263d"; ctx.strokeStyle = ink; ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(-12,-4); ctx.quadraticCurveTo(-42,3,-55,31);
+    ctx.lineTo(-29,39); ctx.quadraticCurveTo(-23,57,-5,47);
+    ctx.quadraticCurveTo(17,35,27,8); ctx.lineTo(12,-13); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#b81932"; ctx.beginPath(); ctx.moveTo(-37,23); ctx.quadraticCurveTo(-20,27,-12,43); ctx.lineTo(-28,39); ctx.closePath(); ctx.fill();
+    // Legs and boots.
+    ctx.fillStyle = "#aaa6b6"; ctx.strokeStyle = ink; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-17,19); ctx.lineTo(-13,39); ctx.lineTo(-29,51); ctx.lineTo(-24,58); ctx.lineTo(1,55); ctx.lineTo(8,43); ctx.lineTo(13,57); ctx.lineTo(39,56); ctx.lineTo(42,49); ctx.lineTo(24,37); ctx.lineTo(21,17); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#40313a";
+    ctx.beginPath(); ctx.roundRect(-30,48,34,13,6); ctx.roundRect(12,47,35,14,6); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#d0cbd5"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-24,45); ctx.lineTo(-8,43); ctx.moveTo(20,44); ctx.lineTo(37,43); ctx.stroke();
+    // Torso armor and belt.
+    ctx.fillStyle = "#b9b5c3"; ctx.strokeStyle = ink; ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(-18,-10); ctx.lineTo(18,-10); ctx.lineTo(29,22); ctx.lineTo(17,35); ctx.lineTo(-17,35); ctx.lineTo(-29,20); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#77717f"; ctx.beginPath(); ctx.moveTo(-4,-4); ctx.lineTo(8,-4); ctx.lineTo(15,24); ctx.lineTo(-9,24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#8a4b32"; ctx.fillRect(-25,17,51,10); ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(-25,17,51,10);
+    ctx.fillStyle = "#ffc451"; ctx.fillRect(-5,15,13,14); ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(-5,15,13,14);
+    // Shoulder guards and arms.
+    ctx.fillStyle = "#bcb7c6"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(-22,1,13,10,-.35,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#43313a"; ctx.beginPath(); ctx.ellipse(26,5,12,14,.3,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    // Oversized face.
+    ctx.fillStyle = "#ffd2b0"; ctx.beginPath(); ctx.moveTo(-29,-42); ctx.quadraticCurveTo(-29,-59,-12,-61); ctx.lineTo(18,-59); ctx.quadraticCurveTo(34,-55,33,-37); ctx.lineTo(29,-13); ctx.quadraticCurveTo(0,-2,-28,-16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Spiky brown hair, with layered locks.
+    ctx.fillStyle = "#4b292c"; ctx.beginPath();
+    ctx.moveTo(-30,-34); ctx.lineTo(-43,-43); ctx.lineTo(-27,-48); ctx.lineTo(-36,-59);
+    ctx.lineTo(-13,-55); ctx.lineTo(-15,-76); ctx.lineTo(5,-65); ctx.lineTo(18,-75);
+    ctx.lineTo(22,-55); ctx.lineTo(36,-63); ctx.lineTo(34,-43); ctx.lineTo(27,-29);
+    ctx.lineTo(16,-43); ctx.lineTo(2,-29); ctx.lineTo(-2,-48); ctx.lineTo(-19,-34); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#684044"; ctx.beginPath(); ctx.moveTo(-34,-46); ctx.lineTo(-13,-54); ctx.lineTo(3,-59); ctx.lineTo(-5,-46); ctx.closePath(); ctx.fill();
+    // Bright pink eyes.
+    ctx.fillStyle = "#ff2860"; ctx.strokeStyle = ink; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.ellipse(-12,-31,5.3,8,0,0,Math.PI*2); ctx.ellipse(15,-31,5.3,8,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    // Red scarf wrapping the neck and chest.
+    ctx.fillStyle = "#f12b42"; ctx.strokeStyle = ink; ctx.lineWidth = 5.5;
+    ctx.beginPath(); ctx.moveTo(-29,-14); ctx.quadraticCurveTo(-3,-3,28,-15); ctx.lineTo(33,-8); ctx.quadraticCurveTo(8,13,-18,1); ctx.lineTo(-31,-5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#c51c36"; ctx.beginPath(); ctx.moveTo(-17,0); ctx.lineTo(-29,25); ctx.lineTo(-12,19); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Draw the currently equipped weapon as a clean, bold outlined prop.
+    ctx.save(); ctx.translate(34, 3); ctx.rotate(angle + Math.PI / 2);
+    ctx.strokeStyle = ink; ctx.lineWidth = 5.5;
+    if (p.weapon === "sword") {
+      ctx.fillStyle = "#b9b5c4"; ctx.beginPath(); ctx.moveTo(-5,-7); ctx.lineTo(-7,-52); ctx.lineTo(0,-68); ctx.lineTo(7,-52); ctx.lineTo(5,-7); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffc34c"; ctx.beginPath(); ctx.roundRect(-13,-9,26,8,3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#50353a"; ctx.beginPath(); ctx.roundRect(-4,-1,8,18,3); ctx.fill(); ctx.stroke();
+    } else if (p.weapon === "staff") {
+      ctx.strokeStyle = ink; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(0,18); ctx.lineTo(0,-55); ctx.stroke();
+      ctx.strokeStyle = "#8a5738"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0,18); ctx.lineTo(0,-55); ctx.stroke();
+      ctx.fillStyle = "#70e6f1"; ctx.beginPath(); ctx.arc(0,-60,10,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.strokeStyle = ink; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(0,-48); ctx.quadraticCurveTo(28,-20,0,10); ctx.stroke();
+      ctx.strokeStyle = "#9a633b"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0,-48); ctx.quadraticCurveTo(28,-20,0,10); ctx.stroke();
+      ctx.strokeStyle = "#f1d7a2"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0,-45); ctx.lineTo(0,7); ctx.stroke();
     }
-    // Keep the selected weapon fully inside the visible play area around the hero.
-    if (weaponArt.complete && weaponArt.naturalWidth > 0) {
-      const sourceX = p.weapon === "sword" ? 0 : p.weapon === "staff" ? 36 : 72;
-      ctx.save();
-      ctx.translate(q.x + 25, q.y + 1 + bob);
-      ctx.rotate(angle + Math.PI / 2);
-      ctx.drawImage(weaponArt, sourceX, 0, 36, 36, -15, -43, 30, 60);
-      ctx.restore();
-    }
+    ctx.restore();
     ctx.restore();
     ctx.fillStyle="#fff"; ctx.font="bold 11px sans-serif"; ctx.textAlign="center";
     ctx.shadowColor="#172016"; ctx.shadowBlur=4; ctx.fillText(p.name,q.x,q.y-82); ctx.shadowBlur=0;
