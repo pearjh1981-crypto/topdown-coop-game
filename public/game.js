@@ -29,42 +29,40 @@ function smoothEntity(kind, entity) {
   return point;
 }
 
-function showAuthError(message) { $("authMsg").textContent = message; }
-async function authenticate(endpoint) {
-  const username = $("username").value.trim();
-  const password = $("password").value;
-  if (!username || !password) return showAuthError("아이디와 비밀번호를 입력해 주세요.");
-  $("authMsg").textContent = "확인 중...";
+async function startGuestSession() {
   try {
-    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
-    const data = await response.json();
-    if (!response.ok || !data.ok) return showAuthError(data.error || "요청에 실패했어요.");
-    authToken = data.token;
-    localStorage.setItem("starlightToken", authToken);
-    $("signedName").textContent = data.username;
-    $("authPanel").hidden = true;
-    $("roomActions").hidden = false;
+    if (!authToken) {
+      const response = await fetch("/api/guest", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "게임을 시작할 수 없어요.");
+      authToken = data.token;
+      localStorage.setItem("starlightToken", authToken);
+    }
     $("lobby").hidden = true;
-    showMainView("home");
-    $("homeUsername").textContent = data.username;
-    $("lobbyMsg").textContent = "서버 연결 중...";
+    $("authPanel").hidden = true;
+    $("roomActions").hidden = true;
+    $("homeScreen").hidden = false;
+    $("bottomNav").hidden = false;
+    $("homeUsername").textContent = "모험가";
     socket.auth = { token: authToken };
-    socket.connect();
+    if (!socket.connected) socket.connect();
     loadPersistentInventory();
-  } catch (error) { showAuthError("서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요."); }
+  } catch (error) {
+    $("lobby").hidden = false;
+    $("lobbyMsg").textContent = error.message || "서버 연결에 실패했어요.";
+  }
 }
-$("login").onclick = () => authenticate("/api/login");
-$("register").onclick = () => authenticate("/api/register");
-$("password").addEventListener("keydown", e => { if (e.key === "Enter") authenticate("/api/login"); });
-$("create").onclick = () => socket.emit("createRoom", {mode:"coop"}, result);
-$("join").onclick = () => socket.emit("joinRoom", { code: $("roomCode").value }, result);
-$("logout").onclick = async () => {
-  socket.disconnect();
-  try { await fetch("/api/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: authToken }) }); } catch (_) {}
-  localStorage.removeItem("starlightToken"); authToken = "";
-  $("roomActions").hidden = true; $("authPanel").hidden = false; $("bottomNav").hidden = true;
-  $("password").value = ""; $("authMsg").textContent = "로그아웃했어요.";
-};
+$("login").onclick = () => {};
+$("register").onclick = () => {};
+$("create").onclick = () => {};
+$("join").onclick = () => {};
+$("logout").onclick = () => {};
+socket.on("connect_error", error => {
+  $("lobby").hidden = false;
+  $("lobbyMsg").textContent = error.message === "DATABASE_UNAVAILABLE" ? "서버 연결을 확인해 주세요." : "서버 연결에 실패했어요.";
+});
+startGuestSession();
+
 socket.on("connect", () => $("lobbyMsg").textContent = "서버 연결 완료");
 socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
@@ -77,7 +75,6 @@ socket.on("connect_error", error => {
     $("roomActions").hidden = true; $("authPanel").hidden = false;
   }
 });
-if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = false; $("signedName").textContent = "저장된 계정"; $("homeUsername").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); loadPersistentInventory(); }
 $("startGame").onclick = () => socket.emit("startRoom", r => {
   if (!r.ok) $("waitingMsg").textContent = r.error;
 });
