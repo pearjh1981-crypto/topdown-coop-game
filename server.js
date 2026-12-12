@@ -523,6 +523,7 @@ const publicRoom = r => ({
   })),
   elapsedSeconds: r.startedAt ? Math.min(60, Math.floor((Date.now() - r.startedAt) / 1000)) : 0,
   bossSpawned: !!r.bossSpawned, bossDefeated: !!r.bossDefeated,
+  bossIntro: !!r.bossIntroUntil && Date.now() < r.bossIntroUntil,
   enemies: r.enemies.map(e => ({ id: e.id, type: e.type || "slime", x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now(), slowed: false }))
 });
 
@@ -584,11 +585,13 @@ function startSpawning(r) {
     const now = Date.now();
     if (!r.bossSpawned && now - r.startedAt >= 60000) {
       r.bossSpawned = true;
+      r.bossIntroUntil = Date.now() + 3000;
       r.enemies.push({ id: "king-slime-" + crypto.randomUUID(), type: "boss", x: 900, y: 600, hp: 50, maxHp: 50, attackingUntil: 0, lastHitBy: {}, navSide: 1, navStuck: 0 });
       if (r.spawnTimer) { clearInterval(r.spawnTimer); r.spawnTimer = null; }
       io.to(r.code).emit("bossSpawned", { x: 900, y: 600 });
       emitRoom(r);
     }
+    if (r.bossIntroUntil && now < r.bossIntroUntil) return;
     for (const enemy of r.enemies) {
       let target = null, nearest = Infinity;
       for (const player of r.players.values()) {
@@ -648,7 +651,7 @@ io.on("connection", socket => {
         player.x = point.x; player.y = point.y;
       }
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, bossIntroUntil: 0, cycleResetting: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
@@ -692,13 +695,13 @@ io.on("connection", socket => {
   });
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
-    if (!r || !r.started || !p) return;
+    if (!r || !r.started || !p || (r.bossIntroUntil && Date.now() < r.bossIntroUntil)) return;
     moveWithCollision(r.map, p, x, y, 18);
     emitRoom(r);
   });
   socket.on("attack", async ({ targetId }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
-    if (!r || !r.started || !p) return;
+    if (!r || !r.started || !p || (r.bossIntroUntil && Date.now() < r.bossIntroUntil)) return;
     const weapon = WEAPONS[p.weapon], now = Date.now();
     if (!weapon || now - p.lastAttack < weapon.cooldown) return;
     const target = r.enemies.find(e => e.id === targetId);
@@ -722,6 +725,24 @@ io.on("connection", socket => {
       r.bossDefeated = true;
       io.to(r.code).emit("bossDefeated", { x: target.x, y: target.y });
     }
+    emitRoom(r);
+  });
+  socket.on("bossCycleReset", () => {
+    const r = rooms.get(socket.data.room);
+    if (!r || !r.started || !r.bossDefeated || r.cycleResetting) return;
+    r.cycleResetting = true;
+    r.enemies = [];
+    r.bossSpawned = false;
+    r.bossDefeated = false;
+    r.bossIntroUntil = 0;
+    r.startedAt = Date.now();
+    for (let i = 0; i < 5; i++) spawnEnemy(r);
+    if (r.spawnTimer) clearInterval(r.spawnTimer);
+    r.spawnTimer = setInterval(() => {
+      if (!rooms.has(r.code) || !r.started || r.bossSpawned) return;
+      spawnEnemy(r); emitRoom(r);
+    }, 2600);
+    r.cycleResetting = false;
     emitRoom(r);
   });
   socket.on("leaveRoom", async (cb = () => {}) => { await removePlayer(socket); cb({ ok: true }); });

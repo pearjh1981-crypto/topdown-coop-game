@@ -102,11 +102,12 @@
 
 <section id="game" hidden>
   <div class="bossHud">
-    <div class="survivalTimer"><span id="survivalTimerText">보스 등장까지 60초</span><div class="survivalTimerTrack"><div id="survivalTimerFill"></div></div></div>
+    <div id="survivalTimer" class="survivalTimer"><span id="survivalTimerText">킹 슬라임 등장까지 60초</span><div class="survivalTimerTrack"><div id="survivalTimerFill"></div></div></div>
     <div id="bossHealthPanel" class="bossHealthPanel" hidden><div><b>👑 킹 슬라임</b><strong id="bossHealthText">50 / 50</strong></div><div class="bossHealthTrack"><div id="bossHealthFill"></div></div></div>
   </div>
   <div id="bossAnnouncement" class="bossAnnouncement" hidden>킹 슬라임</div>
-  <div id="bossLootNotice" class="bossLootNotice" hidden>장비 획득!</div>
+  <div class="playerHealthHud"><span>내 HP</span><b id="myHealthText">100 / 100</b><i><em id="myHealthFill"></em></i></div>
+  <div id="teamHealthHud" class="teamHealthHud" hidden></div>
   <div class="arenaWrap">
     <canvas id="arena" width="900" height="600"></canvas>
     <div class="miniMapWrap" aria-label="게임 미니맵"><span>WORLD MAP</span><canvas id="minimap" width="300" height="200"></canvas></div>

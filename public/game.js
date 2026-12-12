@@ -8,7 +8,7 @@ let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
-let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null;
+let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false;
 const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
@@ -80,7 +80,10 @@ socket.on("bossSpawned", point => {
   $("bossAnnouncement").textContent = "킹 슬라임";
   setTimeout(() => { if (Date.now() >= bossAnnouncementUntil) $("bossAnnouncement").hidden = true; }, 3100);
 });
-socket.on("bossDefeated", point => { chestEffect = { x: point.x, y: point.y, born: Date.now() }; });
+socket.on("bossDefeated", point => {
+  chestEffect = { x: point.x, y: point.y, born: Date.now() };
+  chestResetSent = false;
+});
 
 socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
@@ -141,13 +144,21 @@ function updateBossHud() {
   if (!state || !state.started) return;
   const boss = state.enemies.find(e => e.type === "boss");
   const remaining = Math.max(0, 60 - (state.elapsedSeconds || 0));
-  $("survivalTimerFill").style.width = (state.bossSpawned ? 100 : ((60 - remaining) / 60 * 100)) + "%";
-  $("survivalTimerText").textContent = state.bossDefeated ? "BOSS CLEAR" : state.bossSpawned ? "KING SLIME" : "보스 등장까지 " + remaining + "초";
-  $("bossHealthPanel").hidden = !boss;
+  $("survivalTimer").hidden = !!state.bossSpawned;
+  $("survivalTimerFill").style.width = ((60 - remaining) / 60 * 100) + "%";
+  $("survivalTimerText").textContent = "킹 슬라임 등장까지 " + remaining + "초";
+  $("bossHealthPanel").hidden = !state.bossSpawned || !boss;
   if (boss) {
     $("bossHealthText").textContent = boss.hp + " / 50";
     $("bossHealthFill").style.width = Math.max(0, boss.hp / 50 * 100) + "%";
   }
+  const mePlayer = state.players.find(p => p.id === me);
+  $("myHealthText").textContent = mePlayer ? mePlayer.hp + " / " + mePlayer.maxHp : "-- / 100";
+  $("myHealthFill").style.width = (mePlayer ? Math.max(0, mePlayer.hp / mePlayer.maxHp * 100) : 0) + "%";
+  $("teamHealthHud").hidden = state.mode !== "coop";
+  $("teamHealthHud").innerHTML = state.mode === "coop" ? state.players.filter(p => p.id !== me).map(p =>
+    '<div class="teamHpRow"><span>' + esc(p.name) + '</span><b>' + p.hp + '/' + p.maxHp + '</b><i><em style="width:' + Math.max(0, p.hp / p.maxHp * 100) + '%"></em></i></div>'
+  ).join("") : "";
 }
 function renderHud() {
   if (!state) return;
@@ -227,8 +238,9 @@ function loop() {
   frameDelta = Math.min(40, frameNow - (lastFrameAt || frameNow));
   lastFrameAt = frameNow;
   if (!state || !me || !state.started) return;
-  const dxRaw = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stickVec.x;
-  const dyRaw = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stickVec.y;
+  const bossIntro = Date.now() < bossAnnouncementUntil || !!state.bossIntro;
+  const dxRaw = bossIntro ? 0 : (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stickVec.x;
+  const dyRaw = bossIntro ? 0 : (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stickVec.y;
   let dx = dxRaw, dy = dyRaw;
   const len = Math.hypot(dx, dy);
   if (len > 1) { dx /= len; dy /= len; }
@@ -239,7 +251,7 @@ function loop() {
     lastMove = Date.now();
     socket.emit("move", { x: p.x + dx * 22, y: p.y + dy * 22 });
   }
-  autoAttack();
+  if (!bossIntro) autoAttack();
   draw();
 }
 
@@ -397,7 +409,7 @@ function draw() {
     ctx.restore();
   }
 
-  // Players with animated bobbing and a visible crystal staff.
+  // Adventurer characters with a weapon model that matches the equipped weapon.
   for (const p of state.players) {
     const isMe = p.id === me;
     const visual = isMe ? meVisual : smoothEntity("player", p);
@@ -408,75 +420,102 @@ function draw() {
     }, { d: Infinity, e: null }).e;
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
     const walking = visual.moving || (isMe && movingNow);
-    const walkPhase = now / (walking ? 92 : 310) + (p.x + p.y) * .012;
-    const bob = Math.sin(walkPhase) * (walking ? 3.4 : 1.1);
-    const stride = walking ? Math.sin(walkPhase) * 3.2 : 0;
-    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 10, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(q.x, q.y + bob);
-    ctx.scale(isMe ? facing : 1, 1);
-    // Simple human adventurer: clean silhouette, no animal features or hand-held clutter.
-    ctx.fillStyle = isMe ? "#426b9b" : "#687b9a";
-    ctx.beginPath();
-    ctx.moveTo(-9, -1); ctx.quadraticCurveTo(-13, 5, -11, 17 + stride);
-    ctx.lineTo(-7, 20 + stride); ctx.lineTo(-4, 9 + stride);
-    ctx.lineTo(4, 9 - stride); ctx.lineTo(7, 20 - stride);
-    ctx.lineTo(11, 17 - stride); ctx.quadraticCurveTo(13, 5, 9, -1);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#d9b18e";
-    ctx.beginPath(); ctx.arc(0, -9, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#493b36";
-    ctx.beginPath(); ctx.arc(0, -13, 9, Math.PI, Math.PI * 2); ctx.lineTo(8, -8); ctx.quadraticCurveTo(0, -14, -8, -7); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#242a35";
-    ctx.beginPath(); ctx.arc(-3, -9, 1.2, 0, Math.PI * 2); ctx.arc(3, -9, 1.2, 0, Math.PI * 2); ctx.fill();
-    if (p.armor) {
-      ctx.strokeStyle = "#e7d5a1"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.roundRect(-10, -1, 20, 18, 5); ctx.stroke();
+    const phase = now / (walking ? 92 : 310) + (p.x + p.y) * .012;
+    const bob = Math.sin(phase) * (walking ? 2.8 : 0.8);
+    const stride = walking ? Math.sin(phase) * 3.2 : 0;
+    ctx.fillStyle = "#14251f"; ctx.beginPath(); ctx.ellipse(q.x, q.y + 11, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+    // HP bar above each character.
+    ctx.fillStyle = "#251c1c"; ctx.fillRect(q.x - 18, q.y - 39, 36, 5);
+    ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
+    ctx.fillRect(q.x - 18, q.y - 39, 36 * Math.max(0, p.hp / p.maxHp), 5);
+    ctx.save(); ctx.translate(q.x, q.y + bob); ctx.rotate(angle);
+    // Back cloak and boots.
+    ctx.fillStyle = isMe ? "#315b82" : "#52627b";
+    ctx.beginPath(); ctx.moveTo(-9,-2); ctx.lineTo(-13,13); ctx.lineTo(-7,20); ctx.lineTo(0,15); ctx.lineTo(7,20); ctx.lineTo(13,13); ctx.lineTo(9,-2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#3b3029";
+    ctx.beginPath(); ctx.roundRect(-8,14 + stride,6,11,2); ctx.roundRect(2,14 - stride,6,11,2); ctx.fill();
+    // Tunic, belt and shoulder pads.
+    ctx.fillStyle = isMe ? "#d6a34f" : "#8795a6";
+    ctx.beginPath(); ctx.moveTo(-8,-3); ctx.lineTo(-10,13); ctx.lineTo(10,13); ctx.lineTo(8,-3); ctx.quadraticCurveTo(0,-8,-8,-3); ctx.fill();
+    ctx.fillStyle = "#68462d"; ctx.fillRect(-9,8,18,3);
+    ctx.fillStyle = "#f1cf83"; ctx.fillRect(-2,8,4,3);
+    ctx.fillStyle = "#d9b18e"; ctx.beginPath(); ctx.arc(0,-11,8.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#493b36"; ctx.beginPath(); ctx.arc(0,-14,9,Math.PI,Math.PI*2); ctx.lineTo(8,-8); ctx.quadraticCurveTo(0,-13,-8,-8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#242a35"; ctx.beginPath(); ctx.arc(-3,-10,1.1,0,Math.PI*2); ctx.arc(3,-10,1.1,0,Math.PI*2); ctx.fill();
+    if (p.armor) { ctx.strokeStyle="#f4dfaa"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.roundRect(-11,-3,22,18,5); ctx.stroke(); }
+    // Arms and weapon grip.
+    ctx.strokeStyle="#d9b18e"; ctx.lineWidth=3.5; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-7,0); ctx.lineTo(-11,8); ctx.moveTo(7,0); ctx.lineTo(12,5); ctx.stroke();
+    if (p.weapon === "sword") {
+      ctx.save(); ctx.translate(13,4); ctx.rotate(-.12);
+      ctx.strokeStyle="#704a2c"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(0,12); ctx.stroke();
+      ctx.strokeStyle="#e8bd68"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(-5,5); ctx.lineTo(5,5); ctx.stroke();
+      ctx.fillStyle="#dce8ef"; ctx.beginPath(); ctx.moveTo(-2,3); ctx.lineTo(-3,-19); ctx.lineTo(0,-25); ctx.lineTo(3,-19); ctx.lineTo(2,3); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle="#fff"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(0,0); ctx.stroke(); ctx.restore();
+    } else if (p.weapon === "bow") {
+      ctx.save(); ctx.translate(13,3); ctx.rotate(-.12);
+      ctx.strokeStyle="#9a6336"; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(-2,0,13,-Math.PI*.78,Math.PI*.78); ctx.stroke();
+      ctx.strokeStyle="#f1dfb6"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-11,-9); ctx.lineTo(1,0); ctx.lineTo(-11,9); ctx.stroke();
+      ctx.strokeStyle="#d7dce3"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(-3,0); ctx.lineTo(15,0); ctx.stroke(); ctx.fillStyle="#d7dce3"; ctx.beginPath(); ctx.moveTo(17,0); ctx.lineTo(12,-3); ctx.lineTo(12,3); ctx.fill(); ctx.restore();
+    } else {
+      ctx.save(); ctx.translate(13,4); ctx.rotate(-.12);
+      ctx.strokeStyle="#76502e"; ctx.lineWidth=3.5; ctx.beginPath(); ctx.moveTo(0,14); ctx.lineTo(0,-21); ctx.stroke();
+      ctx.strokeStyle="#e5c17a"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-4,9); ctx.lineTo(4,9); ctx.stroke();
+      ctx.shadowColor="#7deaff"; ctx.shadowBlur=12; ctx.fillStyle="#91efff"; ctx.beginPath(); ctx.moveTo(0,-29); ctx.lineTo(6,-22); ctx.lineTo(0,-15); ctx.lineTo(-6,-22); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0; ctx.restore();
     }
-    ctx.strokeStyle = "#d9b18e"; ctx.lineWidth = 3; ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(-9, 1); ctx.lineTo(-13, 10 + stride);
-    ctx.moveTo(9, 1); ctx.lineTo(13, 10 - stride);
-    ctx.moveTo(-4, 18 + stride); ctx.lineTo(-5, 24 + stride);
-    ctx.moveTo(4, 18 - stride); ctx.lineTo(5, 24 - stride);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    if (Array.isArray(p.runes)) p.runes.slice(0, 2).forEach((rune, index) => {
-      const pulse = 3 + Math.sin(now / 180 + index * Math.PI) * .8;
-      ctx.fillStyle = rune === "flame-rune" ? "#ff9b58" : rune === "vampire-rune" ? "#e879a5" : "#8fe7ff";
-      ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.arc(index ? 13 : -13, 13, pulse, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
+    if (Array.isArray(p.runes)) p.runes.slice(0,2).forEach((rune,index)=>{
+      ctx.fillStyle=rune==="flame-rune"?"#ff9b58":rune==="vampire-rune"?"#e879a5":"#8fe7ff";
+      ctx.shadowColor=ctx.fillStyle; ctx.shadowBlur=7; ctx.beginPath(); ctx.arc(index?10:-10,12,3+Math.sin(now/180+index)*.7,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
     });
     ctx.restore();
-    ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(p.name, q.x, q.y - 27);
+    ctx.fillStyle="#fff"; ctx.font="bold 11px sans-serif"; ctx.textAlign="center";
+    ctx.shadowColor="#172016"; ctx.shadowBlur=4; ctx.fillText(p.name,q.x,q.y-45); ctx.shadowBlur=0;
   }
-  // Chest-only visual loop: splash, appear, open, vanish, then repeat.
+  // Single chest opening: ornate chest appears, opens once, fades away, then the next timer begins.
   if (chestEffect) {
-    const cycle = 3000, age = (now - chestEffect.born) % cycle, q = pos(chestEffect);
-    const fadeIn = Math.min(1, age / 250);
-    const fadeOut = age < 2250 ? 1 : Math.max(0, 1 - (age - 2250) / 350);
-    ctx.save();
-    ctx.globalAlpha = fadeIn * fadeOut;
-    if (age < 650) {
-      for (let i = 0; i < 16; i++) {
-        const angle = i * Math.PI * 2 / 16, travel = Math.min(age / 380, 1) * (20 + (i % 5) * 8);
-        ctx.fillStyle = i % 3 ? "#65e65d" : "#b5ff79";
-        ctx.beginPath(); ctx.arc(q.x + Math.cos(angle) * travel, q.y + Math.sin(angle) * travel, 3 + (i % 4), 0, Math.PI * 2); ctx.fill();
+    const age = now - chestEffect.born, q = pos(chestEffect);
+    const fadeIn = Math.min(1, age / 220), fadeOut = age < 2100 ? 1 : Math.max(0, 1 - (age - 2100) / 350);
+    ctx.save(); ctx.globalAlpha = fadeIn * fadeOut;
+    if (age < 520) {
+      for (let i=0;i<18;i++) {
+        const a=i*Math.PI*2/18, travel=Math.min(age/330,1)*(18+(i%4)*8);
+        ctx.fillStyle=i%2?"#8df16c":"#d7ff9b";
+        ctx.beginPath(); ctx.arc(q.x+Math.cos(a)*travel,q.y+Math.sin(a)*travel,2.5+(i%3),0,Math.PI*2); ctx.fill();
       }
     }
-    if (age >= 300 && age < 2250) {
-      const open = Math.max(0, Math.min(1, (age - 750) / 450));
-      ctx.translate(q.x, q.y);
-      ctx.fillStyle = "#75451f"; ctx.fillRect(-22, -5, 44, 27);
-      ctx.fillStyle = "#b87932"; ctx.fillRect(-22, -5 - open * 17, 44, 13);
-      ctx.fillStyle = "#f5d36a"; ctx.fillRect(-3, 4, 6, 10);
-      if (open > 0) {
-        ctx.globalAlpha *= open;
-        ctx.fillStyle = "#fff3a6"; ctx.beginPath(); ctx.arc(0, -24, 18 + open * 22, 0, Math.PI * 2); ctx.fill();
+    if (age >= 180 && age < 2450) {
+      const open=Math.max(0,Math.min(1,(age-650)/480));
+      ctx.save(); ctx.translate(q.x,q.y);
+      ctx.shadowColor="#f7d36d"; ctx.shadowBlur=age>650?22:8;
+      ctx.fillStyle="#42291b"; ctx.beginPath(); ctx.ellipse(0,17,31,8,0,0,Math.PI*2); ctx.fill();
+      // Reinforced lower chest with beveled corners.
+      const body=ctx.createLinearGradient(-25,0,25,0); body.addColorStop(0,"#71401f"); body.addColorStop(.45,"#c27a32"); body.addColorStop(1,"#653719");
+      ctx.fillStyle=body; ctx.beginPath(); ctx.roundRect(-27,-4,54,31,6); ctx.fill();
+      ctx.strokeStyle="#f1c66d"; ctx.lineWidth=3; ctx.stroke();
+      ctx.fillStyle="#e9bd61"; ctx.fillRect(-25,3,50,4); ctx.fillRect(-25,19,50,4);
+      ctx.fillStyle="#f5df9c"; ctx.fillRect(-4,1,8,22);
+      ctx.fillStyle="#81501f"; ctx.beginPath(); ctx.roundRect(-6,7,12,12,3); ctx.fill();
+      ctx.fillStyle="#ffe38a"; ctx.beginPath(); ctx.arc(0,12,2.5,0,Math.PI*2); ctx.fill();
+      // Hinged lid rotates open once.
+      ctx.save(); ctx.translate(0,-4); ctx.translate(0,0); ctx.rotate(-open*1.02);
+      ctx.fillStyle="#9a5a28"; ctx.beginPath(); ctx.roundRect(-27,-15,54,16,5); ctx.fill();
+      ctx.strokeStyle="#f4d27b"; ctx.lineWidth=3; ctx.stroke();
+      ctx.fillStyle="#d99b45"; ctx.fillRect(-21,-12,42,4);
+      ctx.restore();
+      if (open>0) {
+        const glow=ctx.createRadialGradient(0,-12,2,0,-12,45+open*14);
+        glow.addColorStop(0,"#fff9c5"); glow.addColorStop(.35,"#ffe27b99"); glow.addColorStop(1,"#ffcf3300");
+        ctx.globalAlpha*=open; ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,-12,60,0,Math.PI*2); ctx.fill();
+        ctx.globalAlpha*=.9; ctx.fillStyle="#fff3b0"; ctx.font="bold 18px sans-serif"; ctx.textAlign="center"; ctx.fillText("✦",0,-33-open*12);
       }
+      ctx.restore();
     }
     ctx.restore();
+    if (age >= 2450 && !chestResetSent) {
+      chestResetSent = true;
+      chestEffect = null;
+      socket.emit("bossCycleReset");
+    }
   }
   drawMinimap();
 }
