@@ -452,7 +452,7 @@ function draw() {
     ctx.fillStyle = "#251c1c"; ctx.fillRect(q.x - 18, q.y - 39, 36, 5);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
     ctx.fillRect(q.x - 18, q.y - 39, 36 * Math.max(0, p.hp / p.maxHp), 5);
-    ctx.save(); ctx.translate(q.x, q.y + bob); ctx.rotate(angle);
+    ctx.save(); ctx.translate(q.x, q.y + bob);
     // Back cloak and boots.
     ctx.fillStyle = isMe ? "#315b82" : "#52627b";
     ctx.beginPath(); ctx.moveTo(-9,-2); ctx.lineTo(-13,13); ctx.lineTo(-7,20); ctx.lineTo(0,15); ctx.lineTo(7,20); ctx.lineTo(13,13); ctx.lineTo(9,-2); ctx.closePath(); ctx.fill();
@@ -466,7 +466,6 @@ function draw() {
     ctx.fillStyle = "#d9b18e"; ctx.beginPath(); ctx.arc(0,-11,8.5,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = "#493b36"; ctx.beginPath(); ctx.arc(0,-14,9,Math.PI,Math.PI*2); ctx.lineTo(8,-8); ctx.quadraticCurveTo(0,-13,-8,-8); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#242a35"; ctx.beginPath(); ctx.arc(-3,-10,1.1,0,Math.PI*2); ctx.arc(3,-10,1.1,0,Math.PI*2); ctx.fill();
-    if (p.armor) { ctx.strokeStyle="#f4dfaa"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.roundRect(-11,-3,22,18,5); ctx.stroke(); }
     // Arms and weapon grip.
     ctx.strokeStyle="#d9b18e"; ctx.lineWidth=3.5; ctx.lineCap="round";
     ctx.beginPath(); ctx.moveTo(-7,0); ctx.lineTo(-11,8); ctx.moveTo(7,0); ctx.lineTo(12,5); ctx.stroke();
