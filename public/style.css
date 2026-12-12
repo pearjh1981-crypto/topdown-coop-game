@@ -1032,3 +1032,12 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 #game .menuPartyPlayer small{margin-left:4px;color:#f5d68e}
 #game .menuLeaveButton{width:100%;margin-top:10px;padding:11px;border:2px solid #ffb4a7;border-radius:8px;background:linear-gradient(180deg,#e65a4c,#a92e2a);color:#fff;font-weight:900;font-size:14px}
 @media(max-width:650px){#game .gameMenuButton{top:8px;right:8px;width:42px;height:40px}#game .gameMenuPanel{top:54px;right:8px}}
+
+
+/* Use centered CSS-drawn menu glyphs to prevent font-glyph overflow. */
+#game .gameMenuButton{position:absolute;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;padding:0!important;line-height:0!important;font-size:0!important}
+#game .gameMenuButton::before{content:"";display:block;width:23px;height:18px;background:linear-gradient(#fff,#fff) top/23px 3px no-repeat,linear-gradient(#fff,#fff) center/23px 3px no-repeat,linear-gradient(#fff,#fff) bottom/23px 3px no-repeat;pointer-events:none}
+#game .gameMenuHeader button{position:relative;display:block;flex:0 0 32px;box-sizing:border-box;overflow:hidden;padding:0!important;line-height:0!important;font-size:0!important}
+#game .gameMenuHeader button::before,#game .gameMenuHeader button::after{content:"";position:absolute;left:7px;top:14px;width:18px;height:2.5px;border-radius:2px;background:#fff;transform-origin:center;pointer-events:none}
+#game .gameMenuHeader button::before{transform:rotate(45deg)}
+#game .gameMenuHeader button::after{transform:rotate(-45deg)}
