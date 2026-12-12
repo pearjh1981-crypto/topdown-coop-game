@@ -77,7 +77,7 @@ socket.on("connect_error", error => {
     $("roomActions").hidden = true; $("authPanel").hidden = false;
   }
 });
-if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = true; $("signedName").textContent = "저장된 계정"; $("homeUsername").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); loadPersistentInventory(); }
+if (authToken) { $("username").value = ""; $("authPanel").hidden = true; $("roomActions").hidden = false; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = false; $("signedName").textContent = "저장된 계정"; $("homeUsername").textContent = "저장된 계정"; socket.auth = { token: authToken }; socket.connect(); loadPersistentInventory(); }
 $("startGame").onclick = () => socket.emit("startRoom", r => {
   if (!r.ok) $("waitingMsg").textContent = r.error;
 });
@@ -482,7 +482,7 @@ function hideMainScreens() {
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
-  $("bottomNav").hidden = true;
+  $("bottomNav").hidden = !["home", "equipment", "menu"].includes(view);
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "menu") $("menuScreen").hidden = false;
