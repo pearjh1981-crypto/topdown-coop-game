@@ -691,6 +691,13 @@ io.on("connection", socket => {
     if (!r) return cb({ ok: false, error: "방을 찾을 수 없습니다." });
     if (r.hostId !== socket.id) return cb({ ok: false, error: "방장만 시작할 수 있습니다." });
     if (r.started) return cb({ ok: false, error: "이미 시작된 게임입니다." });
+    // 매 판 시작 시 모든 참가자의 HP를 기본 체력 10으로 회복합니다.
+    for (const player of r.players.values()) {
+      player.maxHp = 10;
+      player.hp = 10;
+      player.lastAttack = 0;
+      savePlayer(player);
+    }
     // 맵은 방장이 홈 화면에서 방 생성 시 선택한 값으로 고정합니다.
     r.started = true; r.startedAt = Date.now(); r.runStartedAt = Date.now(); startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
   });

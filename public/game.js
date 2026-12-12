@@ -586,7 +586,8 @@ window.addEventListener("resize", resizeArena);
 resizeArena();
 loop();
 
-$("gameExitButton").onclick = () => $("leaveGame").click();
+// 나가기 버튼도 바로 홈으로 이동하지 않고 결과 화면을 먼저 보여줍니다.
+$("gameExitButton").onclick = () => showDefeatScreen();
 
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
