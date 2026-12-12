@@ -473,6 +473,3 @@ body:has(#homeScreen:not([hidden])){background:#0874b5;color:#fff}
 
 /* Keep the requested quick navigation visible during the original arena view. */
 #bottomNav:not([hidden]){z-index:1200}
-#game:not([hidden]){padding-bottom:76px;box-sizing:border-box}
-#game .arenaWrap{height:calc(100dvh - 76px - 58px);}
-@media(max-width:650px){#game .arenaWrap{height:calc(100dvh - 76px - 52px)}}
