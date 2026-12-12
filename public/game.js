@@ -573,6 +573,7 @@ let selectedMap="forest";
 document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{selectedMap=b.dataset.map;document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));}));
 $("homeSocial").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="소셜";renderFriendsPanel();};
 $("homeSettings").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="설정";renderThemeSettings();};
+$("closeSocialSettings").onclick=()=>{showMainView("home");};
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
