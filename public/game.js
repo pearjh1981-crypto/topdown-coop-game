@@ -154,9 +154,19 @@ function showDefeatScreen() {
   const mePlayer = state.players.find(p => p.id === me);
   $("defeatTime").textContent = minutes + ":" + seconds;
   $("defeatTimeStat").textContent = minutes + ":" + seconds;
-  $("defeatMap").textContent = state.map === "ruins" ? "고대 유적" : "숲";
-  $("defeatGold").textContent = String(mePlayer?.coins || 0);
-  $("defeatXp").textContent = String(mePlayer?.xp || 0);
+  const mapId = state.map === "ruins" ? "ruins" : "forest";
+  $("defeatOverlay").dataset.map = mapId;
+  $("defeatMap").textContent = mapId === "ruins" ? "고대 유적" : "숲";
+  $("defeatGold").textContent = Number(mePlayer?.coins || 0).toLocaleString("ko-KR");
+  $("defeatXp").textContent = Number(mePlayer?.xp || 0).toLocaleString("ko-KR");
+  const weaponNames = { sword:"검", staff:"마법 지팡이", bow:"활" };
+  const ownedWeapons = Array.isArray(mePlayer?.ownedWeapons) ? mePlayer.ownedWeapons : [];
+  const weapons = [...new Set(ownedWeapons)].filter(key => weaponNames[key]);
+  const currentWeapon = mePlayer?.weapon && weaponNames[mePlayer.weapon] ? mePlayer.weapon : null;
+  $("defeatWeapons").innerHTML = [
+    '<div class="defeatWeaponGroup"><span>이번 판 사용 무기</span><b>' + (currentWeapon ? weaponNames[currentWeapon] : "정보 없음") + '</b></div>',
+    '<div class="defeatWeaponGroup"><span>보유 무기</span><b>' + (weapons.length ? weapons.map(key => weaponNames[key]).join(" · ") : "없음") + '</b></div>'
+  ].join("");
   closeGameMenu();
   $("defeatOverlay").hidden = false;
   $("teamHealthHud").hidden = true;
