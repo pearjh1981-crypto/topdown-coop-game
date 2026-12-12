@@ -128,7 +128,7 @@ function renderHud() {
   if (!state) return;
   $("players").textContent = state.players.length + " / 5";
   $("waitingCount").textContent = state.players.length + " / 5";
-  if ($("mapVoteChosen")) $("mapVoteChosen").textContent = "시작 맵: " + ({forest:"잊혀진 숲",ruins:"고대 폐허",park:"도시 공원"}[state.map]||"잊혀진 숲");
+  if ($("mapVoteChosen")) $("mapVoteChosen").textContent = "시작 맵: " + ({forest:"잊혀진 숲",ruins:"고대 폐허"}[state.map]||"잊혀진 숲");
   if ($("mapVotePlayers")) $("mapVotePlayers").textContent = "협동 모드 · " + state.players.length + " / 5명";
   if (currentRoomMode === "coop" && $("startAfterVote")) {
     $("startAfterVote").hidden = state.hostId !== me;
@@ -427,7 +427,7 @@ loop();
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
   state = null; me = null; document.body.classList.remove("in-game");
-  $("game").hidden = true; $("waitingRoom").hidden = true; $("lobby").hidden = true; $("homeScreen").hidden = false; $("bottomNav").hidden = true; activeMainView = "home";
+  showMainView("home");
   $("lobbyMsg").textContent = "진행 상황을 저장했어요. 새 방에 들어가면 이어서 플레이할 수 있어요.";
 });
 
@@ -618,8 +618,8 @@ $("copyMapRoomCode").onclick=async()=>{
 };
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
 let selectedMap="forest";
-const homeMaps=[{id:"forest",name:"잊혀진 숲",desc:"기본 생존 맵"},{id:"ruins",name:"고대 폐허",desc:"돌길과 유적"},{id:"park",name:"도시 공원",desc:"밝은 잔디 지형"}];
-function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[0];$("homeMapName").textContent=m.name;$("homeMapDesc").textContent=m.desc;}
+const homeMaps=[{id:"forest",name:"잊혀진 숲",desc:"나무가 우거진 생존 지역"},{id:"ruins",name:"고대 폐허",desc:"오래된 석조 유적 지역"}];
+function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[0];selectedMap=m.id;$("homeMapName").textContent=m.name;$("homeMapDesc").textContent=m.desc;$("homeScreen").classList.toggle("map-ruins",m.id==="ruins");$("homeScreen").classList.toggle("map-forest",m.id==="forest");}
 $("homeMapPrev").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+homeMaps.length-1)%homeMaps.length].id;renderHomeMap();};
 $("homeMapNext").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+1)%homeMaps.length].id;renderHomeMap();};
 renderHomeMap();
