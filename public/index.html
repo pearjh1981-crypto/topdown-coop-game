@@ -31,26 +31,24 @@
 
 <section id="homeScreen" class="homeScreen" hidden>
 <div class="homeTop"><div class="homeProfile"><span class="homeAvatar">👤</span><div><small>PLAYER</small><b id="homeUsername">모험가</b></div></div><div class="homeResources"><span>기력 <b>30/30</b></span><span>🪙 <b id="homeCoins">0</b></span><span>💎 <b>0</b></span><button id="homeSettingsCard" class="homeTopSettings" aria-label="설정">⚙️</button></div></div>
-<div class="homeSide homeSideRight"><button id="homeSocialCard" class="homeSideCard"><span>🧑‍🤝‍🧑</span><b>친구</b><small>친구·거래</small></button></div>
-<div class="homeScene"><div class="homeCloud cloudOne"></div><div class="homeCloud cloudTwo"></div><div class="homePath"></div><div class="homeHero">🧙</div><div class="homeMapPicker"><button id="homeMapPrev" aria-label="이전 맵">◀</button><div><b id="homeMapName">잊혀진 숲</b><small id="homeMapDesc">기본 생존 맵</small></div><button id="homeMapNext" aria-label="다음 맵">▶</button></div></div>
+
+<div class="homeScene"><div class="homeCloud cloudOne"></div><div class="homeCloud cloudTwo"></div><div class="homePath"></div><div class="homeHero">🧙</div></div>
 <div class="homeStartArea"><button id="homeStart" class="homeStart"><b>모험 시작!</b><small>선택한 맵으로 출발</small></button></div>
 
 </section>
-<section id="modeSelect" class="panel featureScreen modeSelect" hidden>
-  <h2>게임 모드 선택</h2>
-  <button id="soloMode" class="modeCard">싱글 플레이 <small>혼자서 생존에 도전</small></button>
-  <button id="coopMode" class="modeCard">협동 모드 <small>최대 5명이 함께 플레이</small></button>
-  <div class="joinByCode"><input id="modeRoomCode" maxlength="6" placeholder="친구의 방 코드"><button id="joinFromMode" class="secondaryButton">친구 방 참가</button></div>
-  <button id="modeCancel" class="secondaryButton">취소</button>
+<section id="modeSelect" class="modeSelectOverlay" hidden>
+  <div class="modeDialog">
+    <h2>게임 모드 선택</h2>
+    <div class="popupMapPicker"><button id="homeMapPrev" aria-label="이전 맵">◀</button><div><b id="homeMapName">잊혀진 숲</b><small id="homeMapDesc">나무가 우거진 생존 지역</small></div><button id="homeMapNext" aria-label="다음 맵">▶</button></div>
+    <button id="soloMode" class="modeCard">싱글 플레이 <small>혼자서 생존에 도전</small></button>
+    <button id="coopMode" class="modeCard">협동 모드 <small>최대 5명이 함께 플레이</small></button>
+    <div class="joinByCode"><input id="modeRoomCode" maxlength="6" placeholder="친구의 방 코드"><button id="joinFromMode" class="secondaryButton">친구 방 참가</button></div>
+    <button id="modeCancel" class="secondaryButton">취소</button>
+  </div>
 </section>
 <section id="mapVoteScreen" class="panel featureScreen mapVoteScreen" hidden>
   <h2>협동 대기실</h2><p id="mapVotePlayers">모드를 불러오는 중</p><div class="roomCodeBox">내 방 코드 <b id="mapVoteRoomCode">------</b><button id="copyMapRoomCode" class="secondaryButton">코드 복사</button></div>
-  <div class="mapCards">
-    <button data-map="forest" class="mapCard selected"><span>🌲</span><b>잊혀진 숲</b><small>기본 생존 맵</small></button>
-    <button data-map="ruins" class="mapCard"><span>🏛️</span><b>고대 폐허</b><small>돌길과 유적</small></button>
-    <button data-map="park" class="mapCard"><span>🌳</span><b>도시 공원</b><small>밝은 잔디 지형</small></button>
-  </div>
-  <p id="mapVoteChosen">방장이 홈 화면에서 선택한 맵으로 시작합니다.</p><p id="mapVoteCounts" hidden></p>
+  <p id="mapVoteChosen" hidden></p><p id="mapVoteCounts" hidden></p>
   <button id="voteMapBtn" hidden></button>
   <label id="voteJoinLabel" hidden>친구 방 코드 <input id="voteRoomCode" maxlength="6" placeholder="방 코드 입력"></label>
   <button id="joinFromVote" hidden></button>
@@ -98,6 +96,7 @@
   <button id="navEquipment"><span>⚔</span>장비</button>
   <button id="navPlay" class="navPlay"><span>⌂</span>홈</button>
   <button id="navCodex"><span>📖</span>도감</button>
+  <button id="navFriends"><span>🧑‍🤝‍🧑</span>친구</button>
 </nav>
 
 <section id="waitingRoom" class="panel" hidden>
@@ -110,29 +109,10 @@
 </section>
 
 <section id="game" hidden>
-  <div class="hud">
-    <div class="stat"><small>MODE</small><b>생존</b></div>
-    <div class="stat"><small>PLAYERS</small><b id="players">1 / 5</b></div>
-    <div class="stat"><small>COINS</small><b id="coins">0</b></div>
-    <div class="stat"><small>ROOM</small><b id="roomLabel">------</b></div>
-    <button id="leaveGame" class="leaveButton">저장 후 나가기</button>
-  </div>
   <div class="arenaWrap">
     <canvas id="arena" width="900" height="600"></canvas>
-    <div class="miniMapWrap"><span>MAP</span><canvas id="minimap" width="150" height="100"></canvas></div>
-    <div class="hint">WASD / 방향키로 이동 · 공격은 자동으로 진행</div>
   </div>
-  <div class="mobileControls">
-    <div id="stick" class="stick"><div id="knob"></div></div>
-    <div class="autoAttack">자동 공격 중</div>
-  </div>
-  <div class="party" id="party"></div>
-  <div class="runLoadout" id="runLoadout" aria-label="현재 장착 장비">
-    <span id="runWeapon">무기 · 마법 지팡이</span>
-    <span id="runArmor">갑옷 · 없음</span>
-    <span id="runRunes">룬 · 없음</span>
-    
-  </div>
+  <div class="mobileControls"><div id="stick" class="stick"><div id="knob"></div></div></div>
 </section>
 </div>
 <script src="/socket.io/socket.io.js"></script>

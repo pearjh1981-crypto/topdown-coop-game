@@ -765,3 +765,35 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 .modeSelect.map-forest,.modeSelect.map-ruins{background:transparent;border-color:transparent;box-shadow:none}
 .modeSelect.map-forest h2,.modeSelect.map-forest .joinByCode{color:#f0ffe5}
 .modeSelect.map-ruins h2,.modeSelect.map-ruins .joinByCode{color:#fff4e9}
+
+/* Home play popup: dim the still-visible home scene and block background input. */
+#modeSelect.modeSelectOverlay[hidden]{display:none!important}
+#modeSelect.modeSelectOverlay:not([hidden]){
+  position:fixed;inset:0;z-index:60;display:grid;place-items:center;
+  width:100%;height:100dvh;max-width:none;margin:0;padding:20px;overflow:auto;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+#modeSelect.modeSelectOverlay:before{
+  content:"";position:fixed;inset:0;background:#10180fc2;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:0;
+}
+#modeSelect .modeDialog{
+  position:relative;z-index:1;width:min(100%,470px);max-height:calc(100dvh - 36px);
+  overflow:auto;padding:22px;border:4px solid #8d5b32;border-radius:20px;
+  background:linear-gradient(145deg,#fff0c8,#e8c98c);color:#49301e;
+  box-shadow:0 8px 0 #57371f,0 18px 35px #102b1d88;
+}
+#modeSelect .modeDialog h2{margin:0 0 14px;text-align:center;color:#57351f}
+.popupMapPicker{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:8px;margin:0 0 14px;padding:10px;border:2px solid #bd9258;border-radius:14px;background:#fff5dc;text-align:center}
+.popupMapPicker div{display:grid;gap:3px;min-width:0}
+.popupMapPicker b{font-size:17px;color:#57351f}
+.popupMapPicker small{font-size:11px;color:#795b3b}
+.popupMapPicker button{padding:8px 4px}
+#modeSelect .modeCard{margin:9px 0}
+#modeSelect .joinByCode{margin-top:12px}
+#bottomNav{grid-template-columns:repeat(4,minmax(0,1fr))}
+#bottomNav button{min-width:0;padding:8px 4px;font-size:11px}
+#game .hud,#game .miniMapWrap,#game .hint,#game .autoAttack,#game .party,#game .runLoadout,#game #leaveGame{display:none!important}
+#game .mobileControls{display:block;position:absolute;z-index:6;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:110px;height:110px;pointer-events:none}
+#game .mobileControls .stick{display:block;pointer-events:auto;width:104px;height:104px}
+@media(max-width:650px){#modeSelect .modeDialog{padding:16px;width:min(100%,420px)}}

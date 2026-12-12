@@ -92,20 +92,15 @@ function result(r) {
   $("modeSelect").hidden = true;
   $("mapVoteScreen").hidden = true;
   $("game").hidden = true;
-  $("waitingRoom").hidden = true;
-  $("mapVoteScreen").hidden = false;
-  $("mapVoteRoomCode").textContent = r.code || "------";
-  $("mapVoteMsg").textContent = "방장이 홈 화면에서 선택한 맵으로 시작할 수 있어.";
-  $("voteMapBtn").hidden = true;
-  $("joinFromVote").hidden = true;
-  $("startAfterVote").hidden = currentRoomMode === "solo";
+  $("waitingRoom").hidden = currentRoomMode === "solo";
+  $("waitingCode").textContent = r.code || "------";
+  $("bottomNav").hidden = true;
+  activeMainView = currentRoomMode === "solo" ? "game" : "waiting";
   if (currentRoomMode === "solo") {
     socket.emit("startRoom", startResult => {
-      if (!startResult?.ok) $("mapVoteMsg").textContent = startResult?.error || "게임을 시작하지 못했어요.";
+      if (!startResult?.ok) $("lobbyMsg").textContent = startResult?.error || "게임을 시작하지 못했어요.";
     });
   }
-  activeMainView = currentRoomMode === "solo" ? "game" : "mapVote";
-  $("bottomNav").hidden = true;
 }
 
 socket.on("state", s => {
@@ -128,13 +123,11 @@ function renderHud() {
   if (!state) return;
   $("players").textContent = state.players.length + " / 5";
   $("waitingCount").textContent = state.players.length + " / 5";
-  if ($("mapVoteChosen")) $("mapVoteChosen").textContent = "시작 맵: " + ({forest:"잊혀진 숲",ruins:"고대 폐허"}[state.map]||"잊혀진 숲");
   if ($("mapVotePlayers")) $("mapVotePlayers").textContent = "협동 모드 · " + state.players.length + " / 5명";
   if (currentRoomMode === "coop" && $("startAfterVote")) {
     $("startAfterVote").hidden = state.hostId !== me;
     $("startAfterVote").disabled = false;
     $("startAfterVote").textContent = "선택한 맵으로 게임 시작";
-    if (state.hostId !== me) $("mapVoteMsg").textContent = "방장이 선택한 맵으로 시작할 때까지 기다려 주세요.";
   }
   $("waitingPlayers").innerHTML = state.players.map(p =>
     '<div class="waitingPlayer"><span>✦ ' + esc(p.name) + '</span>' +
@@ -600,7 +593,8 @@ async function equipSelectedItem(){
 $("navEquipment").onclick=()=>showMainView("equipment");
 $("navCodex").onclick=()=>showMainView("codex");
 $("navPlay").onclick=()=>showMainView("home");
-$("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=true; };
+$("navFriends").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
+$("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=false; };
 $("soloMode").onclick=()=>socket.emit("createRoom",{mode:"solo",map:selectedMap},result);
 $("coopMode").onclick=()=>socket.emit("createRoom",{mode:"coop",map:selectedMap},result);
 $("modeCancel").onclick=()=>{ $("modeSelect").hidden=true; $("homeScreen").hidden=false; };
@@ -623,7 +617,6 @@ function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[
 $("homeMapPrev").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+homeMaps.length-1)%homeMaps.length].id;renderHomeMap();};
 $("homeMapNext").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+1)%homeMaps.length].id;renderHomeMap();};
 renderHomeMap();
-$("homeSocialCard").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
 $("homeSettingsCard").onclick=()=>showMainView("settings");
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
