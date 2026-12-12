@@ -90,17 +90,20 @@ function result(r) {
   $("lobby").hidden = true;
   $("homeScreen").hidden = true;
   $("modeSelect").hidden = true;
-  activeMainView = "mapVote";
-  $("mapVoteScreen").hidden = false;
-  $("voteRoomCode").value = r.code;
-  const solo = currentRoomMode === "solo";
-  $("mapVoteMsg").textContent = solo ? "맵을 선택한 뒤 바로 시작할 수 있어." : (r.isHost ? "맵에 투표하고, 방장이 원할 때 시작할 수 있어. 모두 투표할 필요는 없어." : "원하는 맵에 투표해 줘. 방장이 시작하면 투표 결과로 출발해.");
-  $("startAfterVote").hidden = !r.isHost;
-  $("startAfterVote").textContent = solo ? "선택한 맵으로 시작" : "투표 결과로 시작";
-  $("voteMapBtn").hidden = solo;
-  $("voteRoomCode").parentElement.hidden = solo;
-  $("joinFromVote").hidden = solo;
+  $("mapVoteScreen").hidden = true;
+  $("game").hidden = true;
+  $("waitingRoom").hidden = false;
+  $("waitingCode").textContent = r.code || "------";
+  $("waitingMsg").textContent = currentRoomMode === "solo"
+    ? "싱글 플레이를 준비하고 있어..."
+    : "친구에게 방 코드를 알려 주고, 준비되면 게임 시작을 눌러 줘.";
+  activeMainView = "waiting";
   $("bottomNav").hidden = true;
+  if (currentRoomMode === "solo") {
+    socket.emit("startRoom", response => {
+      if (!response?.ok) $("waitingMsg").textContent = response?.error || "게임을 시작하지 못했어요. 다시 시도해 주세요.";
+    });
+  }
 }
 
 socket.on("state", s => {
