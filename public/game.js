@@ -425,15 +425,9 @@ $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
 
 let activeMainView = "lobby";
 let currentRoomMode = "coop";
-let currentTheme = localStorage.getItem("endlessHunterTheme") === "light" ? "light" : "dark";
-function applyTheme(theme) {
-  currentTheme = theme === "light" ? "light" : "dark";
-  document.body.dataset.theme = currentTheme;
-  localStorage.setItem("endlessHunterTheme", currentTheme);
-}
-applyTheme(currentTheme);
-function renderThemeSettings() {
-  $("menuDetail").innerHTML = '<div><b>화면 테마</b><p>원하는 배경 테마를 선택해 줘.</p><div class="themeChoices"><button type="button" data-theme-choice="dark" class="' + (currentTheme === "dark" ? "active" : "") + '">🌙 블랙</button><button type="button" data-theme-choice="light" class="' + (currentTheme === "light" ? "active" : "") + '">☀️ 화이트</button></div><small class="themeHint">선택한 테마는 다음 접속에도 유지돼.</small></div>';
+function renderAccountSettings() {
+  $("menuDetail").innerHTML = '<div class="accountSettings"><h3>모험가 설정</h3><p>계정 정보와 접속 설정을 관리할 수 있어.</p><div class="accountBadge">🌿 ENDLESS HUNTER · 모험가의 기록</div><button id="menuLogout" class="secondaryButton">로그아웃</button></div>';
+  const logout = $("menuLogout"); if (logout) logout.onclick = () => $("logout").click();
 }
 let inventoryCategory = "weapon";
 let inventoryItems = { weapon: [], armor: [], rune: [] };
@@ -605,21 +599,18 @@ $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").val
 let selectedMap="forest";
 document.querySelectorAll("[data-map]").forEach(b=>b.addEventListener("click",()=>{selectedMap=b.dataset.map;document.querySelectorAll("[data-map]").forEach(x=>x.classList.toggle("selected",x===b));}));
 $("homeSocial").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="소셜";renderFriendsPanel();};
-$("homeSettings").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="설정";renderThemeSettings();};
+$("homeSocialCard").onclick=()=>$("homeSocial").click();
+$("homeCodexCard").onclick=()=>showMainView("codex");
+$("homeSettings").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="설정";renderAccountSettings();};
 $("closeSocialSettings").onclick=()=>{showMainView("home");};
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
 $("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
 $("equipSelected").addEventListener("click",equipSelectedItem);
-$("menuDetail").addEventListener("click", e => {
-  const choice = e.target.closest("[data-theme-choice]");
-  if (!choice) return;
-  applyTheme(choice.dataset.themeChoice);
-  renderThemeSettings();
-});
+
 document.querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{
   const content={friends:"친구 검색 및 요청을 불러오는 중...",trades:"거래 요청을 불러오는 중...",settings:"",account:'로그인 계정: '+($("signedName").textContent||"")+'<br><button id="menuLogout" class="secondaryButton">로그아웃</button>'};
-  if(b.dataset.menu==="settings"){renderThemeSettings();return;}
+  if(b.dataset.menu==="settings"){renderAccountSettings();return;}
   if(b.dataset.menu==="friends"){renderFriendsPanel();return;}
   if(b.dataset.menu==="trades"){renderFriendsPanel(true);return;}
   $("menuDetail").innerHTML=content[b.dataset.menu];
