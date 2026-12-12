@@ -25,7 +25,11 @@ const HERO_REFERENCE_LAYERS = [
   ["#FBCAA9", new Path2D("M135,224L131,233L131,243L134,250L139,256L150,261L165,257L175,257L169,245L166,235L165,234L158,235L155,232L153,227L152,216L143,218ZM199,215L197,261L238,272L253,275L259,275L260,276L267,276L268,277L300,277L301,276L313,275L339,268L343,262L344,252L345,251L346,219L330,188L305,213L290,223L269,232L263,231L259,226L258,209L257,208L257,183L231,199ZM322,208L331,210L337,216L341,228L341,241L339,250L337,254L330,261L326,263L318,263L314,261L307,253L305,246L305,227L307,220L316,210ZM236,208L241,208L250,212L254,216L258,225L258,245L256,251L250,259L243,263L232,263L225,259L221,254L218,246L218,226L222,217L227,212Z")],
   ["#F5F2F2", new Path2D("M534,134L492,154L490,154L473,163L428,268L419,287L420,289L430,294L483,175L486,173L490,173L505,169L510,169Z")],
 ];
-function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0) {
+const weaponSprite = new Image();
+weaponSprite.src = "/weapons.svg";
+const WEAPON_FRAME_X = { sword: 0, staff: 128, bow: 256 };
+
+function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, weapon = "sword") {
   const scale = targetWidth / 558;
   const height = 512 * scale;
   const top = footY - height + bob;
@@ -38,6 +42,28 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0) {
     ctx.fillStyle = color;
     ctx.fill(path, "evenodd");
   }
+
+  // Remove the sword that was part of the original reference; the selected weapon is a separate layer.
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath();
+  ctx.moveTo(385, 116); ctx.lineTo(558, 116); ctx.lineTo(558, 426);
+  ctx.lineTo(390, 426); ctx.lineTo(385, 398); ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Draw the selected weapon from the supplied three-weapon artwork.
+  const frameX = WEAPON_FRAME_X[weapon] ?? WEAPON_FRAME_X.sword;
+  if (weaponSprite.complete && weaponSprite.naturalWidth) {
+    ctx.drawImage(weaponSprite, frameX, 0, 128, 180, 397, 132, 154, 235);
+  }
+
+  // Rebuild the empty gauntlet over the weapon handle so the hero visibly grips it.
+  ctx.fillStyle = "#080708";
+  ctx.beginPath(); ctx.ellipse(394, 366, 29, 31, -0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#3c292e";
+  ctx.beginPath(); ctx.ellipse(394, 366, 21, 23, -0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#080708"; ctx.lineWidth = 8; ctx.stroke();
   ctx.restore();
   return { top, height };
 }
@@ -627,9 +653,15 @@ function draw() {
     const phase = now / (walking ? 92 : 310) + (p.x + p.y) * .012;
     const bob = Math.sin(phase) * (walking ? 2.8 : 0.8);
     const stride = walking ? Math.sin(phase) * 3.2 : 0;
-    // Draw the full vector-traced reference silhouette, including the sword from the supplied art.
+    // Slight alternating lean and vertical bounce create a readable walk cycle.
     const heroWidth = Math.min(190, Math.max(150, viewW * 0.268));
-    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, bob);
+    const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon) ? p.weapon : (isMe ? currentWeapon : "sword");
+    ctx.save();
+    ctx.translate(q.x + stride * 0.42, q.y + 61);
+    ctx.rotate(walking ? Math.sin(phase) * 0.035 : 0);
+    ctx.translate(-q.x, -(q.y + 61));
+    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, bob, heldWeapon);
+    ctx.restore();
     ctx.fillStyle = "#251c1c";
     ctx.fillRect(q.x - 24, heroBounds.top - 8, 48, 6);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
