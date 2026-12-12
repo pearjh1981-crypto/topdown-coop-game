@@ -7,17 +7,24 @@ const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 
 const heroWalkAtlas = new Image();
 heroWalkAtlas.decoding = "async";
 heroWalkAtlas.src = "/hero-walk.png?v=78";
-const weaponArt = new Image();
-weaponArt.decoding = "async";
-weaponArt.src = "/weapons.svg?v=78";
+const weaponImages = {
+  sword: new Image(),
+  staff: new Image(),
+  bow: new Image()
+};
+weaponImages.sword.decoding = "async";
+weaponImages.staff.decoding = "async";
+weaponImages.bow.decoding = "async";
+weaponImages.sword.src = "/weapon-sword.png?v=79";
+weaponImages.staff.src = "/weapon-staff.png?v=79";
+weaponImages.bow.src = "/weapon-bow.png?v=79";
 const HERO_FRAME_WIDTH = 128;
 const HERO_FRAME_HEIGHT = 156;
 const HERO_WALK_FRAME_COUNT = 8;
-const WEAPON_FRAME_X = { sword: 0, staff: 128, bow: 256 };
 const WEAPON_HOLD = {
-  sword: { x: 81, y: 66, w: 56, h: 76 },
-  staff: { x: 82, y: 57, w: 54, h: 80 },
-  bow: { x: 77, y: 70, w: 56, h: 76 }
+  sword: { x: 82, y: 42, w: 48, h: 60 },
+  staff: { x: 82, y: 34, w: 48, h: 68 },
+  bow: { x: 62, y: 51, w: 66, h: 76 }
 };
 function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame = 0, weapon = "sword") {
   const scale = targetWidth / HERO_FRAME_WIDTH;
@@ -29,9 +36,9 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
 
   // Put the selected weapon behind the hand so the hero appears to grip its handle.
   const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
-  const frameX = WEAPON_FRAME_X[weapon] ?? WEAPON_FRAME_X.sword;
-  if (weaponArt.complete && weaponArt.naturalWidth > 0) {
-    ctx.drawImage(weaponArt, frameX, 0, 128, 180, hold.x, hold.y, hold.w, hold.h);
+  const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
+  if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
+    ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
   }
 
   // Eight real poses alternate the legs, arms, and cape; no whole-sprite side-to-side wobble.
