@@ -421,6 +421,8 @@ window.addEventListener("resize", resizeArena);
 resizeArena();
 loop();
 
+$("gameExitButton").onclick = () => $("leaveGame").click();
+
 $("leaveGame").onclick = () => socket.emit("leaveRoom", response => {
   if (!response?.ok) return;
   state = null; me = null; document.body.classList.remove("in-game");
