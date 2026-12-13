@@ -49,7 +49,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
       const bowX = 104;
       const bowY = 64;
       // Remove near-white pixels from the bow cavity so the center is transparent.
-      if (!weaponImages.bowTintedCanvas && selectedWeaponArt.complete) {
+      if (!weaponImages.bowTransparentCanvas && selectedWeaponArt.complete) {
         const tintCanvas = document.createElement("canvas");
         tintCanvas.width = selectedWeaponArt.naturalWidth;
         tintCanvas.height = selectedWeaponArt.naturalHeight;
@@ -64,9 +64,9 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
           }
         }
         tintCtx.putImageData(pixels, 0, 0);
-        weaponImages.bowTintedCanvas = tintCanvas;
+        weaponImages.bowTransparentCanvas = tintCanvas;
       }
-      const bowArt = weaponImages.bowTintedCanvas || selectedWeaponArt;
+      const bowArt = weaponImages.bowTransparentCanvas || selectedWeaponArt;
       ctx.save();
       ctx.translate(bowX * 2 + bowWidth, 0);
       ctx.scale(-1, 1);
