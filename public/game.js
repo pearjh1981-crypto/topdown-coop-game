@@ -42,7 +42,20 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
   const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
   const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
   if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
-    ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
+    if (weapon === "bow") {
+      // Mirror the bow artwork itself to match the hand grip; keep it compact.
+      const bowWidth = 31;
+      const bowHeight = 43;
+      const bowX = 104;
+      const bowY = 64;
+      ctx.save();
+      ctx.translate(bowX * 2 + bowWidth, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(selectedWeaponArt, bowX, bowY, bowWidth, bowHeight);
+      ctx.restore();
+    } else {
+      ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
+    }
   }
 
   // The uploaded strip contains four complete 132x162 transparent character poses.
