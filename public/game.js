@@ -3,10 +3,10 @@ let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
 let facing = 1, movingNow = false, lastFrameAt = 0;
 const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 310, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "해진 활 · 장거리" } };
-// Weaponless 8-frame hero walk atlas; weapons are rendered as separate transparent art.
+// Four supplied character poses form a 4-frame walk cycle; weapons are separate transparent layers.
 const heroWalkAtlas = new Image();
 heroWalkAtlas.decoding = "async";
-heroWalkAtlas.src = "/hero-walk.png?v=78";
+heroWalkAtlas.src = window.HERO_SPRITE_ASSETS?.walk || "/hero-walk.png?v=80";
 const weaponImages = {
   sword: new Image(),
   staff: new Image(),
@@ -15,54 +15,44 @@ const weaponImages = {
 weaponImages.sword.decoding = "async";
 weaponImages.staff.decoding = "async";
 weaponImages.bow.decoding = "async";
-weaponImages.sword.src = "/weapon-sword.png?v=79";
-weaponImages.staff.src = "/weapon-staff.png?v=79";
-weaponImages.bow.src = "/weapon-bow.png?v=79";
-const HERO_FRAME_WIDTH = 128;
-const HERO_FRAME_HEIGHT = 156;
-const HERO_WALK_FRAME_COUNT = 8;
+weaponImages.sword.src = window.HERO_SPRITE_ASSETS?.sword || "/weapon-sword.png?v=80";
+weaponImages.staff.src = window.HERO_SPRITE_ASSETS?.staff || "/weapon-staff.png?v=80";
+weaponImages.bow.src = window.HERO_SPRITE_ASSETS?.bow || "/weapon-bow.png?v=80";
+
+const HERO_FRAME_WIDTH = 176;
+const HERO_FRAME_HEIGHT = 216;
+const HERO_WALK_FRAME_COUNT = 4;
 const WEAPON_HOLD = {
-  sword: { x: 98, y: 28, w: 62, h: 80, handX: 109, handY: 98 },
-  staff: { x: 98, y: 26, w: 60, h: 84, handX: 107, handY: 104 },
-  bow: { x: 63, y: 63, w: 55, h: 68, handX: 101, handY: 97 }
+  // Each weapon is placed by its handle so the character's hand covers the grip.
+  sword: { x: 130, y: 66, w: 70, h: 88 },
+  staff: { x: 132, y: 63, w: 70, h: 88 },
+  bow: { x: 123, y: 64, w: 70, h: 88 }
 };
-function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame = 0, weapon = "sword") {
+function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame = 0, weapon = "sword", direction = 1) {
   const scale = targetWidth / HERO_FRAME_WIDTH;
   const height = HERO_FRAME_HEIGHT * scale;
   const top = footY - height + bob;
   ctx.save();
-  ctx.translate(centerX - targetWidth / 2, top);
-  ctx.scale(scale, scale);
+  // Keep the sprite centered while mirroring the full character + weapon when facing left.
+  ctx.translate(centerX, top);
+  ctx.scale(scale * (direction < 0 ? -1 : 1), scale);
+  ctx.translate(-HERO_FRAME_WIDTH / 2, 0);
 
-  // Draw a real alternating walk pose from the transparent 8-frame atlas.
-  if (heroWalkAtlas.complete && heroWalkAtlas.naturalWidth > 0) {
+  // Draw the selected weapon first; the supplied character artwork then covers its handle.
+  const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
+  const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
+  if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
+    ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
+  }
+
+  // The uploaded strip contains four complete 176x216 transparent character poses.
+  if (heroWalkAtlas.complete && heroWalkAtlas.naturalWidth >= HERO_FRAME_WIDTH * HERO_WALK_FRAME_COUNT) {
     const frame = Math.max(0, Math.min(HERO_WALK_FRAME_COUNT - 1, Math.floor(walkFrame)));
     ctx.drawImage(
       heroWalkAtlas,
       frame * HERO_FRAME_WIDTH, 0, HERO_FRAME_WIDTH, HERO_FRAME_HEIGHT,
       0, 0, HERO_FRAME_WIDTH, HERO_FRAME_HEIGHT
     );
-  }
-
-  // Weapon PNGs are separate transparent files, never rectangular sprite-sheet crops.
-  const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
-  const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
-  if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
-    ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
-    // Draw the dark gauntlet over the handle, making the grip read clearly.
-    ctx.save();
-    ctx.fillStyle = "#080708";
-    ctx.strokeStyle = "#080708";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.ellipse(hold.handX, hold.handY, 10, 12, -0.18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#3c292e";
-    ctx.beginPath();
-    ctx.ellipse(hold.handX, hold.handY, 6.8, 8.5, -0.18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
 
   ctx.restore();
@@ -92,9 +82,10 @@ let frameDelta = 16;
 function smoothEntity(kind, entity) {
   const key = kind + ":" + entity.id;
   let point = renderPositions.get(key);
-  if (!point) { point = { x: entity.x, y: entity.y, moving: false }; renderPositions.set(key, point); return point; }
+  if (!point) { point = { x: entity.x, y: entity.y, moving: false, facing: 1 }; renderPositions.set(key, point); return point; }
   const dx = entity.x - point.x, dy = entity.y - point.y;
   point.moving = Math.hypot(dx, dy) > 0.12;
+  if (Math.abs(dx) > 0.12) point.facing = dx < 0 ? -1 : 1;
   const blend = 1 - Math.pow(0.001, Math.min(40, frameDelta) / 1000);
   point.x += dx * blend; point.y += dy * blend;
   return point;
@@ -657,7 +648,7 @@ function draw() {
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
       : (isMe ? currentWeapon : "sword");
-    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, bob, walkFrame, heldWeapon);
+    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, bob, walkFrame, heldWeapon, isMe ? facing : (visual.facing || 1));
     ctx.fillStyle = "#251c1c";
     ctx.fillRect(q.x - 24, heroBounds.top - 8, 48, 6);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
