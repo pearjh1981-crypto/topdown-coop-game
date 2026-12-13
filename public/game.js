@@ -42,7 +42,40 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
   const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
   const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
   if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
-    ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
+    if (weapon === "bow") {
+      // Flip only the bow artwork to match the character's hand grip and keep it compact.
+      const bowWidth = 31;
+      const bowHeight = 43;
+      const bowX = 104;
+      const bowY = 64;
+      // Recolor only near-white bowstring pixels to a muted leather-brown tone.
+      if (!weaponImages.bowTintedCanvas && selectedWeaponArt.complete) {
+        const tintCanvas = document.createElement("canvas");
+        tintCanvas.width = selectedWeaponArt.naturalWidth;
+        tintCanvas.height = selectedWeaponArt.naturalHeight;
+        const tintCtx = tintCanvas.getContext("2d", { willReadFrequently: true });
+        tintCtx.drawImage(selectedWeaponArt, 0, 0);
+        const pixels = tintCtx.getImageData(0, 0, tintCanvas.width, tintCanvas.height);
+        for (let i = 0; i < pixels.data.length; i += 4) {
+          const [r, g, b, a] = pixels.data.slice(i, i + 4);
+          if (a > 0 && r > 220 && g > 220 && b > 220) {
+            pixels.data[i] = 105;
+            pixels.data[i + 1] = 72;
+            pixels.data[i + 2] = 49;
+          }
+        }
+        tintCtx.putImageData(pixels, 0, 0);
+        weaponImages.bowTintedCanvas = tintCanvas;
+      }
+      const bowArt = weaponImages.bowTintedCanvas || selectedWeaponArt;
+      ctx.save();
+      ctx.translate(bowX * 2 + bowWidth, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(bowArt, bowX, bowY, bowWidth, bowHeight);
+      ctx.restore();
+    } else {
+      ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
+    }
   }
 
   // The uploaded strip contains four complete 132x162 transparent character poses.
