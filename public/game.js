@@ -280,12 +280,10 @@ socket.on("state", s => {
   if (localPlayer) {
     if (!localPrediction) {
       localPrediction = { x: localPlayer.x, y: localPlayer.y };
-    } else if (!movingNow && !dragging) {
-      localPrediction.x = localPlayer.x;
-      localPrediction.y = localPlayer.y;
     } else {
+      // Ignore normal packet lag, including the stale state that can arrive just after release.
+      // Only reconcile a large divergence caused by a collision mismatch or server relocation.
       const error = Math.hypot(localPlayer.x - localPrediction.x, localPlayer.y - localPrediction.y);
-      // Only hard-correct large differences (e.g. collision correction or server-side teleport).
       if (error > 96) {
         localPrediction.x = localPlayer.x;
         localPrediction.y = localPlayer.y;
