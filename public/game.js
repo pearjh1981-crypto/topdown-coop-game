@@ -48,7 +48,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
       const bowHeight = 43;
       const bowX = 104;
       const bowY = 64;
-      // Recolor only near-white bowstring pixels to a muted leather-brown tone.
+      // Remove near-white pixels from the bow cavity so the center is transparent.
       if (!weaponImages.bowTintedCanvas && selectedWeaponArt.complete) {
         const tintCanvas = document.createElement("canvas");
         tintCanvas.width = selectedWeaponArt.naturalWidth;
@@ -59,9 +59,8 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
         for (let i = 0; i < pixels.data.length; i += 4) {
           const [r, g, b, a] = pixels.data.slice(i, i + 4);
           if (a > 0 && r > 220 && g > 220 && b > 220) {
-            pixels.data[i] = 105;
-            pixels.data[i + 1] = 72;
-            pixels.data[i + 2] = 49;
+            // The white region inside the bow is empty space, not a string or fill.
+            pixels.data[i + 3] = 0;
           }
         }
         tintCtx.putImageData(pixels, 0, 0);
@@ -677,7 +676,7 @@ function draw() {
     const walking = visual.moving || (isMe && movingNow);
     const walkFrame = walking ? Math.floor(now / 120) % HERO_WALK_FRAME_COUNT : 0;
     const bob = walking && walkFrame % 2 === 1 ? -1 : 0;
-    const heroWidth = Math.min(145, Math.max(120, viewW * 0.205));
+    const heroWidth = Math.min(72.5, Math.max(60, viewW * 0.1025));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
       : (isMe ? currentWeapon : "sword");
