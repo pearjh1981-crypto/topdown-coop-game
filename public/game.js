@@ -28,7 +28,7 @@ const WEAPON_HOLD = {
   staff: { x: 99, y: 47.25, w: 52.5, h: 66 },
   bow: { x: 92.25, y: 48, w: 52.5, h: 66 }
 };
-function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame = 0, weapon = "sword", direction = 1) {
+function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame = 0, weapon = "sword", direction = 1, walking = false) {
   const scale = targetWidth / HERO_FRAME_WIDTH;
   const height = HERO_FRAME_HEIGHT * scale;
   const top = footY - height + bob;
@@ -38,9 +38,21 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
   ctx.scale(scale * (direction < 0 ? -1 : 1), scale);
   ctx.translate(-HERO_FRAME_WIDTH / 2, 0);
 
-  // Draw the selected weapon first; the supplied character artwork then covers its handle.
+  // The weapon follows the same four walk poses as the character.
+  // Small position and angle changes make the grip move naturally with each step.
+  const weaponWalkSway = walking ? [
+    { x: 0, y: 0, angle: -0.10 },
+    { x: -1.4, y: -1.1, angle: -0.025 },
+    { x: 0.8, y: 1.2, angle: 0.085 },
+    { x: 1.5, y: -0.4, angle: 0.02 }
+  ][Math.max(0, Math.min(3, walkFrame))] : { x: 0, y: 0, angle: 0 };
+  const weaponGrip = weapon === "bow" ? { x: 111, y: 97 } : { x: 110, y: 98 };
   const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
   const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
+  ctx.save();
+  ctx.translate(weaponGrip.x + weaponWalkSway.x, weaponGrip.y + weaponWalkSway.y);
+  ctx.rotate(weaponWalkSway.angle);
+  ctx.translate(-weaponGrip.x, -weaponGrip.y);
   if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
     if (weapon === "bow") {
       // Flip only the bow artwork to match the character's hand grip and keep it compact.
@@ -76,6 +88,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
       ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
     }
   }
+  ctx.restore();
 
   // The uploaded strip contains four complete 132x162 transparent character poses.
   if (heroWalkAtlas.complete && heroWalkAtlas.naturalWidth >= HERO_FRAME_WIDTH * HERO_WALK_FRAME_COUNT) {
@@ -676,11 +689,11 @@ function draw() {
     const walking = visual.moving || (isMe && movingNow);
     const walkFrame = walking ? Math.floor(now / 120) % HERO_WALK_FRAME_COUNT : 0;
     const bob = walking && walkFrame % 2 === 1 ? -1 : 0;
-    const heroWidth = Math.min(72.5, Math.max(60, viewW * 0.1025));
+    const heroWidth = Math.min(96.67, Math.max(80, viewW * 0.1366667));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
       : (isMe ? currentWeapon : "sword");
-    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, bob, walkFrame, heldWeapon, isMe ? facing : (visual.facing || 1));
+    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, bob, walkFrame, heldWeapon, isMe ? facing : (visual.facing || 1), walking);
     ctx.fillStyle = "#251c1c";
     ctx.fillRect(q.x - 24, heroBounds.top - 8, 48, 6);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
