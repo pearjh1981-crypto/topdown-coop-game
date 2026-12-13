@@ -443,6 +443,9 @@ function release() {
 }
 stick.addEventListener("pointerup", release);
 stick.addEventListener("pointercancel", release);
+window.addEventListener("pointerup", release);
+window.addEventListener("blur", release);
+document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
 
 function autoAttack() {
   if (!state || !state.started || defeatShown || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
@@ -476,7 +479,7 @@ function loop() {
   const p = state.players.find(x => x.id === me);
   movingNow = !!(dx || dy);
   if (p && (dx || dy)) facing = dx < 0 ? -1 : dx > 0 ? 1 : facing;
-  if (p && (dx || dy) && Date.now() - lastMove > 45) {
+  if (p && (dx || dy) && Date.now() - lastMove > 30) {
     lastMove = Date.now();
     socket.emit("move", { x: p.x + dx * 22, y: p.y + dy * 22 });
   }
@@ -492,6 +495,11 @@ function draw() {
   if (!state) return;
   const meP = state.players.find(p => p.id === me);
   const meVisual = meP ? smoothEntity("player", meP) : null;
+  if (meVisual && meP) {
+    meVisual.x = meP.x;
+    meVisual.y = meP.y;
+    meVisual.moving = movingNow;
+  }
   const focusActive = cameraFocus && Date.now() < cameraFocus.until;
   if (!focusActive) cameraFocus = null;
   const cameraTarget = focusActive ? cameraFocus : meVisual;
@@ -689,7 +697,7 @@ function draw() {
     const walking = visual.moving || (isMe && movingNow);
     const walkFrame = walking ? Math.floor(now / 120) % HERO_WALK_FRAME_COUNT : 0;
     const bob = walking && walkFrame % 2 === 1 ? -1 : 0;
-    const heroWidth = Math.min(87, Math.max(72, viewW * 0.123));
+    const heroWidth = Math.min(82, Math.max(68, viewW * 0.116));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
       : (isMe ? currentWeapon : "sword");
