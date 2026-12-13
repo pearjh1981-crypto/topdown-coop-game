@@ -131,7 +131,7 @@ function smoothEntity(kind, entity) {
   const dx = entity.x - point.x, dy = entity.y - point.y;
   point.moving = Math.hypot(dx, dy) > 0.12;
   if (Math.abs(dx) > 0.12) point.facing = dx < 0 ? -1 : 1;
-  const blend = 1 - Math.pow(0.001, Math.min(40, frameDelta) / 1000);
+  const blend = 1 - Math.pow(0.0005, Math.min(40, frameDelta) / 1000);
   point.x += dx * blend; point.y += dy * blend;
   return point;
 }
@@ -496,8 +496,8 @@ function draw() {
   const meP = state.players.find(p => p.id === me);
   const meVisual = meP ? smoothEntity("player", meP) : null;
   if (meVisual && meP) {
-    meVisual.x = meP.x;
-    meVisual.y = meP.y;
+    // Smooth server position updates for the local player to avoid frame-to-frame snapping.
+    // Joystick release still snaps to the authoritative position in release().
     meVisual.moving = movingNow;
   }
   const focusActive = cameraFocus && Date.now() < cameraFocus.until;
