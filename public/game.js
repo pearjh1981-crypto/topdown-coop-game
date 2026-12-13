@@ -52,38 +52,83 @@ function getTransparentBowArt(image) {
 }
 
 function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
-  const scale = targetWidth / HERO_FRAME_WIDTH;
-  const height = HERO_FRAME_HEIGHT * scale;
-  const top = footY - height;
+  // Procedural low-detail hero: always renders even if an image asset fails to load.
+  // Local canvas coordinates are 64x72; all body parts share one transform.
+  const scale = targetWidth / 64;
+  const phase = Math.max(0, Math.min(3, Math.floor(walkFrame)));
+  const walking = walkFrame > 0;
+  const step = walking ? [0, 1, 0, -1][phase] : 0;
+  const top = footY - 72 * scale;
 
   ctx.save();
   ctx.translate(centerX, top);
   ctx.scale(scale * (direction < 0 ? -1 : 1), scale);
-  ctx.translate(-HERO_FRAME_WIDTH / 2, 0);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
 
-  // Draw weapon first: the arm/hand in the matching walk pose naturally covers its grip.
+  // Soft ground shadow.
+  ctx.fillStyle = "rgba(20,45,20,0.24)";
+  ctx.beginPath(); ctx.ellipse(0, 68, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Legs and boots: alternate only while moving.
+  const legSwing = step * 3.2;
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#211b20";
+  ctx.fillStyle = "#41404b";
+  ctx.beginPath();
+  ctx.roundRect(-10 + legSwing, 48, 9, 15, 3); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(2 - legSwing, 48, 9, 15, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#29242b";
+  ctx.beginPath(); ctx.roundRect(-12 + legSwing, 59, 14, 7, 3); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(0 - legSwing, 59, 14, 7, 3); ctx.fill(); ctx.stroke();
+
+  // Compact body and scarf.
+  ctx.fillStyle = "#454653";
+  ctx.beginPath(); ctx.roundRect(-14, 31, 28, 23, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#d7d7df";
+  ctx.beginPath(); ctx.roundRect(-15, 34, 9, 13, 4); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(6, 34, 9, 13, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#e34850";
+  ctx.beginPath(); ctx.moveTo(-15, 29); ctx.quadraticCurveTo(0, 34, 15, 28);
+  ctx.lineTo(12, 37); ctx.quadraticCurveTo(0, 41, -12, 36); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f0bd55";
+  ctx.beginPath(); ctx.roundRect(-5, 45, 10, 8, 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#5b3829";
+  ctx.fillRect(-2, 47, 4, 4);
+
+  // Simple round head and hair silhouette.
+  ctx.fillStyle = "#ffd4ad";
+  ctx.beginPath(); ctx.ellipse(0, 20, 17, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#4a302f";
+  ctx.beginPath();
+  ctx.moveTo(-17, 17); ctx.lineTo(-19, 7); ctx.lineTo(-12, 5);
+  ctx.lineTo(-14, -1); ctx.lineTo(-4, 2); ctx.lineTo(2, -3);
+  ctx.lineTo(7, 2); ctx.lineTo(15, 0); ctx.lineTo(19, 10);
+  ctx.lineTo(15, 18); ctx.lineTo(9, 12); ctx.lineTo(2, 17);
+  ctx.lineTo(-5, 12); ctx.lineTo(-12, 19); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2c2024";
+  ctx.beginPath(); ctx.ellipse(-6, 21, 2.4, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(6, 21, 2.4, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Hand/weapon held at a stable local anchor; weapon and hero mirror together.
   const selectedWeaponArt = weaponImages[weapon] || weaponImages.staff;
-  const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.staff;
   if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
+    const weaponSize = weapon === "bow" ? { x: 15, y: 25, w: 19, h: 32 }
+      : weapon === "sword" ? { x: 13, y: 19, w: 25, h: 35 }
+      : { x: 14, y: 17, w: 22, h: 37 };
     if (weapon === "bow") {
-      const bowArt = getTransparentBowArt(selectedWeaponArt);
-      ctx.drawImage(bowArt, hold.x, hold.y, hold.w, hold.h);
+      ctx.drawImage(getTransparentBowArt(selectedWeaponArt), weaponSize.x, weaponSize.y, weaponSize.w, weaponSize.h);
     } else {
-      ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
+      ctx.drawImage(selectedWeaponArt, weaponSize.x, weaponSize.y, weaponSize.w, weaponSize.h);
     }
   }
-
-  if (heroWalkAtlas.complete && heroWalkAtlas.naturalWidth >= HERO_FRAME_WIDTH * HERO_WALK_FRAME_COUNT) {
-    const frame = Math.max(0, Math.min(HERO_WALK_FRAME_COUNT - 1, Math.floor(walkFrame)));
-    ctx.drawImage(
-      heroWalkAtlas,
-      frame * HERO_FRAME_WIDTH, 0, HERO_FRAME_WIDTH, HERO_FRAME_HEIGHT,
-      0, 0, HERO_FRAME_WIDTH, HERO_FRAME_HEIGHT
-    );
-  }
+  ctx.fillStyle = "#49352e";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(14, 38 + step * 1.2, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
   ctx.restore();
-  return { top, height };
+  return { top, height: 72 * scale };
 }
 // Cache-bust the artwork URLs so mobile browsers don't keep an older failed image response.
 const $ = id => document.getElementById(id);
@@ -104,7 +149,7 @@ const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,43
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
 const renderPositions = new Map();
-const LOCAL_MOVE_SPEED = 720;       // world units per second
+const LOCAL_MOVE_SPEED = 230;       // slower, readable player movement (world units per second)
 const LOCAL_MOVE_SEND_MS = 50;      // 20 position updates per second
 let localPrediction = null;
 let localWalkDistance = 0;
@@ -769,8 +814,8 @@ function draw() {
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
     const walking = isMe ? movingNow : visual.moving;
     const walkDistance = isMe ? localWalkDistance : (visual.walkDistance || 0);
-    const walkFrame = walking ? Math.floor(walkDistance / 82) % HERO_WALK_FRAME_COUNT : 0;
-    const heroWidth = Math.min(82, Math.max(68, viewW * 0.116));
+    const walkFrame = walking ? 1 + Math.floor(walkDistance / 45) % 3 : 0;
+    const heroWidth = Math.min(58, Math.max(48, viewW * 0.082));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
       : (isMe ? currentWeapon : "sword");
