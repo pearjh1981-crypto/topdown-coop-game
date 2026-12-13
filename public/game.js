@@ -19,14 +19,14 @@ weaponImages.sword.src = window.HERO_SPRITE_ASSETS?.sword || "/weapon-sword.png?
 weaponImages.staff.src = window.HERO_SPRITE_ASSETS?.staff || "/weapon-staff.png?v=80";
 weaponImages.bow.src = window.HERO_SPRITE_ASSETS?.bow || "/weapon-bow.png?v=80";
 
-const HERO_FRAME_WIDTH = 176;
-const HERO_FRAME_HEIGHT = 216;
+const HERO_FRAME_WIDTH = 132;
+const HERO_FRAME_HEIGHT = 162;
 const HERO_WALK_FRAME_COUNT = 4;
 const WEAPON_HOLD = {
   // Each weapon is placed by its handle so the character's hand covers the grip.
-  sword: { x: 130, y: 66, w: 70, h: 88 },
-  staff: { x: 132, y: 63, w: 70, h: 88 },
-  bow: { x: 123, y: 64, w: 70, h: 88 }
+  sword: { x: 97.5, y: 49.5, w: 52.5, h: 66 },
+  staff: { x: 99, y: 47.25, w: 52.5, h: 66 },
+  bow: { x: 92.25, y: 48, w: 52.5, h: 66 }
 };
 function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame = 0, weapon = "sword", direction = 1) {
   const scale = targetWidth / HERO_FRAME_WIDTH;
