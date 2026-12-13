@@ -689,7 +689,7 @@ function draw() {
     const walking = visual.moving || (isMe && movingNow);
     const walkFrame = walking ? Math.floor(now / 120) % HERO_WALK_FRAME_COUNT : 0;
     const bob = walking && walkFrame % 2 === 1 ? -1 : 0;
-    const heroWidth = Math.min(96.67, Math.max(80, viewW * 0.1366667));
+    const heroWidth = Math.min(87, Math.max(72, viewW * 0.123));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
       : (isMe ? currentWeapon : "sword");
