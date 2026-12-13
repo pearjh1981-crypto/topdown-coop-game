@@ -45,7 +45,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
     ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
   }
 
-  // The uploaded strip contains four complete 176x216 transparent character poses.
+  // The uploaded strip contains four complete 132x162 transparent character poses.
   if (heroWalkAtlas.complete && heroWalkAtlas.naturalWidth >= HERO_FRAME_WIDTH * HERO_WALK_FRAME_COUNT) {
     const frame = Math.max(0, Math.min(HERO_WALK_FRAME_COUNT - 1, Math.floor(walkFrame)));
     ctx.drawImage(
