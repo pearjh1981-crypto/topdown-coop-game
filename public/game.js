@@ -15,82 +15,64 @@ const weaponImages = {
 weaponImages.sword.decoding = "async";
 weaponImages.staff.decoding = "async";
 weaponImages.bow.decoding = "async";
-weaponImages.sword.src = window.HERO_SPRITE_ASSETS?.sword || "/weapon-sword.png?v=80";
-weaponImages.staff.src = window.HERO_SPRITE_ASSETS?.staff || "/weapon-staff.png?v=80";
-weaponImages.bow.src = window.HERO_SPRITE_ASSETS?.bow || "/weapon-bow.png?v=80";
+weaponImages.sword.src = window.HERO_SPRITE_ASSETS?.sword || "/weapon-sword.png?v=90";
+weaponImages.staff.src = window.HERO_SPRITE_ASSETS?.staff || "/weapon-staff.png?v=90";
+weaponImages.bow.src = window.HERO_SPRITE_ASSETS?.bow || "/weapon-bow.png?v=90";
 
-const HERO_FRAME_WIDTH = 132;
-const HERO_FRAME_HEIGHT = 162;
+// The uploaded walk strip is 704x216: four exact 176x216 cells.
+const HERO_FRAME_WIDTH = 176;
+const HERO_FRAME_HEIGHT = 216;
 const HERO_WALK_FRAME_COUNT = 4;
+
+// Weapon placement is fixed in the character's local coordinate space.
+// The character and weapon share one transform, so they cannot drift apart.
 const WEAPON_HOLD = {
-  // Each weapon is placed by its handle so the character's hand covers the grip.
-  sword: { x: 97.5, y: 49.5, w: 52.5, h: 66 },
-  staff: { x: 99, y: 47.25, w: 52.5, h: 66 },
-  bow: { x: 92.25, y: 48, w: 52.5, h: 66 }
+  sword: { x: 130, y: 66, w: 70, h: 88 },
+  staff: { x: 132, y: 63, w: 70, h: 88 },
+  bow: { x: 139, y: 85, w: 41, h: 57 }
 };
-function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame = 0, weapon = "sword", direction = 1, walking = false) {
+
+function getTransparentBowArt(image) {
+  if (weaponImages.bowTransparentCanvas) return weaponImages.bowTransparentCanvas;
+  if (!image.complete || !image.naturalWidth) return image;
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const tintCtx = canvas.getContext("2d", { willReadFrequently: true });
+  tintCtx.drawImage(image, 0, 0);
+  const pixels = tintCtx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const r = pixels.data[i], g = pixels.data[i + 1], b = pixels.data[i + 2], a = pixels.data[i + 3];
+    // The bright empty interior of the bow is transparent, not painted white.
+    if (a > 0 && r > 220 && g > 220 && b > 220) pixels.data[i + 3] = 0;
+  }
+  tintCtx.putImageData(pixels, 0, 0);
+  weaponImages.bowTransparentCanvas = canvas;
+  return canvas;
+}
+
+function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
   const scale = targetWidth / HERO_FRAME_WIDTH;
   const height = HERO_FRAME_HEIGHT * scale;
-  const top = footY - height + bob;
+  const top = footY - height;
+
   ctx.save();
-  // Keep the sprite centered while mirroring the full character + weapon when facing left.
   ctx.translate(centerX, top);
   ctx.scale(scale * (direction < 0 ? -1 : 1), scale);
   ctx.translate(-HERO_FRAME_WIDTH / 2, 0);
 
-  // The weapon follows the same four walk poses as the character.
-  // Small position and angle changes make the grip move naturally with each step.
-  const weaponWalkSway = walking ? [
-    { x: 0, y: 0, angle: -0.10 },
-    { x: -1.4, y: -1.1, angle: -0.025 },
-    { x: 0.8, y: 1.2, angle: 0.085 },
-    { x: 1.5, y: -0.4, angle: 0.02 }
-  ][Math.max(0, Math.min(3, walkFrame))] : { x: 0, y: 0, angle: 0 };
-  const weaponGrip = weapon === "bow" ? { x: 111, y: 97 } : { x: 110, y: 98 };
-  const selectedWeaponArt = weaponImages[weapon] || weaponImages.sword;
-  const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.sword;
-  ctx.save();
-  ctx.translate(weaponGrip.x + weaponWalkSway.x, weaponGrip.y + weaponWalkSway.y);
-  ctx.rotate(weaponWalkSway.angle);
-  ctx.translate(-weaponGrip.x, -weaponGrip.y);
+  // Draw weapon first: the arm/hand in the matching walk pose naturally covers its grip.
+  const selectedWeaponArt = weaponImages[weapon] || weaponImages.staff;
+  const hold = WEAPON_HOLD[weapon] || WEAPON_HOLD.staff;
   if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
     if (weapon === "bow") {
-      // Flip only the bow artwork to match the character's hand grip and keep it compact.
-      const bowWidth = 31;
-      const bowHeight = 43;
-      const bowX = 104;
-      const bowY = 64;
-      // Remove near-white pixels from the bow cavity so the center is transparent.
-      if (!weaponImages.bowTransparentCanvas && selectedWeaponArt.complete) {
-        const tintCanvas = document.createElement("canvas");
-        tintCanvas.width = selectedWeaponArt.naturalWidth;
-        tintCanvas.height = selectedWeaponArt.naturalHeight;
-        const tintCtx = tintCanvas.getContext("2d", { willReadFrequently: true });
-        tintCtx.drawImage(selectedWeaponArt, 0, 0);
-        const pixels = tintCtx.getImageData(0, 0, tintCanvas.width, tintCanvas.height);
-        for (let i = 0; i < pixels.data.length; i += 4) {
-          const [r, g, b, a] = pixels.data.slice(i, i + 4);
-          if (a > 0 && r > 220 && g > 220 && b > 220) {
-            // The white region inside the bow is empty space, not a string or fill.
-            pixels.data[i + 3] = 0;
-          }
-        }
-        tintCtx.putImageData(pixels, 0, 0);
-        weaponImages.bowTransparentCanvas = tintCanvas;
-      }
-      const bowArt = weaponImages.bowTransparentCanvas || selectedWeaponArt;
-      ctx.save();
-      ctx.translate(bowX * 2 + bowWidth, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(bowArt, bowX, bowY, bowWidth, bowHeight);
-      ctx.restore();
+      const bowArt = getTransparentBowArt(selectedWeaponArt);
+      ctx.drawImage(bowArt, hold.x, hold.y, hold.w, hold.h);
     } else {
       ctx.drawImage(selectedWeaponArt, hold.x, hold.y, hold.w, hold.h);
     }
   }
-  ctx.restore();
 
-  // The uploaded strip contains four complete 132x162 transparent character poses.
   if (heroWalkAtlas.complete && heroWalkAtlas.naturalWidth >= HERO_FRAME_WIDTH * HERO_WALK_FRAME_COUNT) {
     const frame = Math.max(0, Math.min(HERO_WALK_FRAME_COUNT - 1, Math.floor(walkFrame)));
     ctx.drawImage(
@@ -105,7 +87,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, bob = 0, walkFrame 
 }
 // Cache-bust the artwork URLs so mobile browsers don't keep an older failed image response.
 const $ = id => document.getElementById(id);
-let state = null, me = null, keys = {}, lastMove = 0, lastAttack = 0;
+let state = null, me = null, keys = {}, lastAttack = 0;
 let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
@@ -122,17 +104,67 @@ const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,43
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
 const renderPositions = new Map();
+const LOCAL_MOVE_SPEED = 720;       // world units per second
+const LOCAL_MOVE_SEND_MS = 50;      // 20 position updates per second
+let localPrediction = null;
+let localWalkDistance = 0;
+let lastMovePacketAt = 0;
+let wasMovingInput = false;
+
+function predictedBlockedAt(map, x, y, radius = 18) {
+  if (map === "ruins") {
+    for (const p of RUINS_PILLARS) {
+      if (Math.hypot(x - p.x, y - p.y) < radius + p.r) return true;
+    }
+    for (const wall of RUINS_WALLS) {
+      const nearX = Math.max(wall.x, Math.min(x, wall.x + wall.w));
+      const nearY = Math.max(wall.y, Math.min(y, wall.y + wall.h));
+      if (Math.hypot(x - nearX, y - nearY) < radius) return true;
+    }
+  } else {
+    for (const tree of FOREST_TREES) {
+      if (Math.hypot(x - tree.x, y - tree.y) < radius + tree.r * 0.72) return true;
+    }
+  }
+  return false;
+}
+
+function advanceLocalPrediction(map, dx, dy) {
+  if (!localPrediction) return 0;
+  const oldX = localPrediction.x, oldY = localPrediction.y;
+  const radius = 18;
+  const nextX = Math.max(radius, Math.min(1800 - radius, oldX + dx));
+  const nextY = Math.max(radius, Math.min(1200 - radius, oldY + dy));
+
+  // Match server moveWithCollision: resolve horizontal, then vertical.
+  if (!predictedBlockedAt(map, nextX, localPrediction.y, radius)) localPrediction.x = nextX;
+  if (!predictedBlockedAt(map, localPrediction.x, nextY, radius)) localPrediction.y = nextY;
+  return Math.hypot(localPrediction.x - oldX, localPrediction.y - oldY);
+}
+
+function sendLocalMove(force = false) {
+  if (!localPrediction || !socket.connected) return;
+  const now = performance.now();
+  if (!force && now - lastMovePacketAt < LOCAL_MOVE_SEND_MS) return;
+  lastMovePacketAt = now;
+  socket.emit("move", { x: localPrediction.x, y: localPrediction.y });
+}
+
 let cameraState = { x: 0, y: 0, w: 0, h: 0 };
 let frameDelta = 16;
 function smoothEntity(kind, entity) {
   const key = kind + ":" + entity.id;
   let point = renderPositions.get(key);
-  if (!point) { point = { x: entity.x, y: entity.y, moving: false, facing: 1 }; renderPositions.set(key, point); return point; }
+  if (!point) { point = { x: entity.x, y: entity.y, moving: false, facing: 1, walkDistance: 0 }; renderPositions.set(key, point); return point; }
   const dx = entity.x - point.x, dy = entity.y - point.y;
   point.moving = Math.hypot(dx, dy) > 0.12;
   if (Math.abs(dx) > 0.12) point.facing = dx < 0 ? -1 : 1;
-  const blend = 1 - Math.pow(0.0005, Math.min(40, frameDelta) / 1000);
+  const blend = 1 - Math.exp(-14 * Math.min(40, frameDelta) / 1000);
+  const oldX = point.x, oldY = point.y;
   point.x += dx * blend; point.y += dy * blend;
+  const travelled = Math.hypot(point.x - oldX, point.y - oldY);
+  point.walkDistance = (point.walkDistance || 0) + travelled;
+  point.moving = travelled > 0.015;
   return point;
 }
 
@@ -245,6 +277,19 @@ socket.on("state", s => {
   const wasStarted = Boolean(state?.started);
   state = s;
   const localPlayer = s.players.find(p => p.id === me);
+  if (localPlayer) {
+    if (!localPrediction) {
+      localPrediction = { x: localPlayer.x, y: localPlayer.y };
+    } else {
+      // Ignore normal packet lag, including the stale state that can arrive just after release.
+      // Only reconcile a large divergence caused by a collision mismatch or server relocation.
+      const error = Math.hypot(localPlayer.x - localPrediction.x, localPlayer.y - localPrediction.y);
+      if (error > 96) {
+        localPrediction.x = localPlayer.x;
+        localPrediction.y = localPlayer.y;
+      }
+    }
+  }
   if (localPlayer && (localPlayer.defeated === true || Number(localPlayer.hp) <= 0) && !defeatShown) {
     showDefeatScreen();
   }
@@ -434,18 +479,21 @@ function stickMove(e) {
 }
 stick.addEventListener("pointerdown", e => { dragging = true; stick.setPointerCapture(e.pointerId); stickMove(e); });
 stick.addEventListener("pointermove", e => { if (dragging) stickMove(e); });
-function release() {
-  dragging = false; stickVec = { x: 0, y: 0 }; movingNow = false;
+function release(force = false) {
+  if (!dragging && !force) return;
+  dragging = false;
+  stickVec = { x: 0, y: 0 };
+  movingNow = false;
+  wasMovingInput = false;
+  localWalkDistance = 0;
   knob.style.transform = "translate(0px,0px)";
-  const player = state?.players?.find(p => p.id === me);
-  const visual = player && renderPositions.get("player:" + me);
-  if (visual) { visual.x = player.x; visual.y = player.y; visual.moving = false; }
+  sendLocalMove(true);
 }
 stick.addEventListener("pointerup", release);
-stick.addEventListener("pointercancel", release);
+stick.addEventListener("pointercancel", () => release(true));
 window.addEventListener("pointerup", release);
-window.addEventListener("blur", release);
-document.addEventListener("visibilitychange", () => { if (document.hidden) release(); });
+window.addEventListener("blur", () => { keys = {}; release(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { keys = {}; release(true); } });
 
 function autoAttack() {
   if (!state || !state.started || defeatShown || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
@@ -466,23 +514,45 @@ function autoAttack() {
 function loop() {
   requestAnimationFrame(loop);
   const frameNow = performance.now();
-  frameDelta = Math.min(40, frameNow - (lastFrameAt || frameNow));
+  const elapsedMs = frameNow - (lastFrameAt || frameNow);
+  frameDelta = Math.min(40, elapsedMs);
+  const dt = Math.min(0.033, Math.max(0, elapsedMs / 1000));
   lastFrameAt = frameNow;
   if (!state || !me || !state.started) return;
+
   const bossIntro = Date.now() < bossAnnouncementUntil || !!state.bossIntro;
   const defeated = defeatShown || (state.players.find(x => x.id === me)?.hp ?? 1) <= 0;
   const dxRaw = bossIntro || defeated ? 0 : (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stickVec.x;
   const dyRaw = bossIntro || defeated ? 0 : (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stickVec.y;
   let dx = dxRaw, dy = dyRaw;
-  const len = Math.hypot(dx, dy);
-  if (len > 1) { dx /= len; dy /= len; }
+  const inputLength = Math.hypot(dx, dy);
+  const hasInput = inputLength > 0.08;
+  if (inputLength > 1) { dx /= inputLength; dy /= inputLength; }
+
   const p = state.players.find(x => x.id === me);
-  movingNow = !!(dx || dy);
-  if (p && (dx || dy)) facing = dx < 0 ? -1 : dx > 0 ? 1 : facing;
-  if (p && (dx || dy) && Date.now() - lastMove > 30) {
-    lastMove = Date.now();
-    socket.emit("move", { x: p.x + dx * 22, y: p.y + dy * 22 });
+  if (p) {
+    if (!localPrediction) localPrediction = { x: p.x, y: p.y };
+    if (hasInput && dt > 0) {
+      if (dx < -0.001) facing = -1;
+      else if (dx > 0.001) facing = 1;
+      const travelled = advanceLocalPrediction(state.map, dx * LOCAL_MOVE_SPEED * dt, dy * LOCAL_MOVE_SPEED * dt);
+      movingNow = travelled > 0.015;
+      localWalkDistance += travelled;
+      sendLocalMove(false);
+    } else {
+      movingNow = false;
+      if (wasMovingInput) {
+        sendLocalMove(true);
+        localWalkDistance = 0;
+      }
+    }
+  } else {
+    movingNow = false;
+    localPrediction = null;
+    localWalkDistance = 0;
   }
+  wasMovingInput = hasInput;
+
   if (!bossIntro && !defeated) autoAttack();
   draw();
 }
@@ -494,7 +564,10 @@ function draw() {
   ctx.clearRect(0, 0, viewW, viewH);
   if (!state) return;
   const meP = state.players.find(p => p.id === me);
-  const meVisual = meP ? smoothEntity("player", meP) : null;
+  if (meP && !localPrediction) localPrediction = { x: meP.x, y: meP.y };
+  const meVisual = meP && localPrediction
+    ? { x: localPrediction.x, y: localPrediction.y, moving: movingNow, facing, walkDistance: localWalkDistance }
+    : null;
   if (meVisual && meP) {
     // Smooth server position updates for the local player to avoid frame-to-frame snapping.
     // Joystick release still snaps to the authoritative position in release().
@@ -694,14 +767,14 @@ function draw() {
       return d < best.d ? { d, e } : best;
     }, { d: Infinity, e: null }).e;
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
-    const walking = visual.moving || (isMe && movingNow);
-    const walkFrame = walking ? Math.floor(now / 120) % HERO_WALK_FRAME_COUNT : 0;
-    const bob = walking && walkFrame % 2 === 1 ? -1 : 0;
+    const walking = isMe ? movingNow : visual.moving;
+    const walkDistance = isMe ? localWalkDistance : (visual.walkDistance || 0);
+    const walkFrame = walking ? Math.floor(walkDistance / 82) % HERO_WALK_FRAME_COUNT : 0;
     const heroWidth = Math.min(82, Math.max(68, viewW * 0.116));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
       : (isMe ? currentWeapon : "sword");
-    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, bob, walkFrame, heldWeapon, isMe ? facing : (visual.facing || 1), walking);
+    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, walkFrame, heldWeapon, isMe ? facing : (visual.facing || 1));
     ctx.fillStyle = "#251c1c";
     ctx.fillRect(q.x - 24, heroBounds.top - 8, 48, 6);
     ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
