@@ -6,7 +6,7 @@ const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 
 // Four supplied character poses form a 4-frame walk cycle; weapons are separate transparent layers.
 const heroWalkAtlas = new Image();
 heroWalkAtlas.decoding = "async";
-heroWalkAtlas.src = window.HERO_SPRITE_ASSETS?.walk || "/hero-walk.png?v=80";
+heroWalkAtlas.src = "/hero-mascot-walk.png?v=1";
 const weaponImages = {
   sword: new Image(),
   staff: new Image(),
@@ -19,9 +19,9 @@ weaponImages.sword.src = window.HERO_SPRITE_ASSETS?.sword || "/weapon-sword.png?
 weaponImages.staff.src = window.HERO_SPRITE_ASSETS?.staff || "/weapon-staff.png?v=90";
 weaponImages.bow.src = window.HERO_SPRITE_ASSETS?.bow || "/weapon-bow.png?v=90";
 
-// The uploaded walk strip is 704x216: four exact 176x216 cells.
-const HERO_FRAME_WIDTH = 176;
-const HERO_FRAME_HEIGHT = 216;
+// Four-frame walk atlas based directly on the supplied mascot artwork.
+const HERO_FRAME_WIDTH = 128;
+const HERO_FRAME_HEIGHT = 125;
 const HERO_WALK_FRAME_COUNT = 4;
 
 // Weapon placement is fixed in the character's local coordinate space.
@@ -51,7 +51,7 @@ function getTransparentBowArt(image) {
   return canvas;
 }
 
-function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
+function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
   // Procedural low-detail hero: always renders even if an image asset fails to load.
   // Local canvas coordinates are 64x72; all body parts share one transform.
   const scale = targetWidth / 64;
@@ -130,6 +130,42 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   ctx.restore();
   return { top, height: 72 * scale };
 }
+
+function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
+  // The supplied hooded mascot is the shared player model for local and remote players.
+  // Its 4-frame atlas moves the two block legs independently instead of wobbling the whole body.
+  if (!heroWalkAtlas.complete || !heroWalkAtlas.naturalWidth) {
+    return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction);
+  }
+
+  const frame = walkFrame > 0
+    ? Math.min(HERO_WALK_FRAME_COUNT - 1, Math.floor(walkFrame) % HERO_WALK_FRAME_COUNT)
+    : 0;
+  const drawWidth = targetWidth * 1.08;
+  const drawHeight = drawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
+  const top = footY - drawHeight;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(20,45,20,0.24)";
+  ctx.beginPath();
+  ctx.ellipse(centerX, footY - 1, drawWidth * 0.28, drawWidth * 0.075, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(centerX, top);
+  ctx.scale(direction < 0 ? -1 : 1, 1);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(
+    heroWalkAtlas,
+    frame * HERO_FRAME_WIDTH, 0, HERO_FRAME_WIDTH, HERO_FRAME_HEIGHT,
+    -drawWidth / 2, 0, drawWidth, drawHeight
+  );
+  ctx.restore();
+
+  return { top, height: drawHeight };
+}
+
 // Cache-bust the artwork URLs so mobile browsers don't keep an older failed image response.
 const $ = id => document.getElementById(id);
 let state = null, me = null, keys = {}, lastAttack = 0;
@@ -871,7 +907,7 @@ function draw() {
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
     const walking = isMe ? movingNow : visual.moving;
     const walkDistance = isMe ? localWalkDistance : (visual.walkDistance || 0);
-    const walkFrame = walking ? 1 + Math.floor(walkDistance / 45) % 3 : 0;
+    const walkFrame = walking ? Math.floor(walkDistance / 36) % HERO_WALK_FRAME_COUNT : 0;
     const heroWidth = Math.min(58, Math.max(48, viewW * 0.082));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
