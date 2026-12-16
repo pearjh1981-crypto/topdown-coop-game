@@ -907,7 +907,7 @@ function draw() {
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
     const walking = isMe ? movingNow : visual.moving;
     const walkDistance = isMe ? localWalkDistance : (visual.walkDistance || 0);
-    const walkFrame = walking ? 1 + Math.floor(walkDistance / 45) % 3 : 0;
+    const walkFrame = walking ? Math.floor(walkDistance / 36) % HERO_WALK_FRAME_COUNT : 0;
     const heroWidth = Math.min(58, Math.max(48, viewW * 0.082));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
