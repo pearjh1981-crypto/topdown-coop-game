@@ -20,8 +20,8 @@ weaponImages.staff.src = window.HERO_SPRITE_ASSETS?.staff || "/weapon-staff.png?
 weaponImages.bow.src = window.HERO_SPRITE_ASSETS?.bow || "/weapon-bow.png?v=90";
 
 // Four-frame walk atlas based directly on the supplied mascot artwork.
-const HERO_FRAME_WIDTH = 256;
-const HERO_FRAME_HEIGHT = 250;
+const HERO_FRAME_WIDTH = 128;
+const HERO_FRAME_HEIGHT = 125;
 const HERO_WALK_FRAME_COUNT = 4;
 
 // Weapon placement is fixed in the character's local coordinate space.
