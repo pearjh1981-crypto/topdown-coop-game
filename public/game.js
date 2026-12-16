@@ -138,23 +138,38 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
     return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction);
   }
 
-  const frame = walkFrame > 0
-    ? Math.min(HERO_WALK_FRAME_COUNT - 1, Math.floor(walkFrame) % HERO_WALK_FRAME_COUNT)
+  const moving = walkFrame > 0;
+  const phase = moving
+    ? ((walkFrame % HERO_WALK_FRAME_COUNT) + HERO_WALK_FRAME_COUNT) % HERO_WALK_FRAME_COUNT
     : 0;
+  const frame = moving ? Math.floor(phase) : 0;
   const drawWidth = targetWidth * 1.08;
   const drawHeight = drawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
-  const top = footY - drawHeight;
+
+  // One smooth hop per four-frame cycle. The shadow stays on the ground and
+  // tightens slightly while the mascot is airborne to make the jump readable.
+  const hop = moving ? Math.max(0, Math.sin(phase * Math.PI / 2)) : 0;
+  const hopLift = hop * drawHeight * 0.19;
+  const top = footY - drawHeight - hopLift;
 
   ctx.save();
+  ctx.globalAlpha = 1 - hop * 0.22;
   ctx.fillStyle = "rgba(20,45,20,0.24)";
   ctx.beginPath();
-  ctx.ellipse(centerX, footY - 1, drawWidth * 0.28, drawWidth * 0.075, 0, 0, Math.PI * 2);
+  ctx.ellipse(
+    centerX,
+    footY - 1,
+    drawWidth * (0.28 - hop * 0.055),
+    drawWidth * (0.075 - hop * 0.012),
+    0, 0, Math.PI * 2
+  );
   ctx.fill();
   ctx.restore();
 
   ctx.save();
-  ctx.translate(centerX, top);
+  ctx.translate(centerX, top + drawHeight / 2);
   ctx.scale(direction < 0 ? -1 : 1, 1);
+  ctx.translate(0, -drawHeight / 2);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(
     heroWalkAtlas,
@@ -907,7 +922,7 @@ function draw() {
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
     const walking = isMe ? movingNow : visual.moving;
     const walkDistance = isMe ? localWalkDistance : (visual.walkDistance || 0);
-    const walkFrame = walking ? Math.floor(walkDistance / 36) % HERO_WALK_FRAME_COUNT : 0;
+    const walkFrame = walking ? (performance.now() / 145) % HERO_WALK_FRAME_COUNT : 0;
     const heroWidth = Math.min(58, Math.max(48, viewW * 0.082));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
