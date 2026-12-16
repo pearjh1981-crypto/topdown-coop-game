@@ -239,11 +239,68 @@ async function startGuestSession() {
     if (status) status.textContent = error.message || "서버 연결에 실패했어요.";
   }
 }
-$("login").onclick = () => {};
-$("register").onclick = () => {};
+async function submitAccountAuth(mode) {
+  const username = $("username").value.trim();
+  const password = $("password").value;
+  const message = $("authMsg");
+  if (!username || !password) { message.textContent = "아이디와 비밀번호를 입력해 주세요."; return; }
+  const buttons = [$("login"), $("register")];
+  buttons.forEach(button => button.disabled = true);
+  message.textContent = mode === "login" ? "로그인 중..." : "계정 생성 중...";
+  try {
+    const response = await fetch("/api/" + mode, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok || !data.token) throw new Error(data.error || "요청을 처리하지 못했어요.");
+    authToken = data.token;
+    localStorage.setItem("starlightToken", authToken);
+    $("homeUsername").textContent = data.username || username;
+    message.textContent = "연결 중...";
+    await startGuestSession();
+  } catch (error) {
+    message.textContent = error.message || "로그인에 실패했어요.";
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+  }
+}
+$("login").onclick = () => submitAccountAuth("login");
+$("register").onclick = () => submitAccountAuth("register");
+$("password").addEventListener("keydown", event => { if (event.key === "Enter") submitAccountAuth("login"); });
 $("create").onclick = () => {};
 $("join").onclick = () => {};
-$("logout").onclick = () => {};
+async function performLogout() {
+  const token = authToken;
+  // Revoke the server session first; local logout still completes if the network is unavailable.
+  try {
+    if (token) await fetch("/api/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token })
+    });
+  } catch (_) {}
+  authToken = "";
+  localStorage.removeItem("starlightToken");
+  socket.disconnect();
+  state = null;
+  me = null;
+  localPrediction = null;
+  renderPositions.clear();
+  $("homeScreen").hidden = true;
+  $("bottomNav").hidden = true;
+  $("lobby").hidden = false;
+  $("roomActions").hidden = true;
+  $("authPanel").hidden = false;
+  $("retryGuest").hidden = true;
+  $("lobbyMsg").textContent = "로그아웃했어요. 다시 로그인하거나 새 계정을 만들어 주세요.";
+  $("authMsg").textContent = "";
+  $("username").value = "";
+  $("password").value = "";
+  $("username").focus();
+}
+$("logout").onclick = performLogout;
 const retryGuest = $("retryGuest");
 if (retryGuest) retryGuest.onclick = () => { retryGuest.disabled = true; retryGuest.textContent = "연결 중..."; startGuestSession().finally(() => { retryGuest.disabled = false; retryGuest.textContent = "다시 연결"; }); };
 socket.on("connect_error", error => {
@@ -971,7 +1028,7 @@ function renderAccountSettings() {
     '<div class="howToGroup"><b>4. 장비와 룬</b><p>아래 장비 메뉴에서 무기와 갑옷, 룬을 확인하고 장착할 수 있어. 아이템을 선택하면 능력치와 효과 설명을 볼 수 있어.</p></div>' +
     '<div class="howToGroup"><b>5. 도감과 친구</b><p>도감에서 몬스터·장비·룬 정보를 확인해. 친구 메뉴에서는 친구 검색과 요청, 장비 거래를 할 수 있어.</p></div>' +
     '<div class="howToGroup"><b>6. 게임 나가기</b><p>플레이 중 저장 후 나가기를 누르면 진행 상황을 저장하고 홈으로 돌아가.</p></div></section>';
-  const logout = $("settingsLogout"); if (logout) logout.onclick = () => $("logout").click();
+  const logout = $("settingsLogout"); if (logout) logout.onclick = performLogout;
 }
 let inventoryCategory = "weapon";
 let inventoryItems = { weapon: [], armor: [], rune: [] };
