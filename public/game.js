@@ -133,7 +133,6 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
 
 function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
   // The supplied hooded mascot is the shared player model for local and remote players.
-  // Its 4-frame atlas moves the two block legs independently instead of wobbling the whole body.
   if (!heroWalkAtlas.complete || !heroWalkAtlas.naturalWidth) {
     return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction);
   }
@@ -146,9 +145,8 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   const drawWidth = targetWidth * 1.08;
   const drawHeight = drawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
 
-  // One smooth hop per four-frame cycle. The shadow stays on the ground and
-  // tightens slightly while the mascot is airborne to make the jump readable.
-  const hop = moving ? Math.max(0, Math.sin(phase * Math.PI / 2)) : 0;
+  // A full rise-and-land hop repeats once per four-frame walk cycle.
+  const hop = moving ? Math.sin((phase / HERO_WALK_FRAME_COUNT) * Math.PI) : 0;
   const hopLift = hop * drawHeight * 0.19;
   const top = footY - drawHeight - hopLift;
 
@@ -176,6 +174,53 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
     frame * HERO_FRAME_WIDTH, 0, HERO_FRAME_WIDTH, HERO_FRAME_HEIGHT,
     -drawWidth / 2, 0, drawWidth, drawHeight
   );
+
+  // Add a short sleeve/arm that reaches the weapon grip, so the weapon reads
+  // as held by the mascot rather than floating beside it.
+  const gripX = drawWidth * 0.245;
+  const gripY = drawHeight * 0.705;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#062f3a";
+  ctx.lineWidth = Math.max(3, drawWidth * 0.105);
+  ctx.beginPath();
+  ctx.moveTo(drawWidth * 0.055, drawHeight * 0.575);
+  ctx.lineTo(gripX, gripY);
+  ctx.stroke();
+
+  const held = weaponImages[weapon] || weaponImages.staff;
+  if (held.complete && held.naturalWidth > 0) {
+    const layouts = {
+      sword: { w: drawWidth * 0.39, h: drawHeight * 0.56, anchorY: 0.84, angle: -0.10 },
+      staff: { w: drawWidth * 0.29, h: drawHeight * 0.66, anchorY: 0.88, angle: -0.035 },
+      bow: { w: drawWidth * 0.31, h: drawHeight * 0.48, anchorY: 0.52, angle: 0.08 }
+    };
+    const layout = layouts[weapon] || layouts.staff;
+    const image = weapon === "bow" ? getTransparentBowArt(held) : held;
+    const sway = moving ? Math.sin(phase * Math.PI / 2) * 0.055 : 0;
+    ctx.save();
+    ctx.translate(gripX, gripY);
+    ctx.rotate(layout.angle + sway);
+    ctx.drawImage(
+      image,
+      -layout.w * 0.47,
+      -layout.h * layout.anchorY,
+      layout.w,
+      layout.h
+    );
+    ctx.restore();
+
+    // Small matching mitten over the grip hides the joint and visually joins
+    // the hand to the weapon handle.
+    ctx.fillStyle = "#073b46";
+    ctx.strokeStyle = "#061c23";
+    ctx.lineWidth = Math.max(1.2, drawWidth * 0.025);
+    ctx.beginPath();
+    ctx.arc(gripX, gripY, drawWidth * 0.075, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.restore();
 
   return { top, height: drawHeight };
