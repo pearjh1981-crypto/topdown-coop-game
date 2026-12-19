@@ -666,6 +666,7 @@ window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
 
 const stick = $("stick"), knob = $("knob");
 let dragging = false;
+let activePointerId = null;
 function stickMove(e) {
   const r = stick.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -675,11 +676,25 @@ function stickMove(e) {
   stickVec = { x: dx / max, y: dy / max };
   knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
 }
-stick.addEventListener("pointerdown", e => { dragging = true; stick.setPointerCapture(e.pointerId); stickMove(e); });
-stick.addEventListener("pointermove", e => { if (dragging) stickMove(e); });
+function beginStickInput(e) {
+  if (e.cancelable) e.preventDefault();
+  dragging = true;
+  if (typeof e.pointerId === "number") {
+    activePointerId = e.pointerId;
+    try { stick.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  stickMove(e);
+}
+function moveStickInput(e) {
+  if (!dragging) return;
+  if (typeof e.pointerId === "number" && activePointerId !== null && e.pointerId !== activePointerId) return;
+  if (e.cancelable) e.preventDefault();
+  stickMove(e);
+}
 function release(force = false) {
   if (!dragging && !force) return;
   dragging = false;
+  activePointerId = null;
   stickVec = { x: 0, y: 0 };
   movingNow = false;
   wasMovingInput = false;
@@ -687,9 +702,36 @@ function release(force = false) {
   knob.style.transform = "translate(0px,0px)";
   sendLocalMove(true);
 }
-stick.addEventListener("pointerup", release);
-stick.addEventListener("pointercancel", () => release(true));
+
+// Pointer Events for modern browsers; window-level movement keeps input alive
+// even if the finger drifts outside the joystick's circular hit area.
+stick.style.touchAction = "none";
+stick.addEventListener("pointerdown", beginStickInput, { passive: false });
+window.addEventListener("pointermove", moveStickInput, { passive: false });
 window.addEventListener("pointerup", release);
+window.addEventListener("pointercancel", () => release(true));
+
+// Explicit Touch Events fallback for Android webviews that fail to forward
+// pointer movement reliably. Prevent scrolling while the joystick is held.
+stick.addEventListener("touchstart", e => {
+  const t = e.changedTouches[0];
+  if (t) beginStickInput(touchPoint(t, e));
+}, { passive: false });
+stick.addEventListener("touchmove", e => {
+  const t = e.changedTouches[0];
+  if (t) moveStickInput(touchPoint(t, e));
+}, { passive: false });
+function touchPoint(t, event) {
+  return { clientX: t.clientX, clientY: t.clientY, cancelable: event.cancelable, preventDefault: () => event.preventDefault() };
+}
+function endTouchInput(e) {
+  if (dragging) {
+    if (e.cancelable) e.preventDefault();
+    release(true);
+  }
+}
+stick.addEventListener("touchend", endTouchInput, { passive: false });
+stick.addEventListener("touchcancel", endTouchInput, { passive: false });
 window.addEventListener("blur", () => { keys = {}; release(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { keys = {}; release(true); } });
 
