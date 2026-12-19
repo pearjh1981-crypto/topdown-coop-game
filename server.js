@@ -570,8 +570,25 @@ async function savePlayer(p) {
 function emitRoom(r) { io.to(r.code).emit("state", publicRoom(r)); }
 function spawnEnemy(r) {
   if (!r.started || r.enemies.length >= 35) return;
-  const side = Math.floor(Math.random() * 4);
-  const point = randomOpenPoint(r.map);
+  const livingPlayers = [...r.players.values()].filter(player => player.hp > 0);
+  let point = randomOpenPoint(r.map);
+
+  // Keep newly spawned monsters within the active camera area instead of
+  // scattering them across the entire arena where mobile players may never see them.
+  if (livingPlayers.length) {
+    const target = livingPlayers[Math.floor(Math.random() * livingPlayers.length)];
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 190 + Math.random() * 150;
+      const x = clamp(target.x + Math.cos(angle) * distance, 45, ARENA.w - 45);
+      const y = clamp(target.y + Math.sin(angle) * distance, 45, ARENA.h - 45);
+      if (!blockedAt(r.map, x, y, 22)) {
+        point = { x, y };
+        break;
+      }
+    }
+  }
+
   const {x,y} = point;
   const hp = 2;
   r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {}, navSide: Math.random() < .5 ? -1 : 1, navStuck: 0 });
