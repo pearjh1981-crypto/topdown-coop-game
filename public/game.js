@@ -200,9 +200,9 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   const held = weaponImages[weapon] || weaponImages.staff;
   if (held.complete && held.naturalWidth > 0) {
     const layouts = {
-      sword: { w: drawWidth * 0.39, h: drawHeight * 0.56, anchorY: 0.84, angle: -0.10 },
-      staff: { w: drawWidth * 0.29, h: drawHeight * 0.66, anchorY: 0.88, angle: -0.035 },
-      bow: { w: drawWidth * 0.31, h: drawHeight * 0.48, anchorY: 0.52, angle: 0.08 }
+      sword: { w: drawWidth * 0.72, h: drawHeight * 1.02, anchorY: 0.84, angle: -0.10 },
+      staff: { w: drawWidth * 0.62, h: drawHeight * 1.12, anchorY: 0.88, angle: -0.035 },
+      bow: { w: drawWidth * 0.66, h: drawHeight * 0.94, anchorY: 0.52, angle: 0.08 }
     };
     const layout = layouts[weapon] || layouts.staff;
     const image = weapon === "bow" ? getTransparentBowArt(held) : held;
@@ -1194,11 +1194,18 @@ function draw() {
   // Cute monsters with thick, sticker-like outlines.
   for (const e of state.enemies) {
     const q = pos(e), boss = e.type === "boss";
-    const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2);
+    const attackingNow = Boolean(e.attacking);
+    const attackAge = attackingNow ? Math.max(0, 260 - Math.max(0, (e.attackingUntil || now) - now)) : 260;
+    const attackPulse = attackingNow ? Math.sin(Math.PI * Math.min(1, attackAge / 260)) : 0;
+    const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2)
+      - attackPulse * (boss ? 5 : 3);
     const radius = boss ? 39 : 15;
     ctx.fillStyle = "#263027";
     ctx.beginPath(); ctx.ellipse(q.x, q.y + radius * .72, radius * 1.05, radius * .38, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(q.x, q.y + wobble);
+    ctx.save();
+    ctx.translate(q.x, q.y + wobble);
+    ctx.rotate(attackingNow ? Math.sin(attackAge / 260 * Math.PI) * .12 : 0);
+    ctx.scale(1 + attackPulse * .22, 1 - attackPulse * .16);
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     ctx.fillStyle = boss ? "#83df50" : e.attacking ? "#ff927d" : "#77c98b";
     ctx.strokeStyle = "#17151b"; ctx.lineWidth = boss ? 7 : 5;
@@ -1211,6 +1218,17 @@ function draw() {
     ctx.lineTo(-radius * .35, radius * .9);
     ctx.quadraticCurveTo(-radius * .9, radius * .9, -radius, radius * .48);
     ctx.closePath(); ctx.fill(); ctx.stroke();
+    // A short forward lunge and squash/stretch make each slime hit readable.
+    if (attackingNow) {
+      ctx.save();
+      ctx.globalAlpha = attackPulse * .85;
+      ctx.strokeStyle = "#ffe0a3";
+      ctx.lineWidth = boss ? 4 : 2.5;
+      ctx.beginPath();
+      ctx.arc(0, radius * .1, radius * (1.12 + attackPulse * .22), -.9, .9);
+      ctx.stroke();
+      ctx.restore();
+    }
     // Bright cheek highlight and oversized friendly eyes.
     ctx.fillStyle = boss ? "#b9f28b" : "#a8e9ad";
     ctx.beginPath(); ctx.ellipse(-radius * .3, -radius * .48, radius * .3, radius * .18, -.35, 0, Math.PI * 2); ctx.fill();
