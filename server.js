@@ -277,6 +277,19 @@ async function initDatabase() {
 
     CREATE INDEX IF NOT EXISTS game_sessions_expiry_idx ON game_sessions(expires_at);
   `);
+  // Repair starter weapon inventory for every account after all tables exist.
+  await pool.query(`
+    INSERT INTO account_inventory(account_id,item_type,item_key,rarity)
+    SELECT ap.account_id, 'weapon', starter.weapon_key, 'common'
+    FROM account_progress ap
+    CROSS JOIN (VALUES ('sword'), ('staff'), ('bow')) AS starter(weapon_key)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM account_inventory ai
+      WHERE ai.account_id=ap.account_id
+        AND ai.item_type='weapon'
+        AND ai.item_key=starter.weapon_key
+    )
+  `);
   const guestCleanup = await pool.query("DELETE FROM game_accounts WHERE username LIKE 'guest\\_%' ESCAPE '\\' RETURNING id");
   if (guestCleanup.rowCount > 0) {
     console.log("Removed " + guestCleanup.rowCount + " legacy guest accounts and their dependent records");
