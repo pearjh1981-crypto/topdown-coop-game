@@ -1539,39 +1539,44 @@ function draw() {
     const progress = Math.max(0, Math.min(1, age / travelDuration));
     ctx.save();
     if (a.weapon === "sword") {
-      // A directional, chipped blade sweep — not a circular halo.
+      // Rounded fan-shaped sword sweep: a broad curved arc, never a pointed triangle.
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
       ctx.translate(from.x + Math.cos(a.angle) * 8, from.y + Math.sin(a.angle) * 8);
       ctx.rotate(a.angle);
       const swing = Math.sin(progress * Math.PI);
-      const drift = progress * 5;
+      const radius = 48 + swing * 5;
+      const start = -1.02 + progress * .12;
+      const end = 1.02 + progress * .12;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
-      // Broad, dark iron motion trail follows the blade's diagonal path.
-      ctx.strokeStyle = "#49372d"; ctx.lineWidth = 9; ctx.shadowColor = "#9b5933"; ctx.shadowBlur = 4;
+      // Soft, rounded dark-iron fan band with a curved outer edge.
+      ctx.strokeStyle = "#49372d"; ctx.lineWidth = 13;
+      ctx.shadowColor = "#9b5933"; ctx.shadowBlur = 5;
       ctx.beginPath();
-      ctx.moveTo(8, -25 + drift);
-      ctx.quadraticCurveTo(23, -35 + swing * 3 + drift, 38, -18 + drift);
-      ctx.lineTo(47, -5 + drift);
-      ctx.quadraticCurveTo(42, 13 + drift, 24, 27 + drift);
+      ctx.arc(0, 0, radius, start, end);
       ctx.stroke();
-      // Uneven, dull steel glint along only part of the worn edge.
-      ctx.strokeStyle = "#b9b5a5"; ctx.lineWidth = 3; ctx.shadowBlur = 1;
+      // Inner dull-steel glint follows the same rounded arc.
+      ctx.strokeStyle = "#b9b5a5"; ctx.lineWidth = 4;
+      ctx.shadowBlur = 1;
       ctx.beginPath();
-      ctx.moveTo(11, -23 + drift);
-      ctx.quadraticCurveTo(24, -30 + swing * 2 + drift, 35, -16 + drift);
-      ctx.lineTo(43, -5 + drift);
+      ctx.arc(0, 0, radius - 5, start + .08, end - .08);
       ctx.stroke();
-      // Missing nicks and rust spots break up the otherwise smooth blade.
+      // Rounded rust flecks sit along the curved sweep, avoiding sharp tips.
       ctx.fillStyle = "#c47b45";
-      ctx.fillRect(37, -16 + drift, 4, 2);
-      ctx.fillRect(29, 13 + drift, 3, 2);
-      ctx.fillStyle = "#d0c5ad";
-      ctx.fillRect(46, -3 + drift, 2, 3);
-      // Small impact flecks fly ahead of the blade.
+      for (let k = 0; k < 4; k++) {
+        const t = start + (end - start) * (k / 3);
+        const r = radius + (k % 2 ? 7 : -4);
+        ctx.beginPath();
+        ctx.arc(Math.cos(t) * r, Math.sin(t) * r, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // A few small rounded impact particles drift outward.
       ctx.fillStyle = "#b56d43";
       for (let k = 0; k < 3; k++) {
-        const d = 48 + progress * 12 + k * 5;
-        ctx.fillRect(d, (k - 1) * (5 + swing * 3), 2.5, 2.5);
+        const t = start + (end - start) * ((k + .5) / 3);
+        const d = radius + 12 + progress * 7;
+        ctx.beginPath();
+        ctx.arc(Math.cos(t) * d, Math.sin(t) * d, 1.8, 0, Math.PI * 2);
+        ctx.fill();
       }
     } else if (a.weapon === "staff") {
       // Uneven old mana with a muted green core and small amber rune fragments.
