@@ -527,32 +527,85 @@ function smoothEntity(kind, entity) {
   return point;
 }
 
-async function startGuestSession() {
-  try {
-    if (!authToken) {
-      const response = await fetch("/api/guest", { method: "POST" });
-      const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(data.error || "게임을 시작할 수 없어요.");
-      authToken = data.token;
-      localStorage.setItem("starlightToken", authToken);
-    }
-    $("lobby").hidden = true;
-    $("authPanel").hidden = true;
-    $("roomActions").hidden = true;
-    $("homeScreen").hidden = false;
-    $("bottomNav").hidden = false;
-    $("homeUsername").textContent = "모험가";
-    socket.auth = { token: authToken };
-    if (!socket.connected) socket.connect();
-    loadPersistentInventory();
-  } catch (error) {
+function setAuthMode(mode) {
+  const registering = mode === "register";
+  $("authTitle").textContent = registering ? "회원가입" : "계정 로그인";
+  $("confirmPasswordWrap").hidden = !registering;
+  $("register").textContent = registering ? "가입 완료" : "회원가입";
+  $("login").textContent = registering ? "로그인으로 돌아가기" : "로그인";
+  $("authMsg").textContent = "";
+}
+let authMode = "login";
+async function startAccountSession() {
+  if (!authToken) {
     $("homeScreen").hidden = true;
     $("bottomNav").hidden = true;
     $("lobby").hidden = false;
-    const status = $("lobbyMsg");
-    if (status) status.textContent = error.message || "서버 연결에 실패했어요.";
+    $("authPanel").hidden = false;
+    $("retryGuest").hidden = true;
+    setAuthMode("login");
+    $("lobbyMsg").textContent = "게임을 시작하려면 계정으로 로그인하거나 회원가입해 주세요.";
+    return;
+  }
+  $("lobby").hidden = true;
+  $("authPanel").hidden = true;
+  $("roomActions").hidden = true;
+  $("homeScreen").hidden = false;
+  $("bottomNav").hidden = false;
+  socket.auth = { token: authToken };
+  if (!socket.connected) socket.connect();
+  loadPersistentInventory();
+}
+async function submitAccountAuth(mode) {
+  if (mode === "register" && authMode !== "register") {
+    authMode = "register";
+    setAuthMode("register");
+    $("confirmPassword").focus();
+    return;
+  }
+  if (mode === "login" && authMode === "register") {
+    authMode = "login";
+    setAuthMode("login");
+    return;
+  }
+  const username = $("username").value.trim();
+  const password = $("password").value;
+  const message = $("authMsg");
+  if (!username || !password) { message.textContent = "아이디와 비밀번호를 입력해 주세요."; return; }
+  if (mode === "register" && password !== $("confirmPassword").value) {
+    message.textContent = "비밀번호가 서로 일치하지 않아요.";
+    $("confirmPassword").focus();
+    return;
+  }
+  const buttons = [$("login"), $("register")];
+  buttons.forEach(button => button.disabled = true);
+  message.textContent = mode === "login" ? "로그인 중..." : "계정 생성 중...";
+  try {
+    const response = await fetch("/api/" + mode, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password, confirmPassword: $("confirmPassword").value })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok || !data.token) throw new Error(data.error || "요청을 처리하지 못했어요.");
+    authToken = data.token;
+    localStorage.setItem("starlightToken", authToken);
+    $("homeUsername").textContent = data.username || username;
+    message.textContent = "연결 중...";
+    authMode = "login";
+    await startAccountSession();
+  } catch (error) {
+    message.textContent = error.message || "로그인에 실패했어요.";
+  } finally {
+    buttons.forEach(button => button.disabled = false);
   }
 }
+$("login").onclick = () => submitAccountAuth("login");
+$("register").onclick = () => submitAccountAuth("register");
+$("password").addEventListener("keydown", event => { if (event.key === "Enter") submitAccountAuth(authMode === "register" ? "register" : "login"); });
+$("confirmPassword").addEventListener("keydown", event => { if (event.key === "Enter") submitAccountAuth("register"); });
+$("create").onclick = () => {};
+$("join").onclick = () => {};
 async function submitAccountAuth(mode) {
   const username = $("username").value.trim();
   const password = $("password").value;
@@ -573,7 +626,7 @@ async function submitAccountAuth(mode) {
     localStorage.setItem("starlightToken", authToken);
     $("homeUsername").textContent = data.username || username;
     message.textContent = "연결 중...";
-    await startGuestSession();
+    await startAccountSession();
   } catch (error) {
     message.textContent = error.message || "로그인에 실패했어요.";
   } finally {
@@ -612,16 +665,23 @@ async function performLogout() {
   $("authMsg").textContent = "";
   $("username").value = "";
   $("password").value = "";
+  $("confirmPassword").value = "";
+  authMode = "login";
+  setAuthMode("login");
   $("username").focus();
 }
 $("logout").onclick = performLogout;
 const retryGuest = $("retryGuest");
-if (retryGuest) retryGuest.onclick = () => { retryGuest.disabled = true; retryGuest.textContent = "연결 중..."; startGuestSession().finally(() => { retryGuest.disabled = false; retryGuest.textContent = "다시 연결"; }); };
+if (retryGuest) retryGuest.onclick = () => { retryGuest.disabled = true; retryGuest.textContent = "연결 중..."; startAccountSession().finally(() => { retryGuest.disabled = false; retryGuest.textContent = "다시 연결"; }); };
 socket.on("connect_error", error => {
   const status = $("lobbyMsg");
-  if (status) status.textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요." : "서버 연결에 실패했어요. 다시 연결해 주세요.";
+  if (error.message === "AUTH_REQUIRED") {
+    authToken = ""; localStorage.removeItem("starlightToken"); socket.disconnect();
+    $("homeScreen").hidden = true; $("bottomNav").hidden = true; $("lobby").hidden = false; $("authPanel").hidden = false; $("retryGuest").hidden = true;
+    setAuthMode("login"); $("lobbyMsg").textContent = "로그인이 만료됐어요. 다시 로그인해 주세요.";
+  } else if (status) status.textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요." : "서버 연결에 실패했어요. 다시 연결해 주세요.";
 });
-startGuestSession();
+startAccountSession();
 
 socket.on("connect", () => $("lobbyMsg").textContent = "서버 연결 완료");
 socket.on("bossSpawned", point => {
@@ -668,7 +728,7 @@ socket.on("connect_error", error => {
     localStorage.removeItem("starlightToken"); authToken = "";
     $("homeScreen").hidden = true; $("bottomNav").hidden = true; $("lobby").hidden = false;
     const status = $("lobbyMsg"); if (status) status.textContent = "접속 정보가 만료되어 새 접속 정보를 만들고 있어요...";
-    startGuestSession();
+    startAccountSession();
   }
 });
 $("startGame").onclick = () => startRoomWithTransition($("waitingMsg"));
@@ -1766,8 +1826,7 @@ let activeMainView = "lobby";
 let currentRoomMode = "coop";
 function renderAccountSettings() {
   const accountId = $("homeUsername").textContent && $("homeUsername").textContent !== "저장된 계정" ? $("homeUsername").textContent : "계정 정보를 불러오는 중...";
-  const isGuest = String(accountId).startsWith("guest_");
-  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 ' + (isGuest ? "게스트 계정" : "모험가 계정") + '</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong>' + (isGuest ? '<p class="guestAccountNote">게스트 계정은 회원가입 없이 자동으로 만들어진 접속용 계정이야. 이 브라우저의 저장 정보가 사라지면 다시 접속해도 기존 진행 상황을 찾지 못할 수 있어.</p>' : "") + '<button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
+  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
     '<section class="settingsCodePanel"><h3>🏷 이벤트 코드 입력</h3><p>이벤트 코드를 입력하고 보상을 받아.</p><div class="settingsCodeForm"><input id="settingsRedeemCodeInput" maxlength="24" placeholder="이벤트 코드 입력"><button id="settingsRedeemCodeButton" type="button">보상 받기</button></div><p id="settingsRedeemCodeMessage" class="message" aria-live="polite"></p></section>' +
     '<section class="howToPlay"><h3>플레이 방법</h3>' +
     '<div class="howToGroup"><b>1. 게임 시작</b><p>홈에서 모험 시작을 누르고 싱글 플레이 또는 협동 모드를 선택해. 협동 모드는 방 코드를 친구에게 공유해 최대 5명이 함께할 수 있어.</p></div>' +
