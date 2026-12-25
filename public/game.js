@@ -1766,7 +1766,9 @@ let activeMainView = "lobby";
 let currentRoomMode = "coop";
 function renderAccountSettings() {
   const accountId = $("homeUsername").textContent && $("homeUsername").textContent !== "저장된 계정" ? $("homeUsername").textContent : "계정 정보를 불러오는 중...";
-  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
+  const isGuest = String(accountId).startsWith("guest_");
+  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 ' + (isGuest ? "게스트 계정" : "모험가 계정") + '</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong>' + (isGuest ? '<p class="guestAccountNote">게스트 계정은 회원가입 없이 자동으로 만들어진 접속용 계정이야. 이 브라우저의 저장 정보가 사라지면 다시 접속해도 기존 진행 상황을 찾지 못할 수 있어.</p>' : "") + '<button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
+    '<section class="settingsCodePanel"><h3>🏷 이벤트 코드 입력</h3><p>이벤트 코드를 입력하고 보상을 받아.</p><div class="settingsCodeForm"><input id="settingsRedeemCodeInput" maxlength="24" placeholder="이벤트 코드 입력"><button id="settingsRedeemCodeButton" type="button">보상 받기</button></div><p id="settingsRedeemCodeMessage" class="message" aria-live="polite"></p></section>' +
     '<section class="howToPlay"><h3>플레이 방법</h3>' +
     '<div class="howToGroup"><b>1. 게임 시작</b><p>홈에서 모험 시작을 누르고 싱글 플레이 또는 협동 모드를 선택해. 협동 모드는 방 코드를 친구에게 공유해 최대 5명이 함께할 수 있어.</p></div>' +
     '<div class="howToGroup"><b>2. 맵 선택</b><p>플레이할 맵을 선택하고 투표해. 싱글 플레이는 선택한 맵으로 바로 시작하고, 협동 모드는 방장이 시작 버튼을 눌러 출발해.</p></div>' +
@@ -1775,6 +1777,21 @@ function renderAccountSettings() {
     '<div class="howToGroup"><b>5. 도감과 친구</b><p>도감에서 몬스터·장비·룬 정보를 확인해. 친구 메뉴에서는 친구 검색과 요청, 장비 거래를 할 수 있어.</p></div>' +
     '<div class="howToGroup"><b>6. 게임 나가기</b><p>플레이 중 저장 후 나가기를 누르면 진행 상황을 저장하고 홈으로 돌아가.</p></div></section>';
   const logout = $("settingsLogout"); if (logout) logout.onclick = performLogout;
+  const redeemButton = $("settingsRedeemCodeButton");
+  if (redeemButton) redeemButton.onclick = async () => {
+    const input = $("settingsRedeemCodeInput"), message = $("settingsRedeemCodeMessage");
+    const code = input.value.trim();
+    if (!code) { message.textContent = "코드를 입력해 줘."; return; }
+    redeemButton.disabled = true;
+    try {
+      const data = await api("/api/redeem", { method: "POST", body: JSON.stringify({ code }) });
+      message.textContent = data.message + " 보석 " + data.gems + "개 · 골드 " + data.coins + "개를 받았어.";
+      input.value = "";
+      await loadPersistentInventory();
+      renderShop();
+    } catch (error) { message.textContent = error.message; }
+    finally { redeemButton.disabled = false; }
+  };
 }
 let inventoryCategory = "weapon";
 let inventoryItems = { weapon: [], armor: [], rune: [] };
@@ -1838,7 +1855,7 @@ function showMainView(view) {
   else if (view === "codex") { $("codexScreen").hidden = false; loadPersistentInventory().then(renderCodex); renderCodex(); }
   else if (view === "menu") $("menuScreen").hidden = false;
   else if (view === "settings") { $("settingsScreen").hidden = false; renderAccountSettings(); }
-  else if (view === "shop") { $("shopScreen").hidden = false; renderShop(); }
+  else if (view === "shop") { $("shopScreen").hidden = false; renderShop(); loadPersistentInventory().then(renderShop); }
   else if (view === "game" && state?.started) { $("game").hidden = false; $("bottomNav").hidden = true; }
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
   else $("lobby").hidden = false;
@@ -1958,6 +1975,7 @@ function renderShop(){
   $("shopItems").innerHTML=materials+gacha;
   $("gachaOne").onclick=()=>performGachaDraw(1);$("gachaTen").onclick=()=>performGachaDraw(10);
   $("shopCoins").textContent=Number($("homeCoins").textContent||0).toLocaleString("ko-KR");
+  $("shopGems").textContent=Number($("homeGems").textContent||0).toLocaleString("ko-KR");
 }
 async function performGachaDraw(count){
  const buttons=[$("gachaOne"),$("gachaTen")];buttons.forEach(b=>b.disabled=true);$("gachaMessage").textContent="뽑는 중...";
@@ -1968,15 +1986,6 @@ async function performGachaDraw(count){
  $("gachaMessage").textContent=count+"회 뽑기 완료! 보석 "+data.cost+"개 사용";renderShop();
  }catch(error){$("gachaMessage").textContent=error.message;}finally{buttons.forEach(b=>b.disabled=false);}
 }
-$("openCode").onclick=()=>{$("codeModal").hidden=false;$("redeemCodeInput").focus();};
-$("closeCode").onclick=()=>{$("codeModal").hidden=true;};
-$("redeemCodeButton").onclick=async()=>{
-  const code=$("redeemCodeInput").value.trim();if(!code){$("redeemCodeMessage").textContent="코드를 입력해 주세요.";return;}
-  $("redeemCodeButton").disabled=true;
-  try{const data=await api("/api/redeem",{method:"POST",body:JSON.stringify({code})});
-    $("redeemCodeMessage").textContent=data.message+" 보석 "+data.gems+"개 · 골드 "+data.coins+"개를 받았어.";$("redeemCodeInput").value="";await loadPersistentInventory();renderShop();
-  }catch(err){$("redeemCodeMessage").textContent=err.message;}finally{$("redeemCodeButton").disabled=false;}
-};
 $("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=false; };
 $("soloMode").onclick=()=>socket.emit("createRoom",{mode:"solo",map:selectedMap},result);
 $("coopMode").onclick=()=>socket.emit("createRoom",{mode:"coop",map:selectedMap},result);
