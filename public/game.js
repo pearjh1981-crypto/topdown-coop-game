@@ -1953,34 +1953,23 @@ $("shopItems").addEventListener("click",async e=>{
 });
 function renderShop(){
   const progress=clientWeaponProgress(),names={sword:"검 강화 재료",staff:"마법지팡이 강화 재료",bow:"활 강화 재료"},icons={sword:"⚔️",staff:"🪄",bow:"🏹"};
-  $("shopItems").innerHTML=["sword","staff","bow"].map(key=>'<article class="stallProduct"><div class="stallProductIcon">'+icons[key]+'</div><div class="stallProductInfo"><b>'+names[key]+'</b><small>보유 '+(Number(progress?.[key]?.materials)||0)+'개 · 3개 묶음</small></div><button type="button" data-buy-material="'+key+'">🪙 200</button></article>').join("");
+  const materials=["sword","staff","bow"].map(key=>'<article class="stallProduct"><div class="stallProductIcon">'+icons[key]+'</div><div class="stallProductInfo"><b>'+names[key]+'</b><small>보유 '+(Number(progress?.[key]?.materials)||0)+'개 · 3개 묶음</small></div><button type="button" data-buy-material="'+key+'">🪙 200</button></article>').join("");
+  const gacha='<article class="stallProduct gachaProduct"><div class="gachaProductArt" aria-hidden="true"><span>🎁</span><b>💎</b></div><div class="stallProductInfo"><b>보석 뽑기</b><small>무기 강화 재료 획득 · 1회 100개 / 10회 1,000개</small><div class="gachaInlineActions"><button id="gachaOne" type="button">1회 뽑기</button><button id="gachaTen" type="button">10회 뽑기</button></div></div></article>';
+  $("shopItems").innerHTML=materials+gacha;
+  $("gachaOne").onclick=()=>performGachaDraw(1);$("gachaTen").onclick=()=>performGachaDraw(10);
   $("shopCoins").textContent=Number($("homeCoins").textContent||0).toLocaleString("ko-KR");
-  if($("gachaGemBalance")) $("gachaGemBalance").textContent=Number($("homeGems").textContent||0).toLocaleString("ko-KR");
 }
-$("openGacha").onclick=()=>{$("gachaModal").hidden=false;$("gachaGemBalance").textContent=Number($("homeGems").textContent||0).toLocaleString("ko-KR");};
-$("gachaOne").onclick=()=>performGachaDraw(1);$("gachaTen").onclick=()=>performGachaDraw(10);
 async function performGachaDraw(count){
  const buttons=[$("gachaOne"),$("gachaTen")];buttons.forEach(b=>b.disabled=true);$("gachaMessage").textContent="뽑는 중...";
  try{const data=await api("/api/gacha/draw",{method:"POST",body:JSON.stringify({count})});
- $("homeGems").textContent=data.gems;$("gachaGemBalance").textContent=Number(data.gems).toLocaleString("ko-KR");persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
+ $("homeGems").textContent=data.gems;persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
  const rarityNames={common:"일반",uncommon:"고급",rare:"희귀"};
  $("gachaResults").innerHTML=(data.rewards||[]).map(item=>'<div class="gachaResult '+esc(item.rarity)+'"><b>'+rarityNames[item.rarity]+'</b><span>'+esc(item.label)+'</span></div>').join("");
  $("gachaMessage").textContent=count+"회 뽑기 완료! 보석 "+data.cost+"개 사용";renderShop();
  }catch(error){$("gachaMessage").textContent=error.message;}finally{buttons.forEach(b=>b.disabled=false);}
 }
-$("closeGacha").onclick=()=>{$("gachaModal").hidden=true;};
 $("openCode").onclick=()=>{$("codeModal").hidden=false;$("redeemCodeInput").focus();};
 $("closeCode").onclick=()=>{$("codeModal").hidden=true;};
-$("openCouponAdmin").onclick=()=>{$("couponAdminModal").hidden=false;};
-$("closeCouponAdmin").onclick=()=>{$("couponAdminModal").hidden=true;};
-$("saveCouponButton").onclick=async()=>{
- const button=$("saveCouponButton");button.disabled=true;
- try{const payload={code:$("couponAdminCode").value.trim(),rewardGems:Number($("couponRewardGems").value),rewardCoins:Number($("couponRewardCoins").value),rewardWeapon:$("couponRewardWeapon").value,rewardMaterials:Number($("couponRewardMaterials").value),maxUses:Number($("couponMaxUses").value)};
- const response=await fetch("/api/admin/coupons",{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":$("couponAdminKey").value},body:JSON.stringify(payload)});
- const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"쿠폰 등록 실패");
- $("couponAdminMessage").textContent=data.code+" 등록 완료 · 보석 "+data.rewardGems+"개 · 최대 "+data.maxUses+"명";$("couponAdminCode").value="";
- }catch(error){$("couponAdminMessage").textContent=error.message;}finally{button.disabled=false;}
-};
 $("redeemCodeButton").onclick=async()=>{
   const code=$("redeemCodeInput").value.trim();if(!code){$("redeemCodeMessage").textContent="코드를 입력해 주세요.";return;}
   $("redeemCodeButton").disabled=true;
