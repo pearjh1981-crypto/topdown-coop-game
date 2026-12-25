@@ -774,26 +774,32 @@ io.on("connection", socket => {
     moveWithCollision(r.map, p, x, y, 18);
     emitRoom(r);
   });
-  socket.on("attack", async ({ targetId }) => {
+  socket.on("attack", ({ targetId } = {}, acknowledge = () => {}) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
-    if (!r || !r.started || !p || (r.transitionUntil && Date.now() < r.transitionUntil) || (r.bossIntroUntil && Date.now() < r.bossIntroUntil)) return;
-    const weapon = WEAPONS[p.weapon], now = Date.now();
-    if (!weapon || now - p.lastAttack < weapon.cooldown) return;
-    // Allow for the player and enemy body radii. The client can send a slightly
-    // stale target ID during movement, so fall back to the nearest enemy that is
-    // actually in range of the authoritative player position.
-    const hitRange = weapon.range + 28;
-    const requestedTarget = r.enemies.find(e => e.id === targetId);
-    const requestedDistance = requestedTarget
-      ? Math.hypot(p.x - requestedTarget.x, p.y - requestedTarget.y)
-      : Infinity;
-    const target = requestedDistance <= hitRange
-      ? requestedTarget
-      : r.enemies
-          .map(e => ({ enemy: e, distance: Math.hypot(p.x - e.x, p.y - e.y) }))
-          .filter(entry => entry.distance <= hitRange)
-          .sort((a, b) => a.distance - b.distance)[0]?.enemy;
-    if (!target) return;
+    const reject = reason => acknowledge({ ok: false, reason });
+    const now = Date.now();
+    if (!r || !r.started || !p || (r.transitionUntil && now < r.transitionUntil) || (r.bossIntroUntil && now < r.bossIntroUntil)) {
+      reject("not_ready");
+      return;
+    }
+    const weapon = WEAPONS[p.weapon];
+    if (!weapon || now - p.lastAttack < weapon.cooldown) {
+      reject("cooldown");
+      return;
+    }
+
+    // Target selection is server-authoritative: stale client snapshots can no
+    // longer cause a valid wand strike to be discarded before it reaches combat.
+    const hitRange = weapon.range + (p.weapon === "staff" ? 42 : 28);
+    const target = r.enemies
+      .map(enemy => ({ enemy, distance: Math.hypot(p.x - enemy.x, p.y - enemy.y) }))
+      .filter(entry => entry.distance <= hitRange)
+      .sort((a, b) => a.distance - b.distance)[0]?.enemy;
+    if (!target) {
+      reject("no_target");
+      return;
+    }
+
     p.lastAttack = now;
     const attackAngle = Math.atan2(target.y - p.y, target.x - p.x);
     io.to(r.code).emit("playerAttack", {
@@ -801,12 +807,21 @@ io.on("connection", socket => {
       targetX: target.x, targetY: target.y,
       angle: attackAngle, weapon: p.weapon
     });
-    const hits = weapon.area ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= hitRange) : [target];
+
+    // Include enemy body radius in the wand's splash check so the visible
+    // overlap of a slime with the impact ring is treated as a real hit.
+    const splashRadius = weapon.area ? weapon.area + 24 : 0;
+    const hits = weapon.area
+      ? r.enemies.filter(e =>
+          Math.hypot(e.x - target.x, e.y - target.y) <= splashRadius &&
+          Math.hypot(p.x - e.x, p.y - e.y) <= hitRange)
+      : [target];
     for (const enemy of hits) {
       enemy.hp = Math.max(0, enemy.hp - weapon.damage);
       io.to(r.code).emit("damageNumber", { targetId: enemy.id, x: enemy.x, y: enemy.y, damage: weapon.damage });
     }
-    if (p.weapon === "staff") io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: weapon.area });
+    if (p.weapon === "staff") io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: splashRadius });
+
     const bossKilled = hits.some(e => e.type === "boss" && e.hp <= 0) && !r.bossDefeated;
     const defeated = r.enemies.filter(e => e.hp <= 0);
     if (defeated.length) {
@@ -823,6 +838,10 @@ io.on("connection", socket => {
       io.to(r.code).emit("bossDefeated", { x: target.x, y: target.y });
     }
     emitRoom(r);
+    acknowledge({
+      ok: true, x: p.x, y: p.y, targetX: target.x, targetY: target.y,
+      angle: attackAngle, weapon: p.weapon, hitCount: hits.length
+    });
   });
   socket.on("bossCycleReset", () => {
     const r = rooms.get(socket.data.room);
