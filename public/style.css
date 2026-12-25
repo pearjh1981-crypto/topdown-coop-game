@@ -1401,7 +1401,7 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 
 
 /* Keep every main destination on one compact navigation row. */
-#bottomNav:not([hidden]){display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:stretch;gap:4px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));}
+#bottomNav:not([hidden]){display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch;gap:4px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));}
 #bottomNav button{min-width:0;width:100%;min-height:48px;padding:6px 1px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;font-size:clamp(8px,2.5vw,11px);line-height:1.1;}
 #bottomNav button span{display:block;font-size:clamp(14px,4.2vw,19px);line-height:1.1;}
 @media(max-width:360px){#bottomNav:not([hidden]){gap:2px;padding-left:4px;padding-right:4px}#bottomNav button{font-size:8px;}}
