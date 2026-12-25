@@ -1433,3 +1433,95 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 .settingsCodeForm button{white-space:nowrap}
 .guestAccountNote{font-size:12px;line-height:1.55}
 
+
+
+/* Equipment weapon cards: show the actual weapon art and rarity at a glance. */
+#equipmentScreen .inventoryItem.weaponInventoryItem{
+  display:flex!important;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-height:104px;
+  padding:7px 5px!important;
+  border-width:2px!important;
+  border-style:solid!important;
+  border-radius:11px!important;
+  text-align:center;
+  box-shadow:inset 0 0 0 1px #ffffff22,0 3px 0 #0005!important;
+}
+#equipmentScreen .weaponCardArt{
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:53px;
+  flex:0 0 53px;
+}
+#equipmentScreen .weaponCardArt img{
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:68px;
+  object-fit:contain;
+  filter:drop-shadow(0 2px 3px #0008);
+}
+#equipmentScreen .weaponArtFallback{font-size:35px;line-height:1}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemName{
+  display:block;
+  max-width:100%;
+  color:inherit!important;
+  font-size:11px;
+  font-weight:900;
+  line-height:1.15;
+  overflow-wrap:anywhere;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemRarity{
+  display:inline-block;
+  margin-top:0;
+  padding:2px 7px;
+  border-radius:99px;
+  color:inherit!important;
+  background:#0003;
+  font-size:9px;
+  font-weight:900;
+  line-height:1.2;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-common{background:linear-gradient(155deg,#68717f,#3f4754)!important;border-color:#b2bdca!important;color:#f2f5fa!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-uncommon{background:linear-gradient(155deg,#247d50,#145536)!important;border-color:#68df9b!important;color:#e4ffed!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-rare{background:linear-gradient(155deg,#286fc1,#174178)!important;border-color:#78baff!important;color:#e4f3ff!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-epic{background:linear-gradient(155deg,#8050b7,#4c2b79)!important;border-color:#c49aff!important;color:#f4e8ff!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-legendary{background:linear-gradient(155deg,#b67822,#70420f)!important;border-color:#ffcf67!important;color:#fff2cb!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-mythic{background:linear-gradient(155deg,#b83d57,#6e1f39)!important;border-color:#ff91a7!important;color:#ffe8ed!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.selected{outline:3px solid #ffe18a!important;outline-offset:1px}
+#equipmentScreen #equippedWeapon.weaponSlotValue{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  font-size:9px;
+  line-height:1.1;
+}
+#equipmentScreen #equippedWeapon.weaponSlotValue img{
+  width:34px;
+  height:34px;
+  object-fit:contain;
+  filter:drop-shadow(0 2px 2px #0008);
+}
+#equipmentScreen .itemDetail b{display:flex;align-items:center;gap:8px}
+#equipmentScreen .detailWeaponArt{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px}
+#equipmentScreen .detailWeaponArt img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}
+#equipmentScreen .detailItemTitle{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#equipmentScreen .detailItemTitle .rarityText{display:inline-block;padding:2px 7px;border-radius:99px;background:#0002;font-size:9px}
+#equipmentScreen .rarityText.rarity-common{color:#66717e}
+#equipmentScreen .rarityText.rarity-uncommon{color:#16824a}
+#equipmentScreen .rarityText.rarity-rare{color:#176ec7}
+#equipmentScreen .rarityText.rarity-epic{color:#8846bd}
+#equipmentScreen .rarityText.rarity-legendary{color:#a96908}
+#equipmentScreen .rarityText.rarity-mythic{color:#bd2948}
+@media(max-width:650px){
+  #equipmentScreen .inventoryItem.weaponInventoryItem{min-height:90px;padding:5px 3px!important;gap:3px}
+  #equipmentScreen .weaponCardArt{height:44px;flex-basis:44px}
+  #equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemName{font-size:10px}
+  #equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemRarity{font-size:8px}
+}
