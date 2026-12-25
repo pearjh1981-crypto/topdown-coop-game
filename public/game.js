@@ -670,6 +670,7 @@ socket.on("bossChestReward",reward=>{
   if(!reward||!["sword","staff","bow"].includes(reward.weapon))return;
   persistentWeaponProgress=reward.weaponProgress||persistentWeaponProgress;
   if(Number.isFinite(Number(reward.gemBalance))) $("homeGems").textContent=Number(reward.gemBalance).toLocaleString("ko-KR");
+  if(reward.slimeRuneDrop) loadPersistentInventory();
   openWeaponUpgradeModal(reward);
 });
 
@@ -1403,6 +1404,38 @@ function draw() {
     }
   }
 
+  // Draw slime rune puddles beneath monsters and fade them as the slow expires.
+  for (const puddle of state.slimePuddles || []) {
+    const remaining = Math.max(0, puddle.expiresAt - now);
+    if (!remaining) continue;
+    const q = pos(puddle);
+    const radius = puddle.radius || 52;
+    const fade = Math.min(1, remaining / 550);
+    const pulse = 1 + Math.sin(now / 170 + (puddle.x || 0) * .02) * .045;
+    ctx.save();
+    ctx.globalAlpha = .64 * fade;
+    ctx.fillStyle = "#396f49";
+    ctx.strokeStyle = "#a4d98a";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#8dcc70";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.ellipse(q.x, q.y + 9, radius * pulse, radius * .48 * pulse, -.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = .42 * fade;
+    ctx.fillStyle = "#b8e98b";
+    for (let bubble = 0; bubble < 3; bubble++) {
+      const bx = q.x + Math.sin(now / 260 + bubble * 2.1) * radius * .48;
+      const by = q.y + 5 + Math.cos(now / 310 + bubble * 1.7) * radius * .16;
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.5 + bubble * .7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // Cute monsters with thick, sticker-like outlines.
   for (const e of state.enemies) {
     const smoothEnemy = smoothEntity("enemy", e);
@@ -1765,7 +1798,7 @@ function renderGameMenu() {
   if (!state) return;
   const mePlayer = state.players.find(p => p.id === me);
   const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활", "starter-armor":"헌 옷",
-    "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
+    "slime-rune":"점액 룬" };
   const label = key => key ? (names[key] || key) : "없음";
   const runes = Array.isArray(mePlayer?.runes) ? mePlayer.runes : [];
   $("menuEquippedItems").innerHTML =
@@ -1852,7 +1885,7 @@ function weaponInventoryImage(key) {
 const itemNames = {
   sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활",
   "starter-armor":"헌 옷",
-  "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬"
+  "slime-rune":"점액 룬"
 };
 async function loadPersistentInventory() {
   if (!authToken) return;
@@ -1910,7 +1943,7 @@ function showMainView(view) {
 }
 function renderRunLoadout() {
   const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활", "starter-armor":"헌 옷",
-    "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
+    "slime-rune":"점액 룬" };
   const label = key => key ? (names[key] || key) : "없음";
   const activePlayer = state?.players.find(p => p.id === me);
   const weapon = activePlayer?.weapon || equippedItems.weapon || currentWeapon;
@@ -1934,9 +1967,7 @@ const codexEntries = {
     {key:"starter-armor",icon:"🛡️",name:"헌 옷",rarity:"기본 갑옷",detail:"낡았지만 몸을 보호해 주는 기본 갑옷.",stats:"방어력 1 · 몬스터 피해 1 감소"}
   ],
   runes: [
-    {key:"gravity-rune",icon:"🌀",name:"중력 룬",rarity:"고급 룬",detail:"중력의 힘을 담은 룬. 몬스터를 끌어당기는 기능은 추후 구현 예정.",stats:"효과 준비 중"},
-    {key:"vampire-rune",icon:"🩸",name:"흡혈 룬",rarity:"고급 룬",detail:"생명력을 다루는 룬. 체력 회복 기능은 추후 구현 예정.",stats:"효과 준비 중"},
-    {key:"flame-rune",icon:"🔥",name:"화염 룬",rarity:"고급 룬",detail:"불꽃의 힘을 담은 룬. 추가 피해 기능은 추후 구현 예정.",stats:"효과 준비 중"}
+    {key:"slime-rune",icon:"🫧",name:"점액 룬",rarity:"희귀 룬",detail:"공격이 적중한 적의 발밑에 3.5초 동안 점액 장판을 생성해.",stats:"장판 위 적 이동속도 45% 감소"}
   ]
 };
 function renderCodex() {
@@ -1956,9 +1987,7 @@ const itemDetails = {
   staff:{stats:"공격력 1 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
   bow:{stats:"공격력 1 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적을 공격해."},
   "starter-armor":{stats:"방어력 1 · 몬스터 피해 1 감소",skill:"헌 옷을 장착하면 몬스터의 기본 공격 피해가 4에서 3으로 감소해."},
-  "gravity-rune":{stats:"중력 룬 · 희귀도 고급",skill:"중력 효과는 설명용이며 실제 몬스터 끌어당김은 아직 구현 전이야."},
-  "vampire-rune":{stats:"흡혈 룬 · 희귀도 고급",skill:"흡혈 효과는 설명용이며 실제 체력 회복은 아직 구현 전이야."},
-  "flame-rune":{stats:"화염 룬 · 희귀도 고급",skill:"화염 효과는 설명용이며 실제 추가 피해는 아직 구현 전이야."}
+  "slime-rune":{stats:"점액 룬 · 희귀도 희귀",skill:"공격 적중 시 적의 발밑에 3.5초 동안 점액 장판을 생성해. 장판 위에 있는 적의 이동속도가 45% 감소해."}
 };
 function getInventoryItem(id){return Object.values(inventoryItems).flat().find(item=>item.id===String(id));}
 function renderItemDetail(){
@@ -2094,7 +2123,7 @@ function renderWeaponUpgradeModal(){
   const progress=clientWeaponProgress()?.[reward.weapon]||{level:reward.level||0,materials:reward.materialCount||0};
   const level=Number(progress.level)||0,mats=Number(progress.materials)||0;
   $("upgradeWeaponTitle").textContent=displayWeaponName(reward.weapon)||weaponDisplayNames[reward.weapon];
-  $("upgradeRewardSummary").textContent="보스 보상: 골드 +"+reward.gold+" · 강화 재료 +"+reward.materials+" (보유 "+mats+"개)";
+  $("upgradeRewardSummary").textContent="보스 보상: 골드 +"+reward.gold+" · 강화 재료 +"+reward.materials+" (보유 "+mats+"개)"+(reward.slimeRuneDrop?" · 점액 룬 획득!":"");
   $("upgradeLevelText").textContent="무기 강화 레벨 "+level+" / 30";
   const goldCost=60+level*15,materialCost=1+Math.floor(level/5);
   $("upgradeChoices").innerHTML=level>=30?'<p class="upgradeMaxNotice">강화 최대 레벨 달성! 초월할 수 있어.</p>':
