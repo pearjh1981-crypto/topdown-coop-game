@@ -243,6 +243,25 @@ const terrain = Array.from({ length: 260 }, (_, i) => {
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
   return { x: 18 + rand(1) * 1760, y: 18 + rand(2) * 1160, size: 2 + rand(3) * 4, turn: rand(4) * Math.PI * 2 };
 });
+// Stable, world-space field dressing: the same stones, grass, flowers and wisps
+// are shared by every player and remain aligned while the camera moves.
+const fieldDecorations = Array.from({ length: 520 }, (_, i) => {
+  const seed = (i * 48271 + 17389) % 2147483647;
+  const rand = n => ((seed * (n * 104729 + 31)) % 2147483647) / 2147483647;
+  const roll = rand(1);
+  return {
+    x: 12 + rand(2) * 1776, y: 12 + rand(3) * 1176,
+    type: roll < .56 ? "grass" : roll < .79 ? "stone" : roll < .94 ? "flower" : "rune",
+    size: 2 + rand(4) * 5, tint: Math.floor(rand(5) * 3),
+    turn: rand(6) * Math.PI * 2
+  };
+});
+const forestWisps = Array.from({ length: 22 }, (_, i) => ({
+  x: 50 + ((i * 317 + 113) % 1700),
+  y: 40 + ((i * 191 + 67) % 1120),
+  radius: 42 + (i % 4) * 16,
+  phase: i * .73
+}));
 const FOREST_TREES = [[250,220,34],[500,350,38],[1500,260,40],[1400,900,38],[300,950,42],[700,160,34],[1100,220,38],[1650,600,42],[650,1030,38],[1150,980,40],[1600,1050,36],[200,600,38],[1450,480,34],[430,730,36]].map(([x,y,r]) => ({x,y,r}));
 const RUINS_PILLARS = [[220,220,27],[560,220,27],[1240,220,27],[1580,220,27],[220,980,27],[560,980,27],[1240,980,27],[1580,980,27],[350,600,27],[1450,600,27]].map(([x,y,r]) => ({x,y,r}));
 const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,430,34,170],[850,170,34,120],[920,910,34,120]].map(([x,y,w,h]) => ({x,y,w,h}));
@@ -933,21 +952,63 @@ function draw() {
       }
     }
   } else {
-    ctx.fillStyle = "#83c65d"; ctx.fillRect(0, 0, viewW, viewH);
-    for (let y = -24; y < viewH + 24; y += 48) for (let x = -24; x < viewW + 24; x += 48) {
-      const wx = Math.floor((x + camX) / 48), wy = Math.floor((y + camY) / 48);
-      const n = Math.abs((wx * 17 + wy * 31) % 9);
-      ctx.fillStyle = n < 3 ? "#8dce66" : n < 6 ? "#79bd55" : "#91d06b";
-      ctx.globalAlpha = .34; ctx.beginPath(); ctx.ellipse(x + 22, y + 20, 23, 18, .25, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    // Dark emerald pixel-meadow inspired by the reference: open play space,
+    // layered grass texture, scattered stones and restrained magical light.
+    ctx.fillStyle = "#123d32"; ctx.fillRect(0, 0, viewW, viewH);
+    const tile = 12;
+    const startX = -((camX % tile) + tile), startY = -((camY % tile) + tile);
+    for (let y = startY; y < viewH + tile; y += tile) {
+      for (let x = startX; x < viewW + tile; x += tile) {
+        const wx = Math.floor((x + camX) / tile), wy = Math.floor((y + camY) / tile);
+        const n = Math.abs((wx * 37 + wy * 19 + wx * wy * 3) % 13);
+        ctx.fillStyle = n < 3 ? "#174638" : n < 6 ? "#194b3b" : n < 9 ? "#153f34" : "#1b4a3b";
+        ctx.globalAlpha = .58;
+        ctx.fillRect(x, y, tile - 1, tile - 1);
+      }
     }
-    for (const t of terrain) {
-      const q = pos(t);
-      if (q.x < -8 || q.x > viewW + 8 || q.y < -8 || q.y > viewH + 8) continue;
-      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(t.turn);
-      ctx.strokeStyle = "#397d35"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, 3); ctx.quadraticCurveTo(-t.size, -t.size, -t.size * 1.4, -t.size * 2); ctx.moveTo(0, 3); ctx.quadraticCurveTo(t.size, -t.size, t.size * 1.3, -t.size * 2.2); ctx.stroke();
-      ctx.restore();
+    ctx.globalAlpha = 1;
+    // Soft pools of green light are fixed to world coordinates, not screen space.
+    for (const w of forestWisps) {
+      const q = pos(w);
+      if (q.x < -w.radius * 2 || q.x > viewW + w.radius * 2 || q.y < -w.radius * 2 || q.y > viewH + w.radius * 2) continue;
+      const pulse = .72 + Math.sin(now / 1250 + w.phase) * .12;
+      const glow = ctx.createRadialGradient(q.x, q.y, 2, q.x, q.y, w.radius);
+      glow.addColorStop(0, "rgba(92,255,139," + (.18 * pulse) + ")");
+      glow.addColorStop(.42, "rgba(59,205,115," + (.08 * pulse) + ")");
+      glow.addColorStop(1, "rgba(35,150,92,0)");
+      ctx.fillStyle = glow; ctx.fillRect(q.x - w.radius, q.y - w.radius, w.radius * 2, w.radius * 2);
     }
+    for (const d of fieldDecorations) {
+      const q = pos(d);
+      if (q.x < -14 || q.x > viewW + 14 || q.y < -14 || q.y > viewH + 14) continue;
+      if (d.type === "grass") {
+        ctx.fillStyle = d.tint === 0 ? "#347b55" : d.tint === 1 ? "#3b895b" : "#286c4d";
+        ctx.fillRect(q.x, q.y - d.size, 2, d.size + 2);
+        ctx.fillRect(q.x + 3, q.y - d.size * .65, 2, d.size);
+        if (d.size > 5) ctx.fillRect(q.x - 3, q.y - d.size * .45, 2, d.size * .55);
+        ctx.fillStyle = "#66ad70"; ctx.fillRect(q.x + 1, q.y - d.size, 1, 2);
+      } else if (d.type === "stone") {
+        ctx.fillStyle = "#101f29"; ctx.fillRect(q.x - d.size, q.y - 1, d.size * 2 + 2, d.size + 3);
+        ctx.fillStyle = d.tint === 0 ? "#4c5967" : d.tint === 1 ? "#536070" : "#394d5a";
+        ctx.fillRect(q.x - d.size + 1, q.y - d.size * .45, d.size * 2, d.size + 1);
+        ctx.fillStyle = "#71808a"; ctx.fillRect(q.x - d.size + 2, q.y - d.size * .45, Math.max(2, d.size * .65), 2);
+      } else if (d.type === "flower") {
+        ctx.fillStyle = d.tint === 0 ? "#e3a8dc" : d.tint === 1 ? "#d8d8a0" : "#a8d9ed";
+        ctx.fillRect(q.x, q.y, 3, 3); ctx.fillRect(q.x - 2, q.y + 1, 2, 2);
+        ctx.fillStyle = "#e6e9c1"; ctx.fillRect(q.x + 1, q.y + 1, 1, 1);
+      } else {
+        ctx.fillStyle = "#a3b6b9"; ctx.globalAlpha = .68;
+        ctx.fillRect(q.x - 4, q.y, 4, 2); ctx.fillRect(q.x + 2, q.y, 4, 2);
+        ctx.fillRect(q.x - 1, q.y - 4, 2, 4); ctx.fillRect(q.x - 1, q.y + 2, 2, 4);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // Gentle edge vignette keeps the center readable during crowded co-op fights.
+    const vignette = ctx.createRadialGradient(viewW * .5, viewH * .48, Math.min(viewW, viewH) * .18, viewW * .5, viewH * .48, Math.max(viewW, viewH) * .76);
+    vignette.addColorStop(0, "rgba(0,10,12,0)");
+    vignette.addColorStop(.68, "rgba(0,10,12,.12)");
+    vignette.addColorStop(1, "rgba(0,8,12,.58)");
+    ctx.fillStyle = vignette; ctx.fillRect(0, 0, viewW, viewH);
   }
 
   // Large map landmarks are drawn in-world and match the server-side collision shapes.
@@ -955,13 +1016,13 @@ function draw() {
     for (const tree of FOREST_TREES) {
       const q = pos(tree); if (q.x < -100 || q.x > viewW + 100 || q.y < -110 || q.y > viewH + 100) continue;
       ctx.save(); ctx.translate(q.x, q.y);
-      ctx.fillStyle = "#526b35"; ctx.beginPath(); ctx.ellipse(5, 20, tree.r * .95, tree.r * .48, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#80512f"; ctx.fillRect(-9, -8, 18, 43);
-      ctx.fillStyle = "#a56b3d"; ctx.fillRect(-5, -8, 6, 42);
-      ctx.fillStyle = "#347b39"; ctx.beginPath(); ctx.arc(0, -27, tree.r * 1.22, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#4d9847"; ctx.beginPath(); ctx.arc(-tree.r * .42, -34, tree.r * .72, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#69ad50"; ctx.beginPath(); ctx.arc(tree.r * .35, -38, tree.r * .68, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#8bcf61"; ctx.globalAlpha = .65; ctx.beginPath(); ctx.arc(-tree.r * .2, -tree.r * .78, tree.r * .3, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      // Low mossy ruin-stones mark the existing collision spots without blocking
+      // sightlines across the open meadow or hiding other players and monsters.
+      ctx.fillStyle = "rgba(5,18,22,.55)"; ctx.fillRect(-tree.r * .72, 7, tree.r * 1.5, 9);
+      ctx.fillStyle = "#263e3d"; ctx.fillRect(-tree.r * .62, -5, tree.r * 1.3, 13);
+      ctx.fillStyle = "#405b55"; ctx.fillRect(-tree.r * .42, -10, tree.r * .9, 7);
+      ctx.fillStyle = "#62836a"; ctx.fillRect(-tree.r * .24, -9, tree.r * .42, 3);
+      ctx.fillStyle = "#1b302f"; ctx.fillRect(tree.r * .35, -2, tree.r * .24, 5);
       ctx.restore();
     }
   } else {
