@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ENDLESS HUNTER</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=101">
 </head>
 <body>
 <div id="app">
@@ -103,11 +103,21 @@
 
 <section id="game" hidden>
   <div class="bossHud">
+    <div class="runTopPlate">
+      <div class="runMapBadge"><small>AREA</small><b id="runMapName">잊혀진 숲</b></div>
+      <div class="runClockBadge"><small id="runClockCaption">SURVIVAL</small><b id="runElapsedText">00:00</b></div>
+      <div class="runPartyBadge"><small>TEAM</small><b id="runPlayerCount">1 / 5</b></div>
+    </div>
     <div id="survivalTimer" class="survivalTimer"><span id="survivalTimerText">킹 슬라임 등장까지 60초</span><div class="survivalTimerTrack"><div id="survivalTimerFill"></div></div></div>
     <div id="bossHealthPanel" class="bossHealthPanel" hidden><div><b>👑 킹 슬라임</b><strong id="bossHealthText">50 / 50</strong></div><div class="bossHealthTrack"><div id="bossHealthFill"></div></div></div>
   </div>
+  <div class="runCurrencyHud"><small>GOLD</small><b>🪙 <span id="runGoldCount">0</span></b></div>
   <div id="bossAnnouncement" class="bossAnnouncement" hidden>킹 슬라임</div>
-  <div class="playerHealthHud"><span>내 HP</span><b id="myHealthText">100 / 100</b><i><em id="myHealthFill"></em></i></div>
+  <div class="playerHealthHud">
+    <div class="playerHealthHeading"><span>YOU</span><b id="runPlayerName">모험가</b></div>
+    <b id="myHealthText">100 / 100</b>
+    <i><em id="myHealthFill"></em></i>
+  </div>
   <div id="teamHealthHud" class="teamHealthHud" hidden></div>
   <div id="defeatOverlay" class="defeatOverlay" hidden>
     <div class="defeatBanner">실패</div>
@@ -132,10 +142,14 @@
     <button id="menuLeaveGame" class="menuLeaveButton" type="button">게임 나가기</button>
   </div>
   <div class="mobileControls"><div id="stick" class="stick"><div id="knob"></div></div></div>
+  <div class="weaponHud" aria-label="현재 장착 무기와 자동 공격 상태">
+    <div id="runWeaponIcon" class="weaponHudIcon">✦</div>
+    <div><small>AUTO ATTACK</small><b id="runWeaponName">낡은 마법 지팡이</b></div>
+  </div>
 </section>
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/hero-sprite-assets.js?v=90"></script>
-<script src="/game.js?v=100"></script>
+<script src="/game.js?v=101"></script>
 </body>
 </html>
