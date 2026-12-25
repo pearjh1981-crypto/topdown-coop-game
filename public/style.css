@@ -1338,3 +1338,18 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   #game .teamHpRow{grid-template-columns:minmax(0,1fr) auto}
   #game .weaponHud{right:7px;min-width:98px}
 }
+
+/* Always-visible co-op map above the full-screen world canvas. */
+#game .miniMapWrap{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  z-index:16!important;top:max(62px,calc(env(safe-area-inset-top) + 58px));
+  right:12px;width:clamp(112px,17vw,166px);padding:6px;
+  border:1px solid #b3d6a7;background:rgba(8,24,23,.9);
+  box-shadow:0 3px 18px rgba(0,0,0,.55),inset 0 0 0 1px rgba(220,255,203,.08);
+  pointer-events:none;
+}
+#game .miniMapWrap span{color:#d8f1d2;text-shadow:0 1px 3px #000;letter-spacing:1.5px}
+#game #minimap{display:block;width:100%;height:auto;border:1px solid rgba(210,245,198,.3)}
+@media(max-width:650px){
+  #game .miniMapWrap{top:max(62px,calc(env(safe-area-inset-top) + 58px));right:6px;width:116px;padding:4px}
+}

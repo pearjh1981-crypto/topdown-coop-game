@@ -131,7 +131,7 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   return { top, height: 72 * scale, width: 64 * scale };
 }
 
-function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
+function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, attackPose = null) {
   // The supplied hooded mascot is the shared player model for local and remote players.
   if (!heroWalkAtlas.complete || !heroWalkAtlas.naturalWidth) {
     return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction);
@@ -175,10 +175,18 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
     -drawWidth / 2, 0, drawWidth, drawHeight
   );
 
+  // A short attack pose moves the arm and held weapon together.
+  const attackDuration = weapon === "sword" ? 260 : weapon === "staff" ? 390 : 310;
+  const attackAge = attackPose ? Date.now() - attackPose.born : Infinity;
+  const attacking = !!attackPose && attackPose.weapon === weapon && attackAge >= 0 && attackAge < attackDuration;
+  const attackT = attacking ? Math.max(0, Math.min(1, attackAge / attackDuration)) : 0;
+  const attackPulse = attacking ? Math.sin(Math.PI * attackT) : 0;
+  const localAim = attackPose ? Math.atan2(Math.sin(attackPose.angle), Math.max(.22, Math.abs(Math.cos(attackPose.angle)))) : 0;
+
   // Add a short sleeve/arm that reaches the weapon grip, so the weapon reads
   // as held by the mascot rather than floating beside it.
-  const gripX = drawWidth * 0.245;
-  const gripY = drawHeight * 0.705;
+  const gripX = drawWidth * (0.245 + (attacking && weapon === "sword" ? attackPulse * .035 : 0));
+  const gripY = drawHeight * (0.705 + (attacking && weapon === "sword" ? Math.sin(attackT * Math.PI * 2) * .055 : 0) - (attacking && weapon === "bow" ? attackPulse * .025 : 0));
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -199,9 +207,13 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
     const layout = layouts[weapon] || layouts.staff;
     const image = weapon === "bow" ? getTransparentBowArt(held) : held;
     const sway = moving ? Math.sin(phase * Math.PI / 2) * 0.055 : 0;
+    const actionTilt = attacking
+      ? (weapon === "sword" ? (-0.58 + attackT * 1.05) : weapon === "staff" ? -0.2 * attackPulse : 0.16 * attackPulse)
+      : 0;
+    const aimTilt = attacking ? localAim * (weapon === "sword" ? .34 : .2) : 0;
     ctx.save();
     ctx.translate(gripX, gripY);
-    ctx.rotate(layout.angle + sway);
+    ctx.rotate(layout.angle + sway + actionTilt + aimTilt);
     ctx.drawImage(
       image,
       -layout.w * 0.47,
@@ -210,6 +222,23 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
       layout.h
     );
     ctx.restore();
+
+    // Staff cast pulse and bowstring draw are visible on the character.
+    if (attacking && weapon === "staff") {
+      ctx.save();
+      ctx.globalAlpha = attackPulse * .9;
+      ctx.strokeStyle = "#8cf4ff"; ctx.lineWidth = 2;
+      ctx.shadowColor = "#62eaff"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(gripX + drawWidth * .16, gripY - drawHeight * .2, drawWidth * (.12 + attackPulse * .08), 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#e8ffff"; ctx.beginPath(); ctx.arc(gripX + drawWidth * .16, gripY - drawHeight * .2, 2 + attackPulse * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (attacking && weapon === "bow") {
+      ctx.save();
+      ctx.globalAlpha = .55 + attackPulse * .4;
+      ctx.strokeStyle = "#d9f5df"; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(gripX - drawWidth * .025, gripY - drawHeight * .18); ctx.quadraticCurveTo(gripX + drawWidth * (.1 + attackPulse * .08), gripY, gripX - drawWidth * .025, gripY + drawHeight * .16); ctx.stroke();
+      ctx.restore();
+    }
 
     // Small matching mitten over the grip hides the joint and visually joins
     // the hand to the weapon handle.
@@ -237,6 +266,8 @@ let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
 const damageTexts = [];
+const remoteAttackPoses = new Map();
+let heroAttackPose = null, bossArrivalEffect = null;
 let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
 const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
@@ -263,6 +294,7 @@ const forestWisps = Array.from({ length: 22 }, (_, i) => ({
   phase: i * .73
 }));
 const FOREST_TREES = [[250,220,34],[500,350,38],[1500,260,40],[1400,900,38],[300,950,42],[700,160,34],[1100,220,38],[1650,600,42],[650,1030,38],[1150,980,40],[1600,1050,36],[200,600,38],[1450,480,34],[430,730,36]].map(([x,y,r]) => ({x,y,r}));
+const BOSS_ARENA = Object.freeze({ x: 900, y: 300 });
 const RUINS_PILLARS = [[220,220,27],[560,220,27],[1240,220,27],[1580,220,27],[220,980,27],[560,980,27],[1240,980,27],[1580,980,27],[350,600,27],[1450,600,27]].map(([x,y,r]) => ({x,y,r}));
 const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,430,34,170],[850,170,34,120],[920,910,34,120]].map(([x,y,w,h]) => ({x,y,w,h}));
 const canvas = $("arena"), ctx = canvas.getContext("2d");
@@ -450,6 +482,7 @@ startGuestSession();
 socket.on("connect", () => $("lobbyMsg").textContent = "서버 연결 완료");
 socket.on("bossSpawned", point => {
   cameraFocus = { x: point.x, y: point.y, until: Date.now() + 3000 };
+  bossArrivalEffect = { x: point.x, y: point.y, born: Date.now() };
   bossAnnouncementUntil = Date.now() + 3000;
   $("bossAnnouncement").hidden = false;
   $("bossAnnouncement").textContent = "킹 슬라임";
@@ -458,6 +491,17 @@ socket.on("bossSpawned", point => {
 socket.on("bossDefeated", point => {
   chestEffect = { x: point.x, y: point.y, born: Date.now() };
   chestResetSent = false;
+});
+
+socket.on("playerAttack", shot => {
+  if (!shot || !shot.playerId || shot.playerId === me ||
+      !Number.isFinite(shot.x) || !Number.isFinite(shot.y) ||
+      !Number.isFinite(shot.targetX) || !Number.isFinite(shot.targetY)) return;
+  const born = Date.now();
+  const angle = Number.isFinite(shot.angle) ? shot.angle : Math.atan2(shot.targetY - shot.y, shot.targetX - shot.x);
+  const weapon = ["sword", "staff", "bow"].includes(shot.weapon) ? shot.weapon : "staff";
+  remoteAttackPoses.set(shot.playerId, { weapon, born, angle });
+  attackEffects.push({ x: shot.x, y: shot.y, tx: shot.targetX, ty: shot.targetY, born, angle, weapon, playerId: shot.playerId });
 });
 
 socket.on("staffExplosion", impact => {
@@ -847,9 +891,13 @@ function autoAttack() {
     .filter(e => Math.hypot(e.x - p.x, e.y - p.y) <= range)
     .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
   if (target) {
-    lastAttack = Date.now();
+    const born = Date.now();
     const dx = target.x - p.x, dy = target.y - p.y;
-    attackEffects.push({ x: p.x, y: p.y, tx: target.x, ty: target.y, born: Date.now(), angle: Math.atan2(dy, dx), weapon: currentWeapon });
+    const angle = Math.atan2(dy, dx);
+    lastAttack = born;
+    facing = dx < 0 ? -1 : 1;
+    heroAttackPose = { weapon: currentWeapon, born, angle };
+    attackEffects.push({ x: p.x, y: p.y, tx: target.x, ty: target.y, born, angle, weapon: currentWeapon });
     socket.emit("attack", { targetId: target.id });
   }
 }
@@ -904,6 +952,66 @@ function loop() {
   if (!bossIntro && !defeated) autoAttack();
   draw();
   updateMovementDiagnostics();
+}
+
+function drawBossStump(point, mapType, now, active) {
+  ctx.save();
+  ctx.translate(point.x, point.y);
+  const woodDark = mapType === "ruins" ? "#3a332c" : "#3b241a";
+  const woodMid = mapType === "ruins" ? "#6c5b43" : "#86502b";
+  const woodLight = mapType === "ruins" ? "#ad9870" : "#c18449";
+  const pulse = .5 + Math.sin(now / 430) * .12;
+
+  // Roots and shadow establish a permanent boss arena.
+  ctx.fillStyle = "rgba(2,12,13,.58)";
+  ctx.beginPath(); ctx.ellipse(0, 25, 94, 43, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = woodDark; ctx.strokeStyle = "#211a18"; ctx.lineWidth = 5;
+  const roots = [
+    [[-38,12],[-92,25],[-78,39],[-24,30]],
+    [[-18,23],[-48,48],[-25,52],[2,31]],
+    [[25,20],[60,49],[79,39],[42,12]],
+    [[43,5],[88,12],[96,25],[50,25]]
+  ];
+  for (const root of roots) {
+    ctx.beginPath(); ctx.moveTo(root[0][0], root[0][1]);
+    ctx.quadraticCurveTo(root[1][0], root[1][1], root[2][0], root[2][1]);
+    ctx.quadraticCurveTo(root[3][0], root[3][1], root[0][0], root[0][1]);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+
+  const bark = ctx.createLinearGradient(-68, 0, 68, 20);
+  bark.addColorStop(0, woodDark); bark.addColorStop(.34, woodMid); bark.addColorStop(.72, woodLight); bark.addColorStop(1, woodDark);
+  ctx.fillStyle = bark; ctx.strokeStyle = "#211a18"; ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-67, -25); ctx.quadraticCurveTo(-73, 0, -57, 27);
+  ctx.quadraticCurveTo(-22, 43, 8, 34); ctx.quadraticCurveTo(49, 39, 65, 16);
+  ctx.quadraticCurveTo(75, -5, 62, -27); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  const top = ctx.createLinearGradient(0, -64, 0, 10);
+  top.addColorStop(0, "#dfb875"); top.addColorStop(.55, woodLight); top.addColorStop(1, woodMid);
+  ctx.fillStyle = top; ctx.strokeStyle = "#2a1b17"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(0, -22, 65, 39, -.04, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#80502d"; ctx.lineWidth = 3;
+  for (let ring = 0; ring < 4; ring++) {
+    ctx.beginPath(); ctx.ellipse(-2 + ring * 1.5, -23 + ring * .5, 48 - ring * 10, 27 - ring * 5.3, -.04, .15, Math.PI * 1.88); ctx.stroke();
+  }
+  ctx.fillStyle = "#3e251b"; ctx.beginPath(); ctx.ellipse(8, -21, 5, 3, .2, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = "#39251b"; ctx.lineWidth = 3;
+  for (const x of [-48,-28,31,49]) {
+    ctx.beginPath(); ctx.moveTo(x, -5); ctx.quadraticCurveTo(x - 5, 8, x + 2, 23); ctx.stroke();
+  }
+  ctx.fillStyle = "#47754a";
+  ctx.beginPath(); ctx.ellipse(-45, -43, 17, 6, -.35, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(43, -46, 13, 5, .25, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#8ed17d"; ctx.fillRect(-53, -45, 9, 3); ctx.fillRect(38, -48, 7, 3);
+
+  ctx.globalAlpha = .35 + pulse * .28;
+  ctx.strokeStyle = active ? "#f7d56b" : "#75bf8b";
+  ctx.lineWidth = 2; ctx.setLineDash([5, 7]);
+  ctx.beginPath(); ctx.ellipse(0, 7, 91, 48, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
 }
 
 function draw() {
@@ -1048,6 +1156,27 @@ function draw() {
     }
   }
 
+  // Permanent boss stump, shared by every player; the king slime appears on its cut surface.
+  const stumpPoint = pos(BOSS_ARENA);
+  drawBossStump(stumpPoint, state.map, now, !!state.bossSpawned);
+  if (bossArrivalEffect) {
+    const age = now - bossArrivalEffect.born;
+    if (age > 950) bossArrivalEffect = null;
+    else {
+      const t = age / 950;
+      const center = pos(bossArrivalEffect);
+      ctx.save(); ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = "#f5d77a"; ctx.lineWidth = 4 - t * 2; ctx.shadowColor = "#f5bb57"; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.ellipse(center.x, center.y + 8, 22 + t * 105, 14 + t * 58, 0, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6 + t * .25, r = 18 + t * 78;
+        ctx.fillStyle = k % 2 ? "#c5f29a" : "#ffe19a";
+        ctx.fillRect(center.x + Math.cos(a) * r - 2, center.y + 6 + Math.sin(a) * r * .58 - 2, 4, 4);
+      }
+      ctx.restore();
+    }
+  }
+
   // Cute monsters with thick, sticker-like outlines.
   for (const e of state.enemies) {
     const q = pos(e), boss = e.type === "boss";
@@ -1089,28 +1218,6 @@ function draw() {
       ctx.fillStyle = "#17151b"; ctx.fillRect(q.x - 17, q.y - 25, 34, 6);
       ctx.fillStyle = "#ff718c"; ctx.fillRect(q.x - 17, q.y - 25, 34 * e.hp / e.maxHp, 6);
     }
-  }
-
-  // Attack trails and impact sparkles.
-  for (let i = attackEffects.length - 1; i >= 0; i--) {
-    const a = attackEffects[i], age = now - a.born;
-    if (age > 280) { attackEffects.splice(i, 1); continue; }
-    const from = pos(a), to = pos({ x: a.tx, y: a.ty });
-    const progress = Math.min(1, age / 180);
-    const x = from.x + (to.x - from.x) * progress, y = from.y + (to.y - from.y) * progress;
-    ctx.save(); ctx.globalAlpha = 1 - age / 300;
-    if (a.weapon === "sword") {
-      ctx.translate(from.x, from.y); ctx.rotate(a.angle);
-      ctx.strokeStyle = "#ffe29a"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.shadowColor = "#ffd36f"; ctx.shadowBlur = 15;
-      const sweep = Math.min(1, age / 210);
-      ctx.beginPath(); ctx.arc(25, 0, 34, -1.05 + sweep * .12, 1.05 - (1 - sweep) * .12); ctx.stroke();
-      ctx.strokeStyle = "#fff4cf"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(25, 0, 29, -.8 + sweep * .12, .8 - (1 - sweep) * .12); ctx.stroke();
-    } else {
-      ctx.strokeStyle = a.weapon === "bow" ? "#9fe7c1" : "#a9f4ff"; ctx.lineWidth = 4; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = "#e8ffff"; ctx.beginPath(); ctx.arc(x, y, 4 + (age / 280) * 5, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
   }
 
   // Floating damage numbers appear above the monster that was hit.
@@ -1181,7 +1288,8 @@ function draw() {
       heroWidth,
       walkFrame,
       heldWeapon,
-      isMe ? facing : (visual.facing || 1)
+      isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? -1 : 1) : (visual.facing || 1)),
+      isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null
     );
 
     // Nameplate sits above a clearly visible HP bar, both anchored to the
@@ -1221,6 +1329,57 @@ function draw() {
     ctx.strokeRect(barX - 0.5, barY - 0.5, barWidth + 1, barHeight + 1);
     ctx.restore();
   }
+  // Distinct weapon trails. The sword crescent is always anchored in front
+  // of the hero; only staff bolts and arrows travel toward a target.
+  for (let i = attackEffects.length - 1; i >= 0; i--) {
+    const a = attackEffects[i], age = now - a.born;
+    const duration = a.weapon === "sword" ? 260 : a.weapon === "staff" ? 390 : 310;
+    if (age > duration) { attackEffects.splice(i, 1); continue; }
+    const from = pos({ x: a.x, y: a.y + 16 });
+    const to = pos({ x: a.tx, y: a.ty + 8 });
+    const progress = Math.max(0, Math.min(1, age / (a.weapon === "staff" ? 330 : a.weapon === "bow" ? 255 : duration)));
+    ctx.save();
+    if (a.weapon === "sword") {
+      ctx.globalAlpha = Math.max(0, 1 - age / duration);
+      ctx.translate(from.x + Math.cos(a.angle) * 18, from.y + Math.sin(a.angle) * 18);
+      ctx.rotate(a.angle);
+      const sweep = progress * .9;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "#ffe59a"; ctx.lineWidth = 7; ctx.shadowColor = "#ffd36f"; ctx.shadowBlur = 17;
+      ctx.beginPath(); ctx.ellipse(12, 0, 39, 23, 0, -1.2 + sweep, .82 + sweep); ctx.stroke();
+      ctx.strokeStyle = "#fff9d9"; ctx.lineWidth = 2.4; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.ellipse(13, 0, 31, 16, 0, -1.12 + sweep, .72 + sweep); ctx.stroke();
+      ctx.fillStyle = "#fff1bf";
+      for (let k = 0; k < 3; k++) {
+        const px = 37 + k * 8, py = Math.sin(progress * 4 + k * 1.7) * (11 + k * 3);
+        ctx.fillRect(px, py, 3, 2);
+      }
+    } else if (a.weapon === "staff") {
+      const x = from.x + (to.x - from.x) * progress;
+      const y = from.y + (to.y - from.y) * progress;
+      ctx.globalAlpha = Math.max(0, 1 - age / duration);
+      ctx.strokeStyle = "#83edff"; ctx.lineWidth = 2.5; ctx.shadowColor = "#6ceaff"; ctx.shadowBlur = 13;
+      for (let k = 1; k <= 5; k++) {
+        const t = Math.max(0, progress - k * .045);
+        ctx.beginPath(); ctx.arc(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, Math.max(1.5, 4 - k * .35), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = "#eaffff"; ctx.beginPath(); ctx.arc(x, y, 5 + Math.sin(age / 27) * 1.7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#a3f6ff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, 9 + Math.sin(age / 25) * 2, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      const x = from.x + (to.x - from.x) * progress;
+      const y = from.y + (to.y - from.y) * progress;
+      ctx.globalAlpha = Math.max(0, 1 - age / duration);
+      ctx.translate(x, y); ctx.rotate(a.angle);
+      ctx.strokeStyle = "#d8f3d8"; ctx.lineWidth = 2.5; ctx.shadowColor = "#a8efc5"; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(9, 0); ctx.stroke();
+      ctx.fillStyle = "#b2e5bd"; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(1, -5); ctx.lineTo(3, 0); ctx.lineTo(1, 5); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#8ac9a2"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(-14, -6); ctx.moveTo(-10, 2); ctx.lineTo(-14, 6); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Single chest opening: ornate chest appears, opens once, fades away, then the next timer begins.
   if (chestEffect) {
     const age = now - chestEffect.born, q = pos(chestEffect);
@@ -1272,30 +1431,48 @@ function draw() {
 function drawMinimap() {
   const w = mapCanvas.width, h = mapCanvas.height;
   mapCtx.clearRect(0, 0, w, h);
-  mapCtx.fillStyle = state?.map === "ruins" ? "#c5b596" : "#78b957"; mapCtx.fillRect(0, 0, w, h);
-  mapCtx.strokeStyle = state?.map === "ruins" ? "#76634d" : "#386b36"; mapCtx.lineWidth = 3; mapCtx.strokeRect(1, 1, w - 2, h - 2);
+  const ruins = state?.map === "ruins";
+  mapCtx.fillStyle = ruins ? "#403d32" : "#123d32"; mapCtx.fillRect(0, 0, w, h);
+  mapCtx.globalAlpha = .5;
+  for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 8) {
+    const n = Math.abs((x * 17 + y * 29 + x * y) % 7);
+    mapCtx.fillStyle = ruins ? (n < 3 ? "#81745b" : "#6d6654") : (n < 3 ? "#1e5944" : "#174b3b");
+    mapCtx.fillRect(x, y, 7, 7);
+  }
+  mapCtx.globalAlpha = 1;
+  mapCtx.strokeStyle = ruins ? "#b5a17c" : "#6b9b73"; mapCtx.lineWidth = 3; mapCtx.strokeRect(1, 1, w - 2, h - 2);
   if (!state) return;
   const sx = w / 1800, sy = h / 1200;
-  // 미니맵에도 충돌 지형을 표시해 이동 경로를 파악할 수 있게 한다.
-  if (state.map === "ruins") {
-    mapCtx.fillStyle = "#806b50";
+  if (ruins) {
+    mapCtx.fillStyle = "#a48c68";
     for (const wall of RUINS_WALLS) mapCtx.fillRect(wall.x * sx, wall.y * sy, wall.w * sx, wall.h * sy);
-    for (const pillar of RUINS_PILLARS) { mapCtx.beginPath(); mapCtx.arc(pillar.x * sx, pillar.y * sy, pillar.r * sx, 0, Math.PI * 2); mapCtx.fill(); }
+    for (const pillar of RUINS_PILLARS) { mapCtx.beginPath(); mapCtx.arc(pillar.x * sx, pillar.y * sy, Math.max(2, pillar.r * sx), 0, Math.PI * 2); mapCtx.fill(); }
   } else {
-    mapCtx.fillStyle = "#315d2e";
-    for (const tree of FOREST_TREES) { mapCtx.beginPath(); mapCtx.arc(tree.x * sx, tree.y * sy, tree.r * sx, 0, Math.PI * 2); mapCtx.fill(); }
+    mapCtx.fillStyle = "#34483a";
+    for (const tree of FOREST_TREES) { mapCtx.beginPath(); mapCtx.arc(tree.x * sx, tree.y * sy, Math.max(2, tree.r * sx), 0, Math.PI * 2); mapCtx.fill(); }
   }
-  mapCtx.strokeStyle = "#ffffff"; mapCtx.lineWidth = 2; mapCtx.globalAlpha = .75;
+  // Permanent boss-site marker changes color when the King Slime is active.
+  const bossX = BOSS_ARENA.x * sx, bossY = BOSS_ARENA.y * sy;
+  const bossActive = !!state.bossSpawned || state.enemies.some(e => e.type === "boss");
+  mapCtx.save();
+  mapCtx.fillStyle = bossActive ? "#9f3e48" : "#9b713e";
+  mapCtx.strokeStyle = "#ffe49a"; mapCtx.lineWidth = 2;
+  mapCtx.beginPath(); mapCtx.arc(bossX, bossY, 7, 0, Math.PI * 2); mapCtx.fill(); mapCtx.stroke();
+  mapCtx.fillStyle = "#fff2bf"; mapCtx.font = "900 9px sans-serif"; mapCtx.textAlign = "center"; mapCtx.textBaseline = "middle";
+  mapCtx.fillText("B", bossX, bossY + .5);
+  mapCtx.restore();
+
+  mapCtx.strokeStyle = "#eaf4e9"; mapCtx.lineWidth = 1.5; mapCtx.globalAlpha = .75;
   mapCtx.strokeRect(cameraState.x * sx, cameraState.y * sy, Math.min(w, cameraState.w * sx), Math.min(h, cameraState.h * sy));
   mapCtx.globalAlpha = 1;
   for (const e of state.enemies) {
-    mapCtx.fillStyle = "#ff647f";
-    mapCtx.beginPath(); mapCtx.arc(e.x * sx, e.y * sy, 4, 0, Math.PI * 2); mapCtx.fill();
+    mapCtx.fillStyle = e.type === "boss" ? "#ffcf5c" : "#ff7188";
+    mapCtx.beginPath(); mapCtx.arc(e.x * sx, e.y * sy, e.type === "boss" ? 5.5 : 3, 0, Math.PI * 2); mapCtx.fill();
   }
   for (const p of state.players) {
-    mapCtx.fillStyle = p.id === me ? "#ffd36f" : "#80a9ff";
-    mapCtx.beginPath(); mapCtx.arc(p.x * sx, p.y * sy, p.id === me ? 6 : 5, 0, Math.PI * 2); mapCtx.fill();
-    if (p.id === me) { mapCtx.strokeStyle = "#fff2b5"; mapCtx.lineWidth = 2; mapCtx.beginPath(); mapCtx.arc(p.x * sx, p.y * sy, 9, 0, Math.PI * 2); mapCtx.stroke(); }
+    mapCtx.fillStyle = p.id === me ? "#ffe08a" : "#8ebcff";
+    mapCtx.beginPath(); mapCtx.arc(p.x * sx, p.y * sy, p.id === me ? 5 : 4, 0, Math.PI * 2); mapCtx.fill();
+    if (p.id === me) { mapCtx.strokeStyle = "#fff5c9"; mapCtx.lineWidth = 1.5; mapCtx.beginPath(); mapCtx.arc(p.x * sx, p.y * sy, 8, 0, Math.PI * 2); mapCtx.stroke(); }
   }
 }
 
