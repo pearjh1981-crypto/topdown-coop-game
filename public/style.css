@@ -1888,3 +1888,20 @@ body[data-theme="light"] #equipmentScreen .itemDetailStats small{color:#65738b}
   #equipmentScreen .itemDetailActions button{padding:8px 7px}
   #equipmentScreen .upgradeInlineChoice{padding:7px 6px}
 }
+
+/* Empty and equipped rune slots use the same card dimensions and centered layout. */
+#equipmentScreen .equipSlot{min-height:88px!important;align-items:center;justify-content:center}
+#equipmentScreen .equipSlot>span,
+#equipmentScreen .equipSlot>b,
+#equipmentScreen .equipSlot>small{display:none!important}
+#equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  width:100%;min-height:52px;margin:auto;font-size:10px;color:#9eabc9;
+}
+#equipmentScreen .equipSlot .emptyGearIcon{font-size:21px;line-height:1}
+#equipmentScreen .equipSlot:not(.weaponInventoryItem) .weaponItemName{font-size:10px}
+@media(max-width:650px){
+  #equipmentScreen .equipSlot{min-height:78px!important}
+  #equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{min-height:44px;font-size:9px}
+  #equipmentScreen .equipSlot .emptyGearIcon{font-size:18px}
+}
