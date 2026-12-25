@@ -102,6 +102,7 @@ const WEAPONS = {
   bow: { name: "해진 활", transcendedName: "시작의 활", range: 500, damage: 1, cooldown: 800, area: 0 }
 };
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
+const MAX_RESOURCE_BALANCE = 2147483647;
 function emptyWeaponProgress() {
   return Object.fromEntries(STARTER_WEAPONS.map(key => [key, {level:0,damageLevel:0,speedLevel:0,specialLevel:0,materials:0,transcended:false}]));
 }
@@ -170,6 +171,8 @@ async function initDatabase() {
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS equipped_runes JSONB NOT NULL DEFAULT '[]'::jsonb;
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS weapon_effects JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS gems INTEGER NOT NULL DEFAULT 0 CHECK (gems >= 0);
+    ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS beta_unlimited BOOLEAN NOT NULL DEFAULT FALSE;
+    INSERT INTO redeem_codes(code,reward_coins,reward_gems,reward_materials,max_uses,used_count) VALUES ('ADMIN.BETATEST',0,0,0,100000,0) ON CONFLICT(code) DO NOTHING;
     CREATE TABLE IF NOT EXISTS redeem_codes (
       code TEXT PRIMARY KEY,
       reward_coins INTEGER NOT NULL DEFAULT 0 CHECK (reward_coins >= 0),
@@ -401,7 +404,7 @@ async function requireAccount(req, res, next) {
 app.get("/api/me", requireDatabase, requireAccount, async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT player_name, xp, coins, gems, equipped_weapon, equipped_armor, equipped_runes, weapon_effects FROM account_progress WHERE account_id=$1",
+      "SELECT player_name, xp, coins, gems, equipped_weapon, equipped_armor, equipped_runes, weapon_effects, beta_unlimited FROM account_progress WHERE account_id=$1",
       [req.account.id]
     );
     res.json({ ok: true, username: req.account.username, progress: result.rows[0] || null });
@@ -411,28 +414,30 @@ app.get("/api/me", requireDatabase, requireAccount, async (req, res) => {
   }
 });
 
-app.post("/api/shop/buy", requireDatabase, requireAccount, async (req, res) => {
+app.post("/api/shop/buy", requireDatabase, requireAccount, async (req,res) => {
   const weapon=String(req.body.weapon||"");
   if(!STARTER_WEAPONS.includes(weapon)) return res.status(400).json({ok:false,error:"재료 종류가 올바르지 않아요."});
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
-    const found=await client.query("SELECT coins,weapon_effects FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const found=await client.query("SELECT coins,weapon_effects,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
     const row=found.rows[0];
     if(!row) throw new Error("캐릭터 정보를 찾지 못했어요.");
-    if(Number(row.coins)<200){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"골드가 부족해요."});}
+    const betaUnlimited=Boolean(row.beta_unlimited);
+    if(!betaUnlimited&&Number(row.coins)<200){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"골드가 부족해요."});}
     const progress=normalizeWeaponProgress(row.weapon_effects);
-    progress[weapon].materials+=3;
-    await client.query("UPDATE account_progress SET coins=coins-200,weapon_effects=$1::jsonb,updated_at=NOW() WHERE account_id=$2",[JSON.stringify(progress),req.account.id]);
+    progress[weapon].materials=betaUnlimited?MAX_RESOURCE_BALANCE:progress[weapon].materials+3;
+    const coins=betaUnlimited?MAX_RESOURCE_BALANCE:Number(row.coins)-200;
+    await client.query("UPDATE account_progress SET coins=$1,weapon_effects=$2::jsonb,updated_at=NOW() WHERE account_id=$3",[coins,JSON.stringify(progress),req.account.id]);
     await client.query("COMMIT");
-    res.json({ok:true,coins:Number(row.coins)-200,weaponProgress:progress,weapon,materials:3});
+    res.json({ok:true,coins,weaponProgress:progress,weapon,materials:3,betaUnlimited});
   }catch(err){await client.query("ROLLBACK");console.error("Shop purchase error:",err.message);res.status(500).json({ok:false,error:"구매를 완료하지 못했어요."});}
   finally{client.release();}
 });
 
 app.post("/api/redeem", requireDatabase, requireAccount, async (req,res)=>{
   const code=String(req.body.code||"").trim().toUpperCase();
-  if(!/^[A-Z0-9-]{4,24}$/.test(code)) return res.status(400).json({ok:false,error:"코드를 확인해 주세요."});
+  if(!/^[A-Z0-9.-]{4,24}$/.test(code)) return res.status(400).json({ok:false,error:"코드를 확인해 주세요."});
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
@@ -443,19 +448,55 @@ app.post("/api/redeem", requireDatabase, requireAccount, async (req,res)=>{
     }
     const claimed=await client.query("INSERT INTO account_redeemed_codes(account_id,code) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING code",[req.account.id,code]);
     if(!claimed.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"이미 사용한 코드예요."});}
-    const current=await client.query("SELECT weapon_effects FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
-    const progress=normalizeWeaponProgress(current.rows[0]?.weapon_effects);
-    if(reward.reward_weapon&&reward.reward_materials>0) progress[reward.reward_weapon].materials+=Number(reward.reward_materials);
-    await client.query("UPDATE account_progress SET coins=coins+$1,gems=gems+$2,weapon_effects=$3::jsonb,updated_at=NOW() WHERE account_id=$4",
-      [Number(reward.reward_coins)||0,Number(reward.reward_gems)||0,JSON.stringify(progress),req.account.id]);
+    const current=await client.query("SELECT weapon_effects,owned_weapons,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const accountProgress=current.rows[0];
+    if(!accountProgress) throw new Error("캐릭터 정보를 찾지 못했어요.");
+    const progress=normalizeWeaponProgress(accountProgress.weapon_effects);
+    const adminBetaCode=code==="ADMIN.BETATEST";
+    if(adminBetaCode){
+      for(const key of STARTER_WEAPONS) progress[key].materials=MAX_RESOURCE_BALANCE;
+      await client.query(
+        "UPDATE account_progress SET coins=$1,gems=$1,weapon_effects=$2::jsonb,owned_weapons=$3::jsonb,beta_unlimited=TRUE,updated_at=NOW() WHERE account_id=$4",
+        [MAX_RESOURCE_BALANCE,JSON.stringify(progress),JSON.stringify(STARTER_WEAPONS),req.account.id]
+      );
+      const allItems=[
+        {type:"weapon",key:"sword",rarity:"common"},
+        {type:"weapon",key:"staff",rarity:"common"},
+        {type:"weapon",key:"bow",rarity:"common"},
+        {type:"armor",key:"starter-armor",rarity:"common"},
+        {type:"rune",key:"slime-rune",rarity:"rare"}
+      ];
+      for(const item of allItems){
+        await client.query(
+          "INSERT INTO account_inventory(account_id,item_type,item_key,rarity) SELECT $1,$2,$3,$4 WHERE NOT EXISTS (SELECT 1 FROM account_inventory WHERE account_id=$1 AND item_type=$2 AND item_key=$3)",
+          [req.account.id,item.type,item.key,item.rarity]
+        );
+      }
+    }else{
+      if(reward.reward_weapon&&reward.reward_materials>0) progress[reward.reward_weapon].materials+=Number(reward.reward_materials);
+      if(accountProgress.beta_unlimited){
+        for(const key of STARTER_WEAPONS) progress[key].materials=MAX_RESOURCE_BALANCE;
+      }
+      await client.query(
+        "UPDATE account_progress SET coins=CASE WHEN beta_unlimited THEN $1 ELSE coins+$2 END,gems=CASE WHEN beta_unlimited THEN $1 ELSE gems+$3 END,weapon_effects=$4::jsonb,updated_at=NOW() WHERE account_id=$5",
+        [MAX_RESOURCE_BALANCE,Number(reward.reward_coins)||0,Number(reward.reward_gems)||0,JSON.stringify(progress),req.account.id]
+      );
+    }
     await client.query("UPDATE redeem_codes SET used_count=used_count+1 WHERE code=$1",[code]);
     await client.query("COMMIT");
-    const balance=await client.query("SELECT gems FROM account_progress WHERE account_id=$1",[req.account.id]);
-    res.json({ok:true,coins:Number(reward.reward_coins)||0,gems:Number(reward.reward_gems)||0,materials:Number(reward.reward_materials)||0,gemBalance:Number(balance.rows[0]?.gems)||0,message:"쿠폰 보상을 받았어요."});
+    const balance=await pool.query("SELECT coins,gems,beta_unlimited FROM account_progress WHERE account_id=$1",[req.account.id]);
+    const betaUnlimited=Boolean(balance.rows[0]?.beta_unlimited);
+    res.json({
+      ok:true,coins:Number(balance.rows[0]?.coins)||0,gems:Number(balance.rows[0]?.gems)||0,
+      materials:Number(reward.reward_materials)||0,gemBalance:Number(balance.rows[0]?.gems)||0,
+      betaUnlimited,
+      message:adminBetaCode
+        ?"무제한 테스트 권한 활성화! 모든 아이템과 골드·보석·강화 재료를 무제한으로 받았어요."
+        :"쿠폰 보상을 받았어요."
+    });
   }catch(err){await client.query("ROLLBACK");console.error("Code redemption error:",err.message);res.status(500).json({ok:false,error:"코드를 처리하지 못했어요."});}
   finally{client.release();}
 });
-
 
 app.post("/api/gacha/draw", requireDatabase, requireAccount, async (req,res) => {
   const count=Number(req.body.count);
@@ -463,22 +504,23 @@ app.post("/api/gacha/draw", requireDatabase, requireAccount, async (req,res) => 
   const cost=count*100, client=await pool.connect();
   try {
     await client.query("BEGIN");
-    const found=await client.query("SELECT gems,weapon_effects FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const found=await client.query("SELECT gems,weapon_effects,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
     const row=found.rows[0];
     if(!row){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"캐릭터 정보를 찾지 못했어요."});}
-    if(Number(row.gems)<cost){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"보석이 부족해요."});}
+    const betaUnlimited=Boolean(row.beta_unlimited);
+    if(!betaUnlimited&&Number(row.gems)<cost){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"보석이 부족해요."});}
     const progress=normalizeWeaponProgress(row.weapon_effects),rewards=[];
     for(let i=0;i<count;i++){
       const roll=Math.random(),rarity=roll<.05?"rare":roll<.25?"uncommon":"common";
       const weapon=STARTER_WEAPONS[Math.floor(Math.random()*STARTER_WEAPONS.length)];
       const amount=rarity==="rare"?10:rarity==="uncommon"?5:3;
-      progress[weapon].materials+=amount;
+      progress[weapon].materials=betaUnlimited?MAX_RESOURCE_BALANCE:progress[weapon].materials+amount;
       rewards.push({rarity,weapon,materials:amount,label:({sword:"검",staff:"마법 지팡이",bow:"활"})[weapon]+" 강화 재료 "+amount+"개"});
     }
-    const gems=Number(row.gems)-cost;
+    const gems=betaUnlimited?MAX_RESOURCE_BALANCE:Number(row.gems)-cost;
     await client.query("UPDATE account_progress SET gems=$1,weapon_effects=$2::jsonb,updated_at=NOW() WHERE account_id=$3",[gems,JSON.stringify(progress),req.account.id]);
     await client.query("COMMIT");
-    res.json({ok:true,count,cost,gems,rewards,weaponProgress:progress});
+    res.json({ok:true,count,cost,gems,rewards,weaponProgress:progress,betaUnlimited});
   }catch(err){await client.query("ROLLBACK");console.error("Gacha error:",err.message);res.status(500).json({ok:false,error:"뽑기를 완료하지 못했어요."});}
   finally{client.release();}
 });
@@ -488,7 +530,7 @@ app.post("/api/admin/coupons", requireDatabase, async (req,res) => {
     return res.status(403).json({ok:false,error:"관리자 인증 실패. Render의 COUPON_ADMIN_KEY 설정을 확인해 주세요."});
   const code=String(req.body.code||"").trim().toUpperCase(),gems=Number(req.body.rewardGems||0),coins=Number(req.body.rewardCoins||0);
   const weapon=String(req.body.rewardWeapon||""),materials=Number(req.body.rewardMaterials||0),maxUses=Number(req.body.maxUses||1);
-  if(!/^[A-Z0-9-]{4,24}$/.test(code)||![gems,coins,materials,maxUses].every(Number.isSafeInteger)||gems<0||coins<0||materials<0||maxUses<1||maxUses>100000||(weapon&&!STARTER_WEAPONS.includes(weapon))||(!weapon&&materials>0))
+  if(!/^[A-Z0-9.-]{4,24}$/.test(code)||![gems,coins,materials,maxUses].every(Number.isSafeInteger)||gems<0||coins<0||materials<0||maxUses<1||maxUses>100000||(weapon&&!STARTER_WEAPONS.includes(weapon))||(!weapon&&materials>0))
     return res.status(400).json({ok:false,error:"쿠폰 정보가 올바르지 않아요."});
   try{
     await pool.query("INSERT INTO redeem_codes(code,reward_coins,reward_gems,reward_weapon,reward_materials,max_uses,used_count) VALUES($1,$2,$3,$4,$5,$6,0) ON CONFLICT(code) DO UPDATE SET reward_coins=EXCLUDED.reward_coins,reward_gems=EXCLUDED.reward_gems,reward_weapon=EXCLUDED.reward_weapon,reward_materials=EXCLUDED.reward_materials,max_uses=EXCLUDED.max_uses,used_count=0,expires_at=NULL",[code,coins,gems,weapon||null,materials,maxUses]);
@@ -668,7 +710,7 @@ const publicRoom = r => ({
   mapVotes: Object.fromEntries(["forest","ruins"].map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length])),
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
-    maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, gems: p.gems || 0, weapon: p.weapon,
+    maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, gems: p.gems || 0, betaUnlimited: !!p.betaUnlimited, weapon: p.weapon,
     weaponProgress: normalizeWeaponProgress(p.weaponProgress), weaponStats: getPlayerWeaponStats(p),
     ownedWeapons: Array.isArray(p.ownedWeapons) ? p.ownedWeapons : [],
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], 
@@ -694,17 +736,25 @@ async function loadPlayer(socket) {
     row = inserted.rows[0];
   }
   const owned = Array.isArray(row.owned_weapons) ? row.owned_weapons : STARTER_WEAPONS;
+  const betaUnlimited = Boolean(row.beta_unlimited);
+  const weaponProgress = normalizeWeaponProgress(row.weapon_effects);
+  if (betaUnlimited) {
+    for (const key of STARTER_WEAPONS) weaponProgress[key].materials = MAX_RESOURCE_BALANCE;
+  }
   return {
     id: socket.id, accountId: account.id, name: row.player_name || account.username,
     x: clamp(Number(row.x) || 900, 20, ARENA.w - 20),
     y: clamp(Number(row.y) || 600, 20, ARENA.h - 20),
     // Every new run begins at full base health; never restore the previous run's HP.
-    hp: 10, maxHp: 10, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0, gems: Number(row.gems) || 0,
+    hp: 10, maxHp: 10, xp: Number(row.xp) || 0,
+    coins: betaUnlimited ? MAX_RESOURCE_BALANCE : Number(row.coins) || 0,
+    gems: betaUnlimited ? MAX_RESOURCE_BALANCE : Number(row.gems) || 0,
+    betaUnlimited,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
     runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.filter(rune => rune === "slime-rune").slice(0, 2) : [],
-    weaponProgress: normalizeWeaponProgress(row.weapon_effects),
+    weaponProgress,
     slimeRuneHitCount: 0,
     lastAttack: 0
   };
@@ -712,13 +762,21 @@ async function loadPlayer(socket) {
 
 async function savePlayer(p) {
   if (!dbReady || !p?.accountId) return;
+  const weaponProgress = normalizeWeaponProgress(p.weaponProgress);
+  if (p.betaUnlimited) {
+    p.coins = MAX_RESOURCE_BALANCE;
+    p.gems = MAX_RESOURCE_BALANCE;
+    for (const key of STARTER_WEAPONS) weaponProgress[key].materials = MAX_RESOURCE_BALANCE;
+    p.weaponProgress = weaponProgress;
+  }
   await pool.query(`
-    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,weapon_effects,gems,updated_at)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11,NOW())
+    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,weapon_effects,gems,beta_unlimited,updated_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11,$12,NOW())
     ON CONFLICT(account_id) DO UPDATE SET player_name=EXCLUDED.player_name,x=EXCLUDED.x,y=EXCLUDED.y,
       hp=EXCLUDED.hp,coins=EXCLUDED.coins,xp=EXCLUDED.xp,equipped_weapon=EXCLUDED.equipped_weapon,
-      owned_weapons=EXCLUDED.owned_weapons,weapon_effects=EXCLUDED.weapon_effects,gems=EXCLUDED.gems,updated_at=NOW()
-  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(normalizeWeaponProgress(p.weaponProgress)),p.gems||0])
+      owned_weapons=EXCLUDED.owned_weapons,weapon_effects=EXCLUDED.weapon_effects,gems=EXCLUDED.gems,
+      beta_unlimited=EXCLUDED.beta_unlimited,updated_at=NOW()
+  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(weaponProgress),p.gems||0,Boolean(p.betaUnlimited)])
     .catch(err => console.error("Save error:", err.message));
 }
 
@@ -1027,9 +1085,15 @@ io.on("connection", socket => {
         const entry = progress[player.weapon];
         const goldReward = 100 + tier * 35 + entry.level * 12;
         const materialReward = 2 + Math.min(8, Math.floor((tier + entry.level) / 4));
-        player.coins = (player.coins || 0) + goldReward;
-        player.gems = (player.gems || 0) + 100;
-        entry.materials += materialReward;
+        if (player.betaUnlimited) {
+          player.coins = MAX_RESOURCE_BALANCE;
+          player.gems = MAX_RESOURCE_BALANCE;
+          for (const key of STARTER_WEAPONS) progress[key].materials = MAX_RESOURCE_BALANCE;
+        } else {
+          player.coins = (player.coins || 0) + goldReward;
+          player.gems = (player.gems || 0) + 100;
+          entry.materials += materialReward;
+        }
         player.weaponProgress = progress;
         savePlayer(player);
         let slimeRuneDrop = null;
@@ -1063,9 +1127,15 @@ io.on("connection", socket => {
     if(entry.transcended)return cb({ok:false,error:"초월한 무기는 더 이상 강화할 수 없어요."});
     if(entry.level>=30)return cb({ok:false,error:"최대 강화 레벨이에요. 초월을 진행해 주세요."});
     const goldCost=60+entry.level*15,materialCost=1+Math.floor(entry.level/5);
-    if((p.coins||0)<goldCost)return cb({ok:false,error:"골드가 부족해요.",goldCost,materialCost});
-    if(entry.materials<materialCost)return cb({ok:false,error:"강화 재료가 부족해요.",goldCost,materialCost});
-    p.coins-=goldCost;entry.materials-=materialCost;entry.level++;
+    if(!p.betaUnlimited&&(p.coins||0)<goldCost)return cb({ok:false,error:"골드가 부족해요.",goldCost,materialCost});
+    if(!p.betaUnlimited&&entry.materials<materialCost)return cb({ok:false,error:"강화 재료가 부족해요.",goldCost,materialCost});
+    if(p.betaUnlimited){
+      p.coins=MAX_RESOURCE_BALANCE;p.gems=MAX_RESOURCE_BALANCE;
+      for(const key of STARTER_WEAPONS)progress[key].materials=MAX_RESOURCE_BALANCE;
+    }else{
+      p.coins-=goldCost;entry.materials-=materialCost;
+    }
+    entry.level++;
     if(stat==="damage")entry.damageLevel++;else if(stat==="speed")entry.speedLevel++;else entry.specialLevel++;
     p.weaponProgress=progress;savePlayer(p);emitRoom(r);
     cb({ok:true,weapon:p.weapon,weaponProgress:progress,coins:p.coins,goldCost,materialCost,stats:getPlayerWeaponStats(p)});
@@ -1076,8 +1146,10 @@ io.on("connection", socket => {
     const progress=normalizeWeaponProgress(p.weaponProgress),entry=progress[p.weapon],cost=30;
     if(entry.transcended)return cb({ok:false,error:"이미 초월한 무기예요."});
     if(entry.level<30)return cb({ok:false,error:"강화 레벨 30에서 초월할 수 있어요."});
-    if(entry.materials<cost)return cb({ok:false,error:"초월 재료가 부족해요.",materialCost:cost});
-    entry.materials-=cost;entry.transcended=true;p.weaponProgress=progress;
+    if(!p.betaUnlimited&&entry.materials<cost)return cb({ok:false,error:"초월 재료가 부족해요.",materialCost:cost});
+    if(p.betaUnlimited){for(const key of STARTER_WEAPONS)progress[key].materials=MAX_RESOURCE_BALANCE;}
+    else entry.materials-=cost;
+    entry.transcended=true;p.weaponProgress=progress;
     savePlayer(p);emitRoom(r);
     cb({ok:true,weapon:p.weapon,weaponProgress:progress,stats:getPlayerWeaponStats(p)});
   });
