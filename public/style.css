@@ -1822,3 +1822,86 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 #game .defeatLootRow b{color:#ffe58a;font-variant-numeric:tabular-nums}
 #game .defeatLootEmpty{margin:0;padding:8px 12px;background:#4c515f;color:#e3e7ef;font-size:12px}
 @media(max-height:700px){#game .defeatResult{max-height:62dvh}}
+
+/* Unified equipment presentation: weapons, armor, and runes share identical slots/cards. */
+#equipmentScreen .equipSlots{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#equipmentScreen .equipSlot.weaponInventoryItem{min-height:88px!important;grid-column:span 1}
+#equipmentScreen .equipSlot.weaponInventoryItem>span,
+#equipmentScreen .equipSlot.weaponInventoryItem>b,
+#equipmentScreen .equipSlot.weaponInventoryItem>small{display:none!important}
+#equipmentScreen .equipSlot.weaponInventoryItem>strong{display:contents!important}
+#equipmentScreen .equipSlot.weaponInventoryItem .weaponCardArt{height:30px!important;flex:0 0 30px!important}
+#equipmentScreen .equipSlot.weaponInventoryItem .weaponItemName{font-size:10px!important;line-height:1.2!important;color:inherit!important}
+#equipmentScreen .equipSlot.weaponInventoryItem .weaponItemRarity{font-size:8px!important;color:inherit!important}
+#equipmentScreen .equipSlot.runeSlot{min-height:88px!important}
+#equipmentScreen .inventoryItem.rune-item{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt{display:grid;place-items:center;width:100%;height:42px;flex:0 0 42px}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt img{width:100%;height:100%;max-width:48px;object-fit:contain}
+#equipmentScreen .slimeRuneMark{position:relative;display:block;width:29px;height:34px;margin:auto;background:linear-gradient(145deg,#b9f6a0 0%,#58c96e 45%,#267d55 100%);clip-path:polygon(50% 0,94% 34%,80% 88%,50% 100%,20% 88%,6% 34%);filter:drop-shadow(0 2px 3px #0008)}
+#equipmentScreen .slimeRuneMark:before{content:"";position:absolute;left:7px;top:7px;width:12px;height:18px;background:linear-gradient(160deg,#e2ffd0aa,#72e29b44);clip-path:polygon(50% 0,100% 35%,68% 100%,28% 85%,0 30%)}
+#equipmentScreen .slimeRuneMark i{position:absolute;left:12px;top:11px;width:5px;height:5px;border-radius:50%;background:#f0ffcb;box-shadow:0 0 7px #eaff9b}
+#equipmentScreen .itemDetail{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px;margin-top:8px}
+#equipmentScreen .itemDetailHeader{display:flex;align-items:center;gap:11px;min-width:0}
+#equipmentScreen .itemDetailArt{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border-radius:12px;background:#263652;border:1px solid #52658e}
+#equipmentScreen .itemDetailArt img{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 2px 3px #0007)}
+#equipmentScreen .itemDetailArt .slimeRuneMark{width:36px;height:42px}
+#equipmentScreen .itemDetailIdentity{display:grid;gap:5px;min-width:0}
+#equipmentScreen .itemDetailIdentity b{font-size:13px!important;color:inherit}
+#equipmentScreen .itemDetailRarity{font-size:9px;opacity:.85}
+#equipmentScreen .itemDetailStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#equipmentScreen .itemDetailStats>div{display:grid;gap:2px;padding:7px 8px;border:1px solid #53658b66;border-radius:8px;background:#ffffff08;min-width:0}
+#equipmentScreen .itemDetailStats small{font-size:9px;color:#aebde0}
+#equipmentScreen .itemDetailStats b{font-size:12px!important;color:inherit}
+#equipmentScreen .itemDetailStats .itemDetailExtra{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+#equipmentScreen .itemDetailStats .itemDetailPlainStat{grid-column:1/-1;display:block;padding:7px 8px;color:#aebde0;font-size:10px}
+#equipmentScreen .itemDetailProgress{font-size:10px;color:#ffdc87}
+#equipmentScreen #itemDetailSkill{margin:0;color:#aebde0;font-size:10px;line-height:1.4}
+#equipmentScreen .itemDetailActions{display:flex;gap:7px}
+#equipmentScreen .itemDetailActions button{flex:1;padding:9px 12px;font-size:11px}
+#equipmentScreen #upgradeSelected{background:linear-gradient(105deg,#9a7838,#c59b4e);color:#fff5d6}
+#equipmentScreen .weaponUpgradeInline{padding:8px;border-radius:9px;background:#0c1527;border:1px solid #53658b}
+#equipmentScreen .weaponUpgradeInlineHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+#equipmentScreen .weaponUpgradeInlineHead b{font-size:10px}
+#equipmentScreen .weaponUpgradeInlineHead small{font-size:9px;color:#aebde0}
+#equipmentScreen .weaponUpgradeInlineChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#equipmentScreen .upgradeInlineChoice{display:grid;gap:3px;padding:8px;text-align:left;background:#263a56;border:1px solid #61799c;border-radius:8px}
+#equipmentScreen .upgradeInlineChoice b{font-size:10px}
+#equipmentScreen .upgradeInlineChoice small{font-size:9px;color:#b9c9e5;line-height:1.25}
+#equipmentScreen .upgradeInlineNotice{margin:2px 0;font-size:10px;color:#ffdc87}
+#equipmentScreen .itemActionMessage{margin:0;font-size:10px;color:#93e4b2}
+body[data-theme="light"] #equipmentScreen .itemDetailStats>div,
+body[data-theme="light"] #equipmentScreen .weaponUpgradeInline{background:#edf2fa}
+body[data-theme="light"] #equipmentScreen #itemDetailSkill,
+body[data-theme="light"] #equipmentScreen .itemDetailStats small{color:#65738b}
+@media(max-width:650px){
+  #equipmentScreen .equipSlots{gap:7px}
+  #equipmentScreen .equipSlot.weaponInventoryItem{min-height:78px!important;padding:5px 3px!important}
+  #equipmentScreen .equipSlot.weaponInventoryItem .weaponCardArt{height:26px!important;flex-basis:26px!important}
+  #equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt{height:36px;flex-basis:36px}
+  #equipmentScreen .itemDetail{padding:8px}
+  #equipmentScreen .itemDetailArt{width:48px;height:48px;flex-basis:48px}
+  #equipmentScreen .itemDetailArt img{width:40px;height:40px}
+  #equipmentScreen .itemDetailStats{gap:4px}
+  #equipmentScreen .itemDetailStats>div{padding:6px}
+  #equipmentScreen .itemDetailStats small{font-size:8px}
+  #equipmentScreen .itemDetailStats b{font-size:11px!important}
+  #equipmentScreen .itemDetailActions button{padding:8px 7px}
+  #equipmentScreen .upgradeInlineChoice{padding:7px 6px}
+}
+
+/* Empty and equipped rune slots use the same card dimensions and centered layout. */
+#equipmentScreen .equipSlot{min-height:88px!important;align-items:center;justify-content:center}
+#equipmentScreen .equipSlot>span,
+#equipmentScreen .equipSlot>b,
+#equipmentScreen .equipSlot>small{display:none!important}
+#equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  width:100%;min-height:52px;margin:auto;font-size:10px;color:#9eabc9;
+}
+#equipmentScreen .equipSlot .emptyGearIcon{font-size:21px;line-height:1}
+#equipmentScreen .equipSlot:not(.weaponInventoryItem) .weaponItemName{font-size:10px}
+@media(max-width:650px){
+  #equipmentScreen .equipSlot{min-height:78px!important}
+  #equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{min-height:44px;font-size:9px}
+  #equipmentScreen .equipSlot .emptyGearIcon{font-size:18px}
+}

@@ -21,9 +21,12 @@ const RUINS_PILLARS = [[220,220,27],[560,220,27],[1240,220,27],[1580,220,27],[22
 const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,430,34,170],[850,170,34,120],[920,910,34,120]].map(([x,y,w,h]) => ({x,y,w,h}));
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 function mapObstacles(map) {
-  return map === "ruins"
-    ? [...RUINS_PILLARS.map(o => ({type:"circle",x:o[0] ?? o.x,y:o[1] ?? o.y,r:o[2] ?? o.r})), ...RUINS_WALLS.map(o => ({type:"rect",...{x:o[0] ?? o.x,y:o[1] ?? o.y,w:o[2] ?? o.w,h:o[3] ?? o.h}}))]
-    : FOREST_TREES.map(o => ({type:"circle",x:o[0] ?? o.x,y:o[1] ?? o.y,r:(o[2] ?? o.r) * .72}));
+  // 숲의 낮은 덤불/지면 장식은 충돌 장애물로 취급하지 않는다.
+  if (map !== "ruins") return [];
+  return [
+    ...RUINS_PILLARS.map(o => ({type:"circle",x:o.x,y:o.y,r:o.r})),
+    ...RUINS_WALLS.map(o => ({type:"rect",x:o.x,y:o.y,w:o.w,h:o.h}))
+  ];
 }
 function blockedAt(map, x, y, radius = 18) {
   for (const obstacle of mapObstacles(map)) {
@@ -433,6 +436,51 @@ app.post("/api/shop/buy", requireDatabase, requireAccount, async (req,res) => {
     res.json({ok:true,coins,weaponProgress:progress,weapon,materials:3,betaUnlimited});
   }catch(err){await client.query("ROLLBACK");console.error("Shop purchase error:",err.message);res.status(500).json({ok:false,error:"구매를 완료하지 못했어요."});}
   finally{client.release();}
+});
+
+app.post("/api/weapon/upgrade", requireDatabase, requireAccount, async (req,res) => {
+  const weapon=String(req.body.weapon||"");
+  const stat=String(req.body.stat||"");
+  const choices={sword:["damage","speed"],staff:["damage","speed","area"],bow:["damage","speed","projectile"]};
+  if(!STARTER_WEAPONS.includes(weapon)) return res.status(400).json({ok:false,error:"무기 정보가 올바르지 않아요."});
+  if(!choices[weapon]?.includes(stat)) return res.status(400).json({ok:false,error:"선택할 수 없는 강화 능력이에요."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query("SELECT coins,weapon_effects,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const row=found.rows[0];
+    if(!row) throw new Error("캐릭터 정보를 찾지 못했어요.");
+    const betaUnlimited=Boolean(row.beta_unlimited);
+    const progress=normalizeWeaponProgress(row.weapon_effects);
+    const entry=progress[weapon];
+    if(entry.transcended){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"초월한 무기는 더 이상 강화할 수 없어요."});}
+    if(entry.level>=30){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"최대 강화 레벨이에요."});}
+    const goldCost=60+entry.level*15,materialCost=1+Math.floor(entry.level/5);
+    if(!betaUnlimited&&Number(row.coins)<goldCost){
+      await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"골드가 부족해요.",goldCost,materialCost});
+    }
+    if(!betaUnlimited&&entry.materials<materialCost){
+      await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"강화 재료가 부족해요.",goldCost,materialCost});
+    }
+    let coins=Number(row.coins)||0;
+    if(betaUnlimited){
+      coins=MAX_RESOURCE_BALANCE;
+      for(const key of STARTER_WEAPONS) progress[key].materials=MAX_RESOURCE_BALANCE;
+    }else{
+      coins-=goldCost;entry.materials-=materialCost;
+    }
+    entry.level++;
+    if(stat==="damage") entry.damageLevel++;
+    else if(stat==="speed") entry.speedLevel++;
+    else entry.specialLevel++;
+    await client.query("UPDATE account_progress SET coins=$1,weapon_effects=$2::jsonb,updated_at=NOW() WHERE account_id=$3",[coins,JSON.stringify(progress),req.account.id]);
+    await client.query("COMMIT");
+    res.json({ok:true,weapon,stat,coins,weaponProgress:progress,betaUnlimited,goldCost,materialCost,stats:getPlayerWeaponStats({weapon,weaponProgress:progress})});
+  }catch(err){
+    await client.query("ROLLBACK");
+    console.error("Weapon upgrade API error:",err.message);
+    res.status(500).json({ok:false,error:"무기 강화를 완료하지 못했어요."});
+  }finally{client.release();}
 });
 
 app.post("/api/redeem", requireDatabase, requireAccount, async (req,res)=>{
