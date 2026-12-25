@@ -705,6 +705,7 @@ async function loadPlayer(socket) {
     armor: row.equipped_armor || null,
     runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.filter(rune => rune === "slime-rune").slice(0, 2) : [],
     weaponProgress: normalizeWeaponProgress(row.weapon_effects),
+    slimeRuneHitCount: 0,
     lastAttack: 0
   };
 }
@@ -982,20 +983,24 @@ io.on("connection", socket => {
     const hasSlimeRune = Array.isArray(p.runes) && p.runes.includes("slime-rune");
     for (const enemy of hits) {
       if (hasSlimeRune) {
-        const existingPuddle = (r.slimePuddles || []).find(puddle =>
-          Math.hypot(enemy.x - puddle.x, enemy.y - puddle.y) <= 24
-        );
-        if (existingPuddle) {
-          existingPuddle.x = enemy.x;
-          existingPuddle.y = enemy.y;
-          existingPuddle.expiresAt = now + 3500;
-        } else {
-          r.slimePuddles.push({
-            id: crypto.randomUUID(), x: enemy.x, y: enemy.y,
-            radius: 52, expiresAt: now + 3500
-          });
+        p.slimeRuneHitCount = (Number(p.slimeRuneHitCount) || 0) + 1;
+        if (p.slimeRuneHitCount >= 5) {
+          p.slimeRuneHitCount = 0;
+          const existingPuddle = (r.slimePuddles || []).find(puddle =>
+            Math.hypot(enemy.x - puddle.x, enemy.y - puddle.y) <= 24
+          );
+          if (existingPuddle) {
+            existingPuddle.x = enemy.x;
+            existingPuddle.y = enemy.y;
+            existingPuddle.expiresAt = now + 3500;
+          } else {
+            r.slimePuddles.push({
+              id: crypto.randomUUID(), x: enemy.x, y: enemy.y,
+              radius: 52, expiresAt: now + 3500
+            });
+          }
+          if (r.slimePuddles.length > 24) r.slimePuddles = r.slimePuddles.slice(-24);
         }
-        if (r.slimePuddles.length > 24) r.slimePuddles = r.slimePuddles.slice(-24);
       }
       enemy.hp = Math.max(0, enemy.hp - weapon.damage);
       io.to(r.code).emit("damageNumber", { targetId: enemy.id, x: enemy.x, y: enemy.y, damage: weapon.damage });
