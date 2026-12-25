@@ -1525,100 +1525,57 @@ function draw() {
     ctx.strokeRect(barX - 0.5, barY - 0.5, barWidth + 1, barHeight + 1);
     ctx.restore();
   }
-  // Weapon-name matched attacks:
-  // 닳은 검 = rough, low-gloss iron cut; 낡은 지팡이 = old runic magic;
-  // 해진 활 = handmade wooden arrow with worn feathers and flax string.
+  // Starter weapon effects begin just beyond the hero's front hand.
+  // Sword: worn steel cut. Staff: cracked moss-green rune bolt. Bow: handmade arrow.
   for (let i = attackEffects.length - 1; i >= 0; i--) {
     const a = attackEffects[i], age = now - a.born;
-    const duration = a.weapon === "sword" ? 285 : a.weapon === "staff" ? 560 : 340;
+    const duration = a.weapon === "sword" ? 300 : a.weapon === "staff" ? 560 : 360;
     if (age > duration) { attackEffects.splice(i, 1); continue; }
-    const from = pos({ x: a.x, y: a.y + 16 });
+    const origin = pos({ x: a.x, y: a.y + 16 });
+    const front = a.weapon === "sword" ? 30 : a.weapon === "staff" ? 25 : 28;
+    const from = { x: origin.x + Math.cos(a.angle) * front, y: origin.y + Math.sin(a.angle) * front };
     const to = pos({ x: a.tx, y: a.ty + 8 });
-    const travelDuration = a.weapon === "staff" ? 500 : a.weapon === "bow" ? 275 : duration;
+    const travelDuration = a.weapon === "staff" ? 500 : a.weapon === "bow" ? 285 : duration;
     const progress = Math.max(0, Math.min(1, age / travelDuration));
     ctx.save();
-
     if (a.weapon === "sword") {
-      // The old blade leaves a short, irregular iron scrape with rusty edge chips.
+      // Heavy, irregular iron arc with rust-colored chips rather than a clean neon slash.
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
-      ctx.translate(from.x + Math.cos(a.angle) * 18, from.y + Math.sin(a.angle) * 18);
+      ctx.translate(from.x + Math.cos(a.angle) * 9, from.y + Math.sin(a.angle) * 9);
       ctx.rotate(a.angle);
-      const sweep = progress * .78;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.strokeStyle = "#49372d"; ctx.lineWidth = 8; ctx.shadowColor = "#9b5933"; ctx.shadowBlur = 5;
-      ctx.beginPath();
-      ctx.moveTo(2, -24);
-      ctx.quadraticCurveTo(15, -35, 29, -23 + sweep * 3);
-      ctx.lineTo(38, -13 + sweep * 5);
-      ctx.lineTo(34, -8 + sweep * 4);
-      ctx.quadraticCurveTo(29, 9, 12, 22);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#b6b1a0"; ctx.lineWidth = 3; ctx.shadowBlur = 1;
-      ctx.beginPath();
-      ctx.moveTo(5, -21);
-      ctx.quadraticCurveTo(17, -29, 27, -20 + sweep * 3);
-      ctx.lineTo(34, -12 + sweep * 5);
-      ctx.stroke();
-
-      // Chipped sections in the edge make the slash look blunt and worn, not magical.
-      ctx.fillStyle = "#c47b45";
-      ctx.fillRect(31, -19 + sweep * 4, 3, 2);
-      ctx.fillRect(24, 13 - sweep * 5, 2, 2);
-      ctx.fillStyle = "#d0c5ad";
-      ctx.fillRect(39, -4 + sweep * 3, 2, 2);
-      ctx.fillStyle = "#7c4b35";
-      for (let k = 0; k < 3; k++) {
-        const px = 28 + k * 7;
-        const py = Math.sin(progress * 5 + k * 1.8) * (10 + k * 2);
-        ctx.fillRect(px, py, 2, 2);
-      }
+      ctx.strokeStyle = "#684332"; ctx.lineWidth = 10; ctx.shadowColor = "#a45e37"; ctx.shadowBlur = 5;
+      ctx.beginPath(); ctx.arc(0, 0, 31, -1.02 + progress * .2, .62 + progress * .2); ctx.stroke();
+      ctx.strokeStyle = "#c0c0ad"; ctx.lineWidth = 3.2; ctx.shadowBlur = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 29, -1.0 + progress * .2, .48 + progress * .2); ctx.stroke();
+      ctx.fillStyle = "#d18a50";
+      for (let k = 0; k < 4; k++) { const t = -.8 + k * .43 + progress * .18, r = 29 + (k % 2) * 5; ctx.fillRect(Math.cos(t) * r - 1, Math.sin(t) * r - 1, 3, 3); }
+      ctx.fillStyle = "#b56d43";
+      for (let k = 0; k < 3; k++) { const d = 34 + progress * 15 + k * 5; ctx.fillRect(d, (k - 1) * 8, 2.5, 2.5); }
     } else if (a.weapon === "staff") {
-      // A dim, uneven trail of old mana with amber runic fragments around the core.
-      const x = from.x + (to.x - from.x) * progress;
-      const y = from.y + (to.y - from.y) * progress;
+      // Uneven old mana with a muted green core and small amber rune fragments.
+      const x = from.x + (to.x - from.x) * progress, y = from.y + (to.y - from.y) * progress;
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
-      ctx.strokeStyle = "#5f9d88"; ctx.lineWidth = 2; ctx.shadowColor = "#6b9e86"; ctx.shadowBlur = 8;
-      for (let k = 1; k <= 5; k++) {
-        const t = Math.max(0, progress - k * .055);
-        const tx = from.x + (to.x - from.x) * t;
-        const ty = from.y + (to.y - from.y) * t;
-        ctx.beginPath(); ctx.arc(tx, ty, Math.max(1.2, 3.5 - k * .4), 0, Math.PI * 2); ctx.stroke();
-      }
-      const orb = 4.5 + Math.sin(age / 38) * 1.1;
-      ctx.fillStyle = "#c8d8b2"; ctx.shadowColor = "#79b69a"; ctx.shadowBlur = 10;
-      ctx.beginPath(); ctx.arc(x, y, orb, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#8eb9a0"; ctx.lineWidth = 1.5; ctx.shadowBlur = 5;
-      ctx.setLineDash([3, 4]);
-      ctx.beginPath(); ctx.arc(x, y, 9 + Math.sin(age / 31) * 1.5, age / 170, age / 170 + Math.PI * 1.55); ctx.stroke();
-      ctx.setLineDash([]);
-      for (let k = 0; k < 3; k++) {
-        const angle = age / 125 + k * Math.PI * 2 / 3;
-        const runeX = x + Math.cos(angle) * 12;
-        const runeY = y + Math.sin(angle) * 8;
-        ctx.fillStyle = k === 1 ? "#c69a58" : "#a8c8a1";
-        ctx.fillRect(runeX - 1.5, runeY - 1.5, 3, 3);
-      }
+      ctx.strokeStyle = "#668f78"; ctx.lineWidth = 2.2; ctx.shadowColor = "#6c9c7e"; ctx.shadowBlur = 7;
+      for (let k = 1; k <= 6; k++) { const t = Math.max(0, progress - k * .045), tx = from.x + (to.x - from.x) * t, ty = from.y + (to.y - from.y) * t; ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, 3.4 - k * .38), 0, Math.PI * 2); ctx.stroke(); }
+      const pulse = 4.5 + Math.sin(age / 42) * 1.1;
+      ctx.fillStyle = "#c5d4ad"; ctx.shadowColor = "#7ea98a"; ctx.shadowBlur = 9;
+      ctx.beginPath(); ctx.arc(x, y, pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#a2b990"; ctx.lineWidth = 1.2; ctx.shadowBlur = 3; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.arc(x, y, 9 + Math.sin(age / 36) * 1.5, age / 180, age / 180 + Math.PI * 1.45); ctx.stroke(); ctx.setLineDash([]);
+      for (let k = 0; k < 3; k++) { const runeAngle = age / 135 + k * Math.PI * 2 / 3, rx = x + Math.cos(runeAngle) * 12, ry = y + Math.sin(runeAngle) * 8; ctx.save(); ctx.translate(rx, ry); ctx.rotate(runeAngle); ctx.fillStyle = k === 1 ? "#b58a50" : "#a9c39a"; ctx.fillRect(-2, -1.5, 4, 3); ctx.restore(); }
     } else {
-      // A simple, slightly crooked wooden shaft, a dull metal point and worn feather fletching.
-      const x = from.x + (to.x - from.x) * progress;
-      const y = from.y + (to.y - from.y) * progress;
+      // Handmade arrow: crooked wood shaft, dull metal tip, worn feathers and loose fibers.
+      const x = from.x + (to.x - from.x) * progress, y = from.y + (to.y - from.y) * progress;
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
-      ctx.translate(x, y); ctx.rotate(a.angle);
-      ctx.lineCap = "round";
-      ctx.strokeStyle = "#4a3527"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(-15, 0.8); ctx.lineTo(10, -0.5); ctx.stroke();
-      ctx.strokeStyle = "#b18a59"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(7, -0.5); ctx.stroke();
-      ctx.fillStyle = "#777a70";
-      ctx.beginPath(); ctx.moveTo(15, -0.5); ctx.lineTo(7, -4); ctx.lineTo(8, -0.5); ctx.lineTo(7, 3); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#8b9a75";
-      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-16, -4); ctx.lineTo(-13, .5); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#a7a080";
-      ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(-15, 5); ctx.lineTo(-12, 1); ctx.closePath(); ctx.fill();
-      // Loose fibers and leaf flecks trail the arrow instead of a glowing laser line.
-      ctx.strokeStyle = "#87936f"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-17, -5); ctx.moveTo(-9, 2); ctx.lineTo(-14, 5); ctx.stroke();
+      ctx.translate(x, y); ctx.rotate(a.angle); ctx.lineCap = "round";
+      ctx.strokeStyle = "#493426"; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(-16, 1); ctx.lineTo(10, 0); ctx.stroke();
+      ctx.strokeStyle = "#b18a59"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(8, 0); ctx.stroke();
+      ctx.fillStyle = "#777d70"; ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(7, -4); ctx.lineTo(9, 0); ctx.lineTo(7, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#879575"; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-17, -5); ctx.lineTo(-13, 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#aa9874"; ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(-16, 6); ctx.lineTo(-12, 1); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#a6a07f"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-19, -6); ctx.moveTo(-10, 2); ctx.lineTo(-17, 7); ctx.stroke();
+      ctx.fillStyle = "#a0a27d"; ctx.fillRect(-23, -3, 2, 2); ctx.fillRect(-27, 3, 2, 2);
     }
     ctx.restore();
   }
