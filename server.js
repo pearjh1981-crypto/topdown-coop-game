@@ -169,15 +169,18 @@ async function initDatabase() {
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS equipped_armor TEXT;
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS equipped_runes JSONB NOT NULL DEFAULT '[]'::jsonb;
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS weapon_effects JSONB NOT NULL DEFAULT '{}'::jsonb;
+    ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS gems INTEGER NOT NULL DEFAULT 0 CHECK (gems >= 0);
     CREATE TABLE IF NOT EXISTS redeem_codes (
       code TEXT PRIMARY KEY,
       reward_coins INTEGER NOT NULL DEFAULT 0 CHECK (reward_coins >= 0),
+      reward_gems INTEGER NOT NULL DEFAULT 0 CHECK (reward_gems >= 0),
       reward_weapon TEXT CHECK (reward_weapon IN ('sword','staff','bow')),
       reward_materials INTEGER NOT NULL DEFAULT 0 CHECK (reward_materials >= 0),
       max_uses INTEGER NOT NULL DEFAULT 1 CHECK (max_uses > 0),
       used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count >= 0),
       expires_at TIMESTAMPTZ
     );
+    ALTER TABLE redeem_codes ADD COLUMN IF NOT EXISTS reward_gems INTEGER NOT NULL DEFAULT 0 CHECK (reward_gems >= 0);
     CREATE TABLE IF NOT EXISTS account_redeemed_codes (
       account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
       code TEXT NOT NULL REFERENCES redeem_codes(code) ON DELETE CASCADE,
@@ -390,7 +393,7 @@ async function requireAccount(req, res, next) {
 app.get("/api/me", requireDatabase, requireAccount, async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT player_name, xp, coins, equipped_weapon, equipped_armor, equipped_runes, weapon_effects FROM account_progress WHERE account_id=$1",
+      "SELECT player_name, xp, coins, gems, equipped_weapon, equipped_armor, equipped_runes, weapon_effects FROM account_progress WHERE account_id=$1",
       [req.account.id]
     );
     res.json({ ok: true, username: req.account.username, progress: result.rows[0] || null });
@@ -435,13 +438,54 @@ app.post("/api/redeem", requireDatabase, requireAccount, async (req,res)=>{
     const current=await client.query("SELECT weapon_effects FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
     const progress=normalizeWeaponProgress(current.rows[0]?.weapon_effects);
     if(reward.reward_weapon&&reward.reward_materials>0) progress[reward.reward_weapon].materials+=Number(reward.reward_materials);
-    await client.query("UPDATE account_progress SET coins=coins+$1,weapon_effects=$2::jsonb,updated_at=NOW() WHERE account_id=$3",
-      [Number(reward.reward_coins)||0,JSON.stringify(progress),req.account.id]);
+    await client.query("UPDATE account_progress SET coins=coins+$1,gems=gems+$2,weapon_effects=$3::jsonb,updated_at=NOW() WHERE account_id=$4",
+      [Number(reward.reward_coins)||0,Number(reward.reward_gems)||0,JSON.stringify(progress),req.account.id]);
     await client.query("UPDATE redeem_codes SET used_count=used_count+1 WHERE code=$1",[code]);
     await client.query("COMMIT");
-    res.json({ok:true,coins:Number(reward.reward_coins)||0,materials:Number(reward.reward_materials)||0,message:"코드 보상을 받았어요."});
+    const balance=await client.query("SELECT gems FROM account_progress WHERE account_id=$1",[req.account.id]);
+    res.json({ok:true,coins:Number(reward.reward_coins)||0,gems:Number(reward.reward_gems)||0,materials:Number(reward.reward_materials)||0,gemBalance:Number(balance.rows[0]?.gems)||0,message:"쿠폰 보상을 받았어요."});
   }catch(err){await client.query("ROLLBACK");console.error("Code redemption error:",err.message);res.status(500).json({ok:false,error:"코드를 처리하지 못했어요."});}
   finally{client.release();}
+});
+
+
+app.post("/api/gacha/draw", requireDatabase, requireAccount, async (req,res) => {
+  const count=Number(req.body.count);
+  if (![1,10].includes(count)) return res.status(400).json({ok:false,error:"1회 또는 10회 뽑기만 할 수 있어요."});
+  const cost=count*100, client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found=await client.query("SELECT gems,weapon_effects FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const row=found.rows[0];
+    if(!row){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"캐릭터 정보를 찾지 못했어요."});}
+    if(Number(row.gems)<cost){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"보석이 부족해요."});}
+    const progress=normalizeWeaponProgress(row.weapon_effects),rewards=[];
+    for(let i=0;i<count;i++){
+      const roll=Math.random(),rarity=roll<.05?"rare":roll<.25?"uncommon":"common";
+      const weapon=STARTER_WEAPONS[Math.floor(Math.random()*STARTER_WEAPONS.length)];
+      const amount=rarity==="rare"?10:rarity==="uncommon"?5:3;
+      progress[weapon].materials+=amount;
+      rewards.push({rarity,weapon,materials:amount,label:({sword:"검",staff:"마법 지팡이",bow:"활"})[weapon]+" 강화 재료 "+amount+"개"});
+    }
+    const gems=Number(row.gems)-cost;
+    await client.query("UPDATE account_progress SET gems=$1,weapon_effects=$2::jsonb,updated_at=NOW() WHERE account_id=$3",[gems,JSON.stringify(progress),req.account.id]);
+    await client.query("COMMIT");
+    res.json({ok:true,count,cost,gems,rewards,weaponProgress:progress});
+  }catch(err){await client.query("ROLLBACK");console.error("Gacha error:",err.message);res.status(500).json({ok:false,error:"뽑기를 완료하지 못했어요."});}
+  finally{client.release();}
+});
+app.post("/api/admin/coupons", requireDatabase, async (req,res) => {
+  const configured=String(process.env.COUPON_ADMIN_KEY||""),supplied=String(req.headers["x-admin-key"]||"");
+  if(!configured||supplied.length!==configured.length||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(configured)))
+    return res.status(403).json({ok:false,error:"관리자 인증 실패. Render의 COUPON_ADMIN_KEY 설정을 확인해 주세요."});
+  const code=String(req.body.code||"").trim().toUpperCase(),gems=Number(req.body.rewardGems||0),coins=Number(req.body.rewardCoins||0);
+  const weapon=String(req.body.rewardWeapon||""),materials=Number(req.body.rewardMaterials||0),maxUses=Number(req.body.maxUses||1);
+  if(!/^[A-Z0-9-]{4,24}$/.test(code)||![gems,coins,materials,maxUses].every(Number.isSafeInteger)||gems<0||coins<0||materials<0||maxUses<1||maxUses>100000||(weapon&&!STARTER_WEAPONS.includes(weapon))||(!weapon&&materials>0))
+    return res.status(400).json({ok:false,error:"쿠폰 정보가 올바르지 않아요."});
+  try{
+    await pool.query("INSERT INTO redeem_codes(code,reward_coins,reward_gems,reward_weapon,reward_materials,max_uses,used_count) VALUES($1,$2,$3,$4,$5,$6,0) ON CONFLICT(code) DO UPDATE SET reward_coins=EXCLUDED.reward_coins,reward_gems=EXCLUDED.reward_gems,reward_weapon=EXCLUDED.reward_weapon,reward_materials=EXCLUDED.reward_materials,max_uses=EXCLUDED.max_uses,used_count=0,expires_at=NULL",[code,coins,gems,weapon||null,materials,maxUses]);
+    res.json({ok:true,code,rewardGems:gems,rewardCoins:coins,rewardWeapon:weapon||null,rewardMaterials:materials,maxUses});
+  }catch(err){console.error("Coupon admin error:",err.message);res.status(500).json({ok:false,error:"쿠폰 등록 실패"});}
 });
 
 app.get("/api/inventory", requireDatabase, requireAccount, async (req, res) => {
@@ -609,7 +653,7 @@ const publicRoom = r => ({
   mapVotes: Object.fromEntries(["forest","ruins"].map(id => [id, [...(r.mapVotes || new Map()).values()].filter(v => v === id).length])),
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
-    maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, weapon: p.weapon,
+    maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, gems: p.gems || 0, weapon: p.weapon,
     weaponProgress: normalizeWeaponProgress(p.weaponProgress), weaponStats: getPlayerWeaponStats(p),
     ownedWeapons: Array.isArray(p.ownedWeapons) ? p.ownedWeapons : [],
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], 
@@ -638,7 +682,7 @@ async function loadPlayer(socket) {
     x: clamp(Number(row.x) || 900, 20, ARENA.w - 20),
     y: clamp(Number(row.y) || 600, 20, ARENA.h - 20),
     // Every new run begins at full base health; never restore the previous run's HP.
-    hp: 10, maxHp: 10, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
+    hp: 10, maxHp: 10, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0, gems: Number(row.gems) || 0,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
@@ -651,12 +695,12 @@ async function loadPlayer(socket) {
 async function savePlayer(p) {
   if (!dbReady || !p?.accountId) return;
   await pool.query(`
-    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,weapon_effects,updated_at)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,NOW())
+    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,weapon_effects,gems,updated_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11,NOW())
     ON CONFLICT(account_id) DO UPDATE SET player_name=EXCLUDED.player_name,x=EXCLUDED.x,y=EXCLUDED.y,
       hp=EXCLUDED.hp,coins=EXCLUDED.coins,xp=EXCLUDED.xp,equipped_weapon=EXCLUDED.equipped_weapon,
-      owned_weapons=EXCLUDED.owned_weapons,weapon_effects=EXCLUDED.weapon_effects,updated_at=NOW()
-  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(normalizeWeaponProgress(p.weaponProgress))])
+      owned_weapons=EXCLUDED.owned_weapons,weapon_effects=EXCLUDED.weapon_effects,gems=EXCLUDED.gems,updated_at=NOW()
+  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(normalizeWeaponProgress(p.weaponProgress)),p.gems||0])
     .catch(err => console.error("Save error:", err.message));
 }
 
@@ -944,10 +988,11 @@ io.on("connection", socket => {
         const goldReward = 100 + tier * 35 + entry.level * 12;
         const materialReward = 2 + Math.min(8, Math.floor((tier + entry.level) / 4));
         player.coins = (player.coins || 0) + goldReward;
+        player.gems = (player.gems || 0) + 100;
         entry.materials += materialReward;
         player.weaponProgress = progress;
         savePlayer(player);
-        io.to(player.id).emit("bossChestReward", {weapon:player.weapon,tier,level:entry.level,gold:goldReward,materials:materialReward,materialCount:entry.materials,weaponProgress:progress});
+        io.to(player.id).emit("bossChestReward", {weapon:player.weapon,tier,level:entry.level,gold:goldReward,gems:100,gemBalance:player.gems,materials:materialReward,materialCount:entry.materials,weaponProgress:progress});
       }
       io.to(r.code).emit("bossDefeated", { x: target.x, y: target.y });
     }
