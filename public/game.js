@@ -1764,7 +1764,7 @@ function closeGameMenu() {
 function renderGameMenu() {
   if (!state) return;
   const mePlayer = state.players.find(p => p.id === me);
-  const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활", "starter-armor":"헌 옷",
+  const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활", "starter-armor":"헌 옷",
     "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
   const label = key => key ? (names[key] || key) : "없음";
   const runes = Array.isArray(mePlayer?.runes) ? mePlayer.runes : [];
@@ -1830,8 +1830,26 @@ const weaponDisplayNames={sword:"닳은 검",staff:"낡은 마법 지팡이",bow
 const transcendedWeaponNames={sword:"시작의 검",staff:"시작의 마법 지팡이",bow:"시작의 활"};
 function clientWeaponProgress(){const player=state?.players?.find(p=>p.id===me);return persistentWeaponProgress&&Object.keys(persistentWeaponProgress).length?persistentWeaponProgress:(player?.weaponProgress||{});}
 function displayWeaponName(key,progress=clientWeaponProgress()){return progress?.[key]?.transcended?transcendedWeaponNames[key]:weaponDisplayNames[key];}
+const weaponInventoryArt = {
+  sword: "/weapon-sword.png?v=90",
+  staff: "/weapon-staff.png?v=90",
+  bow: "/weapon-bow.png?v=90"
+};
+const inventoryRarityLabels = {
+  common: "일반", uncommon: "고급", rare: "희귀",
+  epic: "영웅", legendary: "전설", mythic: "신화"
+};
+function inventoryRarityLabel(value) {
+  return inventoryRarityLabels[String(value || "common").toLowerCase()] || "일반";
+}
+function weaponInventoryImage(key) {
+  const src = weaponInventoryArt[key];
+  return src
+    ? '<img src="' + src + '" alt="" draggable="false">'
+    : '<span class="weaponArtFallback">⚔</span>';
+}
 const itemNames = {
-  sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활",
+  sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활",
   "starter-armor":"헌 옷",
   "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬"
 };
@@ -1947,7 +1965,9 @@ function renderItemDetail(){
   if(!item){panel.hidden=true; $("equipSelected").disabled=true;return;}
   panel.hidden=false;
   const info=itemDetails[item.key]||{stats:"희귀도: "+(item.rarity||"일반"),skill:item.itemData?.skill||"등록된 스킬 설명이 없어."};
-  panel.querySelector("b").textContent=item.name+" · "+(item.rarity||"일반");
+  const rarityKey=String(item.rarity||"common").toLowerCase();
+  panel.querySelector("b").innerHTML=(item.type==="weapon" ? '<span class="detailWeaponArt">'+weaponInventoryImage(item.key)+'</span>' : '')+
+    '<span class="detailItemTitle">'+esc(item.name)+' <small class="rarityText rarity-'+rarityKey+'">'+inventoryRarityLabel(item.rarity)+'</small></span>';
   panel.querySelector("p").textContent=info.stats+"\\n"+info.skill;
   $("equipSelected").disabled=false;
 }
@@ -1958,13 +1978,24 @@ function renderInventory() {
   $("inventoryCategory").textContent=inventoryCategory==="weapon"?"장비":inventoryCategory==="armor"?"갑옷":"룬";
   document.querySelectorAll(".inventoryTab").forEach(b=>b.classList.toggle("active",b.dataset.category===inventoryCategory));
   const rarityClass = value => ({common:"common",uncommon:"uncommon",rare:"rare",epic:"epic",legendary:"legendary",mythic:"mythic"}[String(value||"common").toLowerCase()]||"common");
-  $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>
-    '<button type="button" class="inventoryItem rarity-'+rarityClass(item.rarity)+(item.type==="rune"?' rune-item':' common-item')+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'"><b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small></button>'
-  ).join("");
+  $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>{
+    const rarity=rarityClass(item.rarity);
+    const isWeapon=item.type==="weapon";
+    const contents=isWeapon
+      ? '<span class="weaponCardArt">'+weaponInventoryImage(item.key)+'</span><b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>'
+      : '<b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small>';
+    return '<button type="button" class="inventoryItem rarity-'+rarity+(isWeapon?' weaponInventoryItem':'')+(item.type==="rune"?' rune-item':' common-item')+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'">'+contents+'</button>';
+  }).join("");
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
   for(const [slot,id] of Object.entries(labels)){
     const item=Object.values(inventoryItems).flat().find(x=>x.key===equippedItems[slot]||x.id===equippedItems[slot]);
-    $(id).textContent=item?.name||"비어 있음";
+    if(slot==="weapon"&&item){
+      $(id).innerHTML=weaponInventoryImage(item.key)+'<span>'+esc(item.name)+'</span>';
+      $(id).classList.add("weaponSlotValue");
+    }else{
+      $(id).textContent=item?.name||"비어 있음";
+      $(id).classList.remove("weaponSlotValue");
+    }
   }
   document.querySelectorAll(".equipSlot").forEach(b=>b.classList.toggle("selectedSlot",b.dataset.slot===selectedEquipSlot));
   renderItemDetail();renderRunLoadout();
