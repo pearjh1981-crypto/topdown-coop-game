@@ -128,7 +128,7 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   ctx.beginPath(); ctx.arc(14, 38 + step * 1.2, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
   ctx.restore();
-  return { top, height: 72 * scale };
+  return { top, height: 72 * scale, width: 64 * scale };
 }
 
 function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
@@ -223,7 +223,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   }
   ctx.restore();
 
-  return { top, height: drawHeight };
+  return { top, height: drawHeight, width: drawWidth };
 }
 
 // Cache-bust the artwork URLs so mobile browsers don't keep an older failed image response.
@@ -1082,22 +1082,62 @@ function draw() {
     const walking = isMe ? movingNow : false;
     const walkDistance = isMe ? localWalkDistance : 0;
     const walkFrame = walking ? (performance.now() / 145) % HERO_WALK_FRAME_COUNT : 0;
-    const heroWidth = Math.min(58, Math.max(48, viewW * 0.082));
+    // Keep the mascot compact relative to enemies and scale it gently with the viewport.
+    const heroWidth = Math.max(28, Math.min(36, viewW * 0.045));
+    const heroDrawWidth = heroWidth * 1.08;
+    const heroDrawHeight = heroDrawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
       ? p.weapon
       : (isMe ? currentWeapon : "sword");
-    const heroBounds = drawHeroReference(ctx, q.x, q.y + 61, heroWidth, walkFrame, heldWeapon, isMe ? facing : (visual.facing || 1));
-    ctx.fillStyle = "#251c1c";
-    ctx.fillRect(q.x - 24, heroBounds.top - 8, 48, 6);
-    ctx.fillStyle = p.hp > 35 ? "#4ed46b" : "#ff5555";
-    ctx.fillRect(q.x - 24, heroBounds.top - 8, 48 * Math.max(0, p.hp / p.maxHp), 6);
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 11px sans-serif";
+
+    // Entity coordinates mark the character's feet/ground point in world space.
+    // Center the shorter sprite on that point instead of placing its head at q.y.
+    const heroBounds = drawHeroReference(
+      ctx,
+      q.x,
+      q.y + heroDrawHeight / 2,
+      heroWidth,
+      walkFrame,
+      heldWeapon,
+      isMe ? facing : (visual.facing || 1)
+    );
+
+    // Nameplate sits above a clearly visible HP bar, both anchored to the
+    // actual rendered sprite bounds (including the current hop height).
+    const name = String(p.name || (isMe ? "나" : "플레이어"));
+    const nameFont = Math.max(9, Math.min(11, heroWidth * 0.31));
+    const nameY = heroBounds.top - 17;
+    const barWidth = Math.max(30, heroBounds.width * 0.92);
+    const barHeight = 4;
+    const barX = q.x - barWidth / 2;
+    const barY = heroBounds.top - 9;
+    ctx.save();
     ctx.textAlign = "center";
-    ctx.shadowColor = "#172016";
-    ctx.shadowBlur = 4;
-    ctx.fillText(p.name, q.x, heroBounds.top - 15);
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "800 " + nameFont + "px sans-serif";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(20,31,25,.92)";
+    ctx.strokeText(name, q.x, nameY);
+    ctx.fillStyle = "#fff8e8";
+    ctx.shadowColor = "#14251b";
+    ctx.shadowBlur = 3;
+    ctx.fillText(name, q.x, nameY);
+
     ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(20,25,20,.92)";
+    ctx.beginPath();
+    ctx.roundRect(barX - 1, barY - 1, barWidth + 2, barHeight + 2, 3);
+    ctx.fill();
+    const hpRatio = p.maxHp > 0 ? Math.max(0, Math.min(1, p.hp / p.maxHp)) : 0;
+    ctx.fillStyle = hpRatio > 0.35 ? "#50db78" : "#ff5968";
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barWidth * hpRatio, barHeight, 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,246,212,.9)";
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(barX - 0.5, barY - 0.5, barWidth + 1, barHeight + 1);
+    ctx.restore();
   }
   // Single chest opening: ornate chest appears, opens once, fades away, then the next timer begins.
   if (chestEffect) {
