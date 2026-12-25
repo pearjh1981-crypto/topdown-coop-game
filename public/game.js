@@ -19,6 +19,70 @@ weaponImages.sword.src = window.HERO_SPRITE_ASSETS?.sword || "/weapon-sword.png?
 weaponImages.staff.src = window.HERO_SPRITE_ASSETS?.staff || "/weapon-staff.png?v=90";
 weaponImages.bow.src = window.HERO_SPRITE_ASSETS?.bow || "/weapon-bow.png?v=90";
 
+// Clean, flat weapon artwork: solid color planes only, with no dark contour strokes.
+const flatWeaponArt = {};
+function getFlatWeaponArt(kind) {
+  if (flatWeaponArt[kind]) return flatWeaponArt[kind];
+  const art = document.createElement("canvas");
+  art.width = 128; art.height = 160;
+  const c = art.getContext("2d");
+  c.lineJoin = "round"; c.lineCap = "round";
+  if (kind === "sword") {
+    // Worn steel blade, a narrow bevel, crossguard and wrapped grip.
+    c.fillStyle = "#b8c5c8";
+    c.beginPath(); c.moveTo(64,8); c.lineTo(84,105); c.lineTo(64,122); c.lineTo(44,105); c.closePath(); c.fill();
+    c.fillStyle = "#edf2e9";
+    c.beginPath(); c.moveTo(64,13); c.lineTo(72,101); c.lineTo(64,111); c.closePath(); c.fill();
+    c.fillStyle = "#8d6a42";
+    c.beginPath(); c.moveTo(27,105); c.quadraticCurveTo(64,117,101,105); c.lineTo(96,119); c.quadraticCurveTo(64,132,32,119); c.closePath(); c.fill();
+    c.fillStyle = "#65442f";
+    c.fillRect(57,119,14,29);
+    c.fillStyle = "#b78b55";
+    c.fillRect(56,124,16,4); c.fillRect(56,137,16,4);
+    c.fillStyle = "#8b6845";
+    c.beginPath(); c.moveTo(51,146); c.lineTo(77,146); c.lineTo(64,159); c.closePath(); c.fill();
+  } else if (kind === "staff") {
+    // Smooth wooden shaft and a faceted jade crystal.
+    c.fillStyle = "#8a6240";
+    c.beginPath(); c.moveTo(57,31); c.quadraticCurveTo(61,25,68,31); c.lineTo(76,146); c.quadraticCurveTo(67,153,59,146); c.closePath(); c.fill();
+    c.fillStyle = "#c29359";
+    c.beginPath(); c.moveTo(62,39); c.lineTo(66,37); c.lineTo(70,143); c.lineTo(65,145); c.closePath(); c.fill();
+    c.fillStyle = "#4f8f79";
+    c.beginPath(); c.moveTo(64,3); c.lineTo(91,28); c.lineTo(82,60); c.lineTo(64,72); c.lineTo(46,60); c.lineTo(37,28); c.closePath(); c.fill();
+    c.fillStyle = "#a7d5a8";
+    c.beginPath(); c.moveTo(64,8); c.lineTo(83,29); c.lineTo(64,54); c.closePath(); c.fill();
+    c.fillStyle = "#d2e4b1";
+    c.beginPath(); c.moveTo(64,8); c.lineTo(64,54); c.lineTo(45,29); c.closePath(); c.fill();
+    c.fillStyle = "#bd9660";
+    c.beginPath(); c.ellipse(64,68,15,6,0,0,Math.PI*2); c.fill();
+  } else {
+    // Broad curved wooden bow with a fine, light-colored string; no outline.
+    c.fillStyle = "#a8794b";
+    c.beginPath();
+    c.moveTo(64,12);
+    c.quadraticCurveTo(12,48,34,91);
+    c.quadraticCurveTo(43,121,64,145);
+    c.quadraticCurveTo(29,116,19,83);
+    c.quadraticCurveTo(3,39,64,12);
+    c.closePath(); c.fill();
+    c.fillStyle = "#d1a36a";
+    c.beginPath();
+    c.moveTo(58,20);
+    c.quadraticCurveTo(22,55,39,91);
+    c.quadraticCurveTo(48,116,64,136);
+    c.quadraticCurveTo(37,111,29,83);
+    c.quadraticCurveTo(17,49,58,20);
+    c.closePath(); c.fill();
+    c.fillStyle = "#d9d0b5";
+    c.beginPath(); c.moveTo(64,12); c.lineTo(64,145); c.lineTo(61,144); c.lineTo(61,14); c.closePath(); c.fill();
+    c.fillStyle = "#765338";
+    c.beginPath(); c.ellipse(64,78,7,13,0,0,Math.PI*2); c.fill();
+  }
+  flatWeaponArt[kind] = art;
+  return art;
+}
+
+
 // Four-frame walk atlas based directly on the supplied mascot artwork.
 const HERO_FRAME_WIDTH = 128;
 const HERO_FRAME_HEIGHT = 125;
@@ -112,7 +176,7 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   ctx.beginPath(); ctx.ellipse(6, 21, 2.4, 4, 0, 0, Math.PI * 2); ctx.fill();
 
   // Hand/weapon held at a stable local anchor; weapon and hero mirror together.
-  const selectedWeaponArt = weaponImages[weapon] || weaponImages.staff;
+  const selectedWeaponArt = getFlatWeaponArt(weapon);
   if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
     const weaponSize = weapon === "bow" ? { x: 12, y: 19, w: 36, h: 52 }
       : weapon === "sword" ? { x: 9, y: 13, w: 48, h: 52 }
@@ -197,7 +261,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   ctx.lineTo(gripX, gripY);
   ctx.stroke();
 
-  const held = weaponImages[weapon] || weaponImages.staff;
+  const held = getFlatWeaponArt(weapon);
   if (held.complete && held.naturalWidth > 0) {
     const layouts = {
       sword: { w: drawWidth * 0.60, h: drawHeight * 0.84, anchorY: 0.84, angle: -0.10 },
@@ -205,7 +269,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
       bow: { w: drawWidth * 0.48, h: drawHeight * 0.72, anchorY: 0.52, angle: 0.08 }
     };
     const layout = layouts[weapon] || layouts.staff;
-    const image = weapon === "bow" ? getTransparentBowArt(held) : held;
+    const image = held;
     const sway = moving ? Math.sin(phase * Math.PI / 2) * 0.055 : 0;
     const actionTilt = attacking
       ? (weapon === "sword" ? (-0.58 + attackT * 1.05) : weapon === "staff" ? -0.2 * attackPulse : 0.16 * attackPulse)
