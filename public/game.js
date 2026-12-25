@@ -55,8 +55,8 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   // Procedural low-detail hero: always renders even if an image asset fails to load.
   // Local canvas coordinates are 64x72; all body parts share one transform.
   const scale = targetWidth / 64;
-  const phase = Math.max(0, Math.min(3, Math.floor(walkFrame)));
   const walking = walkFrame > 0;
+  const phase = walking ? Math.floor((((walkFrame % 1) + 1) % 1) * 4) : 0;
   const step = walking ? [0, 1, 0, -1][phase] : 0;
   const top = footY - 72 * scale;
 
@@ -131,23 +131,28 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   return { top, height: 72 * scale, width: 64 * scale };
 }
 
-function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, attackPose = null) {
+function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, attackPose = null, moveVector = null) {
   // The supplied hooded mascot is the shared player model for local and remote players.
   if (!heroWalkAtlas.complete || !heroWalkAtlas.naturalWidth) {
     return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction);
   }
 
   const moving = walkFrame > 0;
-  const phase = moving
-    ? ((walkFrame % HERO_WALK_FRAME_COUNT) + HERO_WALK_FRAME_COUNT) % HERO_WALK_FRAME_COUNT
-    : 0;
-  const frame = moving ? Math.floor(phase) : 0;
+  // The supplied atlas repeats the same pose in all four cells. Use its first
+  // clean pose and drive a continuous gait from actual distance travelled.
+  const phase = moving ? (((walkFrame % 1) + 1) % 1) : 0;
+  const gait = phase * Math.PI * 2;
+  const frame = 0;
   const drawWidth = targetWidth * 1.08;
   const drawHeight = drawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
 
-  // A full rise-and-land hop repeats once per four-frame walk cycle.
-  const hop = moving ? Math.sin((phase / HERO_WALK_FRAME_COUNT) * Math.PI) : 0;
-  const hopLift = hop * drawHeight * 0.19;
+  // Small footfall bounce and body compression; no exaggerated pogo jump.
+  const hop = moving ? Math.max(0, Math.sin(gait)) : 0;
+  const hopLift = hop * drawHeight * 0.035;
+  const leanInput = moveVector
+    ? Math.max(-1, Math.min(1, moveVector.x * 0.7 + moveVector.y * 0.3))
+    : 0;
+  const bodyLean = moving ? leanInput * 0.055 : 0;
   const top = footY - drawHeight - hopLift;
 
   ctx.save();
@@ -165,14 +170,18 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   ctx.restore();
 
   ctx.save();
-  ctx.translate(centerX, top + drawHeight / 2);
+  // Rotate and compress around the feet so the character stays planted while
+  // the torso follows the travel direction instead of sliding inside the sprite.
+  ctx.translate(centerX, footY - hopLift);
+  ctx.rotate(bodyLean);
   ctx.scale(direction < 0 ? -1 : 1, 1);
-  ctx.translate(0, -drawHeight / 2);
+  ctx.scale(1 + hop * 0.012, 1 - hop * 0.025);
+  ctx.translate(-drawWidth / 2, -drawHeight);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(
     heroWalkAtlas,
     frame * HERO_FRAME_WIDTH, 0, HERO_FRAME_WIDTH, HERO_FRAME_HEIGHT,
-    -drawWidth / 2, 0, drawWidth, drawHeight
+    0, 0, drawWidth, drawHeight
   );
 
   // A short attack pose moves the arm and held weapon together.
@@ -323,6 +332,7 @@ const LOCAL_MOVE_SPEED = 175;       // measured, deliberate movement (world unit
 const LOCAL_MOVE_SEND_MS = 50;      // 20 position updates per second
 let localPrediction = null;
 let localWalkDistance = 0;
+let localMoveVector = { x: 0, y: 0 };
 let lastMovePacketAt = 0;
 let wasMovingInput = false;
 
@@ -389,15 +399,22 @@ let worldFrameCounter = 0;
 function smoothEntity(kind, entity) {
   const key = kind + ":" + entity.id;
   let point = renderPositions.get(key);
-  if (!point) { point = { x: entity.x, y: entity.y, moving: false, facing: 1, walkDistance: 0 }; renderPositions.set(key, point); return point; }
+  if (!point) {
+    point = { x: entity.x, y: entity.y, moving: false, facing: 1, walkDistance: 0, moveX: 0, moveY: 0 };
+    renderPositions.set(key, point);
+    return point;
+  }
   const dx = entity.x - point.x, dy = entity.y - point.y;
   point.moving = Math.hypot(dx, dy) > 0.12;
   if (Math.abs(dx) > 0.12) point.facing = dx > 0 ? -1 : 1;
   const blend = 1 - Math.exp(-14 * Math.min(40, frameDelta) / 1000);
   const oldX = point.x, oldY = point.y;
   point.x += dx * blend; point.y += dy * blend;
-  const travelled = Math.hypot(point.x - oldX, point.y - oldY);
+  const moveX = point.x - oldX, moveY = point.y - oldY;
+  const travelled = Math.hypot(moveX, moveY);
   point.walkDistance = (point.walkDistance || 0) + travelled;
+  point.moveX = moveX;
+  point.moveY = moveY;
   point.moving = travelled > 0.015;
   return point;
 }
@@ -851,6 +868,7 @@ function release(force = false) {
   activePointerId = null;
   stickVec = { x: 0, y: 0 };
   movingNow = false;
+  localMoveVector = { x: 0, y: 0 };
   wasMovingInput = false;
   localWalkDistance = 0;
   knob.style.transform = "translate(0px,0px)";
@@ -953,13 +971,15 @@ function loop() {
       if (dx < -0.001) facing = 1;
       else if (dx > 0.001) facing = -1;
       const travelled = advanceLocalPrediction(state.map, dx * LOCAL_MOVE_SPEED * dt, dy * LOCAL_MOVE_SPEED * dt);
-      movingNow = hasInput;
+      movingNow = travelled > 0.04;
+      localMoveVector = movingNow ? { x: dx, y: dy } : { x: 0, y: 0 };
       localWalkDistance += travelled;
       // Send direction, not a client-computed absolute position. The server
       // advances authoritative coordinates on its fixed movement tick.
       sendLocalMove(false, dx, dy);
     } else {
       movingNow = false;
+      localMoveVector = { x: 0, y: 0 };
       if (wasMovingInput) {
         sendLocalMove(true);
         localWalkDistance = 0;
@@ -967,6 +987,7 @@ function loop() {
     }
   } else {
     movingNow = false;
+    localMoveVector = { x: 0, y: 0 };
     localPrediction = null;
     localWalkDistance = 0;
   }
@@ -1054,7 +1075,12 @@ function draw() {
   // Use the latest server snapshot directly for the world and camera, matching
   // the authoritative coordinates already used by the minimap and combat.
   const meVisual = meP
-    ? { x: Number(meP.x) || 0, y: Number(meP.y) || 0, moving: movingNow, facing, walkDistance: localWalkDistance }
+    ? {
+        x: localPrediction ? localPrediction.x : (Number(meP.x) || 0),
+        y: localPrediction ? localPrediction.y : (Number(meP.y) || 0),
+        moving: movingNow, facing, walkDistance: localWalkDistance,
+        moveX: localMoveVector.x, moveY: localMoveVector.y
+      }
     : null;
   const focusActive = cameraFocus && Date.now() < cameraFocus.until;
   if (!focusActive) cameraFocus = null;
@@ -1288,16 +1314,21 @@ function draw() {
   // Adventurer characters with a weapon model that matches the equipped weapon.
   for (const p of state.players) {
     const isMe = p.id === me;
-    const visual = isMe ? meVisual : p;
+    const visual = isMe ? meVisual : smoothEntity("player", p);
     const q = pos(visual);
     const nearby = state.enemies.reduce((best, e) => {
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       return d < best.d ? { d, e } : best;
     }, { d: Infinity, e: null }).e;
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
-    const walking = isMe ? movingNow : false;
-    const walkDistance = isMe ? localWalkDistance : 0;
-    const walkFrame = walking ? (performance.now() / 190) % HERO_WALK_FRAME_COUNT : 0;
+    const walking = !!visual?.moving;
+    const walkDistance = visual?.walkDistance || 0;
+    // One complete step cycle per ~78 world units, so animation speed follows
+    // actual movement and automatically slows/stops with the character.
+    const walkFrame = walking ? walkDistance / 78 : 0;
+    const moveVector = isMe
+      ? localMoveVector
+      : { x: visual?.moveX || 0, y: visual?.moveY || 0 };
     // Keep the mascot compact relative to enemies and scale it gently with the viewport.
     const heroWidth = Math.max(24, Math.min(30, viewW * 0.04));
     const heroDrawWidth = heroWidth * 1.08;
@@ -1316,7 +1347,8 @@ function draw() {
       walkFrame,
       heldWeapon,
       isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? 1 : -1) : (visual.facing || -1)),
-      isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null
+      isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null,
+      moveVector
     );
 
     // Nameplate sits above a clearly visible HP bar, both anchored to the
