@@ -200,9 +200,9 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   const held = weaponImages[weapon] || weaponImages.staff;
   if (held.complete && held.naturalWidth > 0) {
     const layouts = {
-      sword: { w: drawWidth * 0.39, h: drawHeight * 0.56, anchorY: 0.84, angle: -0.10 },
-      staff: { w: drawWidth * 0.29, h: drawHeight * 0.66, anchorY: 0.88, angle: -0.035 },
-      bow: { w: drawWidth * 0.31, h: drawHeight * 0.48, anchorY: 0.52, angle: 0.08 }
+      sword: { w: drawWidth * 0.50, h: drawHeight * 0.70, anchorY: 0.84, angle: -0.10 },
+      staff: { w: drawWidth * 0.38, h: drawHeight * 0.82, anchorY: 0.88, angle: -0.035 },
+      bow: { w: drawWidth * 0.40, h: drawHeight * 0.60, anchorY: 0.52, angle: 0.08 }
     };
     const layout = layouts[weapon] || layouts.staff;
     const image = weapon === "bow" ? getTransparentBowArt(held) : held;
@@ -662,6 +662,8 @@ function showDefeatScreen() {
   if (defeatShown || !state) return;
   const resultTitle = $("defeatOverlay")?.querySelector("h1, .result-title, [data-result-title]");
   if (resultTitle) resultTitle.textContent = "결산";
+  const resultBanner = $("defeatOverlay")?.querySelector(".defeatBanner");
+  if (resultBanner) resultBanner.textContent = "결산";
   defeatShown = true;
   const elapsed = Math.max(0, state.runElapsedSeconds || state.elapsedSeconds || 0);
   const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
@@ -1075,7 +1077,7 @@ function draw() {
 
   // Brighter map-specific ground: natural grass in the forest, hand-laid brickwork in ruins.
   if (state.map === "ruins") {
-    ctx.fillStyle = "#b9aa8d"; ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = "#d2c5a8"; ctx.fillRect(0, 0, viewW, viewH);
     const brickW = 76, brickH = 38;
     const startX = -((camX % brickW) + brickW), startY = -((camY % brickH) + brickH);
     for (let row = 0, y = startY; y < viewH + brickH; row++, y += brickH) {
@@ -1083,7 +1085,7 @@ function draw() {
       for (let x = startX - offset; x < viewW + brickW; x += brickW) {
         const wx = x + camX, wy = y + camY;
         const shade = (Math.floor(wx / brickW) * 7 + row * 11) % 5;
-        ctx.fillStyle = ["#c9b99a","#bfae8f","#b5a486","#d0c09f","#c2b18f"][shade];
+        ctx.fillStyle = ["#e2d5b8","#d9c9a9","#d1c09e","#eadfc5","#ddcfb2"][shade];
         ctx.fillRect(x + 1, y + 1, brickW - 2, brickH - 2);
         ctx.strokeStyle = "#887b66"; ctx.lineWidth = 2;
         ctx.strokeRect(x + 1, y + 1, brickW - 2, brickH - 2);
@@ -1094,12 +1096,12 @@ function draw() {
   } else {
     // Dark emerald pixel-meadow inspired by the reference: open play space,
     // layered grass texture, scattered stones and restrained magical light.
-    ctx.fillStyle = "#123d32"; ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = "#286346"; ctx.fillRect(0, 0, viewW, viewH);
     // Smooth, uninterrupted grass floor. No repeating tile edges or runic grid.
     // Sparse world-space foliage below supplies natural detail without visual chatter.
     const meadowShade = ctx.createRadialGradient(viewW * .5, viewH * .48, 40, viewW * .5, viewH * .48, Math.max(viewW, viewH) * .8);
-    meadowShade.addColorStop(0, "rgba(44,103,70,.16)");
-    meadowShade.addColorStop(1, "rgba(4,25,22,.10)");
+    meadowShade.addColorStop(0, "rgba(120,190,105,.10)");
+    meadowShade.addColorStop(1, "rgba(20,70,38,.025)");
     ctx.fillStyle = meadowShade;
     ctx.fillRect(0, 0, viewW, viewH);
     // Soft pools of green light are fixed to world coordinates, not screen space.
@@ -1117,16 +1119,16 @@ function draw() {
       const q = pos(d);
       if (q.x < -14 || q.x > viewW + 14 || q.y < -14 || q.y > viewH + 14) continue;
       if (d.type === "grass") {
-        ctx.fillStyle = d.tint === 0 ? "#347b55" : d.tint === 1 ? "#3b895b" : "#286c4d";
+        ctx.fillStyle = d.tint === 0 ? "#58a86d" : d.tint === 1 ? "#69b779" : "#4b995f";
         ctx.fillRect(q.x, q.y - d.size, 2, d.size + 2);
         ctx.fillRect(q.x + 3, q.y - d.size * .65, 2, d.size);
         if (d.size > 5) ctx.fillRect(q.x - 3, q.y - d.size * .45, 2, d.size * .55);
-        ctx.fillStyle = "#66ad70"; ctx.fillRect(q.x + 1, q.y - d.size, 1, 2);
+        ctx.fillStyle = "#a0dc8b"; ctx.fillRect(q.x + 1, q.y - d.size, 1, 2);
       } else if (d.type === "stone") {
         ctx.fillStyle = "#101f29"; ctx.fillRect(q.x - d.size, q.y - 1, d.size * 2 + 2, d.size + 3);
-        ctx.fillStyle = d.tint === 0 ? "#4c5967" : d.tint === 1 ? "#536070" : "#394d5a";
+        ctx.fillStyle = d.tint === 0 ? "#788b79" : d.tint === 1 ? "#879987" : "#667e70";
         ctx.fillRect(q.x - d.size + 1, q.y - d.size * .45, d.size * 2, d.size + 1);
-        ctx.fillStyle = "#71808a"; ctx.fillRect(q.x - d.size + 2, q.y - d.size * .45, Math.max(2, d.size * .65), 2);
+        ctx.fillStyle = "#b0c3a0"; ctx.fillRect(q.x - d.size + 2, q.y - d.size * .45, Math.max(2, d.size * .65), 2);
       } else if (d.type === "flower") {
         ctx.fillStyle = d.tint === 0 ? "#e3a8dc" : d.tint === 1 ? "#d8d8a0" : "#a8d9ed";
         ctx.fillRect(q.x, q.y, 3, 3); ctx.fillRect(q.x - 2, q.y + 1, 2, 2);
@@ -1141,8 +1143,8 @@ function draw() {
     // Gentle edge vignette keeps the center readable during crowded co-op fights.
     const vignette = ctx.createRadialGradient(viewW * .5, viewH * .48, Math.min(viewW, viewH) * .18, viewW * .5, viewH * .48, Math.max(viewW, viewH) * .76);
     vignette.addColorStop(0, "rgba(0,10,12,0)");
-    vignette.addColorStop(.68, "rgba(0,10,12,.12)");
-    vignette.addColorStop(1, "rgba(0,8,12,.58)");
+    vignette.addColorStop(.68, "rgba(0,10,12,.045)");
+    vignette.addColorStop(1, "rgba(0,8,12,.22)");
     ctx.fillStyle = vignette; ctx.fillRect(0, 0, viewW, viewH);
   }
 
