@@ -1114,12 +1114,12 @@ function draw() {
   } else {
     // Dark emerald pixel-meadow inspired by the reference: open play space,
     // layered grass texture, scattered stones and restrained magical light.
-    ctx.fillStyle = "#788f68"; ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = "#5d7652"; ctx.fillRect(0, 0, viewW, viewH);
     // Smooth, uninterrupted grass floor. No repeating tile edges or runic grid.
     // Sparse world-space foliage below supplies natural detail without visual chatter.
     const meadowShade = ctx.createRadialGradient(viewW * .5, viewH * .48, 40, viewW * .5, viewH * .48, Math.max(viewW, viewH) * .8);
-    meadowShade.addColorStop(0, "rgba(218,211,169,.12)");
-    meadowShade.addColorStop(1, "rgba(45,68,43,.10)");
+    meadowShade.addColorStop(0, "rgba(176,184,137,.09)");
+    meadowShade.addColorStop(1, "rgba(25,43,29,.16)");
     ctx.fillStyle = meadowShade;
     ctx.fillRect(0, 0, viewW, viewH);
     // Soft pools of green light are fixed to world coordinates, not screen space.
@@ -1137,11 +1137,11 @@ function draw() {
       const q = pos(d);
       if (q.x < -14 || q.x > viewW + 14 || q.y < -14 || q.y > viewH + 14) continue;
       if (d.type === "grass") {
-        ctx.fillStyle = ["#4f9852","#63a95a","#75b965","#43884d"][d.tint];
+        ctx.fillStyle = ["#3e7843","#4d8748","#5d984f","#356f3e"][d.tint];
         ctx.fillRect(q.x, q.y - d.size, 2, d.size + 2);
         ctx.fillRect(q.x + 3, q.y - d.size * .65, 2, d.size);
         if (d.size > 5) ctx.fillRect(q.x - 3, q.y - d.size * .45, 2, d.size * .55);
-        ctx.fillStyle = "#9bb28a"; ctx.fillRect(q.x + 1, q.y - d.size, 1, 2);
+        ctx.fillStyle = "#819b73"; ctx.fillRect(q.x + 1, q.y - d.size, 1, 2);
       } else if (d.type === "stone") {
         ctx.fillStyle = "#101f29"; ctx.fillRect(q.x - d.size, q.y - 1, d.size * 2 + 2, d.size + 3);
         ctx.fillStyle = d.tint === 0 ? "#788b79" : d.tint === 1 ? "#879987" : "#667e70";
@@ -1149,19 +1149,19 @@ function draw() {
         ctx.fillStyle = "#b0c3a0"; ctx.fillRect(q.x - d.size + 2, q.y - d.size * .45, Math.max(2, d.size * .65), 2);
       } else if (d.type === "flower") {
         const petals = ["#e3a8dc","#f0d77e","#a8d9ed","#f3b2a0"][d.tint];
-        ctx.fillStyle = "#477b42"; ctx.fillRect(q.x, q.y + 2, 2, 5);
+        ctx.fillStyle = "#365f36"; ctx.fillRect(q.x, q.y + 2, 2, 5);
         ctx.fillStyle = petals;
         ctx.fillRect(q.x - 2, q.y, 3, 3); ctx.fillRect(q.x + 1, q.y - 1, 3, 3);
         ctx.fillRect(q.x, q.y - 3, 3, 3);
         ctx.fillStyle = "#fff0b1"; ctx.fillRect(q.x, q.y, 2, 2);
       } else if (d.type === "bush") {
-        ctx.fillStyle = "rgba(44,86,42,.22)";
+        ctx.fillStyle = "rgba(25,53,29,.30)";
         ctx.beginPath(); ctx.ellipse(q.x, q.y + d.size * .45, d.size * 1.25, d.size * .42, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = ["#477e43","#568e48","#3f7540","#679c50"][d.tint];
+        ctx.fillStyle = ["#37683b","#426f3d","#315f34","#4e7c40"][d.tint];
         ctx.beginPath(); ctx.arc(q.x - d.size * .42, q.y, d.size * .62, 0, Math.PI * 2);
         ctx.arc(q.x + d.size * .28, q.y - d.size * .18, d.size * .72, 0, Math.PI * 2);
         ctx.arc(q.x + d.size * .72, q.y + d.size * .08, d.size * .48, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#91bd68";
+        ctx.fillStyle = "#789e57";
         ctx.fillRect(q.x - d.size * .25, q.y - d.size * .38, 3, 2);
         ctx.fillRect(q.x + d.size * .35, q.y - d.size * .42, 2, 2);
       } else if (d.type === "log") {
@@ -1188,7 +1188,7 @@ function draw() {
     const vignette = ctx.createRadialGradient(viewW * .5, viewH * .48, Math.min(viewW, viewH) * .18, viewW * .5, viewH * .48, Math.max(viewW, viewH) * .76);
     vignette.addColorStop(0, "rgba(0,10,12,0)");
     vignette.addColorStop(.68, "rgba(0,10,12,.045)");
-    vignette.addColorStop(1, "rgba(0,8,12,.22)");
+    vignette.addColorStop(1, "rgba(0,8,12,.29)");
     ctx.fillStyle = vignette; ctx.fillRect(0, 0, viewW, viewH);
   }
 
