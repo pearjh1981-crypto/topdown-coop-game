@@ -606,36 +606,6 @@ $("password").addEventListener("keydown", event => { if (event.key === "Enter") 
 $("confirmPassword").addEventListener("keydown", event => { if (event.key === "Enter") submitAccountAuth("register"); });
 $("create").onclick = () => {};
 $("join").onclick = () => {};
-async function submitAccountAuth(mode) {
-  const username = $("username").value.trim();
-  const password = $("password").value;
-  const message = $("authMsg");
-  if (!username || !password) { message.textContent = "아이디와 비밀번호를 입력해 주세요."; return; }
-  const buttons = [$("login"), $("register")];
-  buttons.forEach(button => button.disabled = true);
-  message.textContent = mode === "login" ? "로그인 중..." : "계정 생성 중...";
-  try {
-    const response = await fetch("/api/" + mode, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password })
-    });
-    const data = await response.json();
-    if (!response.ok || !data.ok || !data.token) throw new Error(data.error || "요청을 처리하지 못했어요.");
-    authToken = data.token;
-    localStorage.setItem("starlightToken", authToken);
-    $("homeUsername").textContent = data.username || username;
-    message.textContent = "연결 중...";
-    await startAccountSession();
-  } catch (error) {
-    message.textContent = error.message || "로그인에 실패했어요.";
-  } finally {
-    buttons.forEach(button => button.disabled = false);
-  }
-}
-$("login").onclick = () => submitAccountAuth("login");
-$("register").onclick = () => submitAccountAuth("register");
-$("password").addEventListener("keydown", event => { if (event.key === "Enter") submitAccountAuth("login"); });
 $("create").onclick = () => {};
 $("join").onclick = () => {};
 async function performLogout() {
