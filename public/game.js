@@ -1991,9 +1991,17 @@ function renderInventory() {
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
   for(const [slot,id] of Object.entries(labels)){
     const item=Object.values(inventoryItems).flat().find(x=>x.key===equippedItems[slot]||x.id===equippedItems[slot]);
-    if((slot==="weapon" || slot==="armor") && item){
-      $(id).innerHTML=weaponInventoryImage(item.key)+'<span>'+esc(item.name)+'</span>';
-      $(id).classList.add("gearSlotValue");
+    const slotButton=document.querySelector('.equipSlot[data-slot="'+slot+'"]');
+    if(slot==="weapon"||slot==="armor"){
+      const rarityClasses=["rarity-common","rarity-uncommon","rarity-rare","rarity-epic","rarity-legendary","rarity-mythic"];
+      slotButton?.classList.remove("weaponInventoryItem",...rarityClasses);
+      if(item){
+        slotButton?.classList.add("weaponInventoryItem","rarity-"+rarityClass(item.rarity));
+        $(id).innerHTML='<span class="weaponCardArt">'+weaponInventoryImage(item.key)+'</span><b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>';
+      }else{
+        $(id).textContent="비어 있음";
+      }
+      $(id).classList.remove("gearSlotValue");
     }else{
       $(id).textContent=item?.name||"비어 있음";
       $(id).classList.remove("gearSlotValue");
