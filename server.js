@@ -213,6 +213,15 @@ async function initDatabase() {
       account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
       claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    -- Ensure every existing account owns all three starter weapons.
+    INSERT INTO account_inventory(account_id,item_type,item_key,rarity)
+    SELECT ap.account_id, starter.weapon_key, 'common'
+    FROM account_progress ap
+    CROSS JOIN (VALUES ('sword'),('staff'),('bow')) AS starter(weapon_key)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM account_inventory ai
+      WHERE ai.account_id=ap.account_id AND ai.item_type='weapon' AND ai.item_key=starter.weapon_key
+    );
     INSERT INTO account_inventory(account_id,item_type,item_key,rarity)
     SELECT ap.account_id,'weapon',w,'common'
     FROM account_progress ap
@@ -313,7 +322,7 @@ app.post("/api/register", requireDatabase, async (req, res) => {
       [account.id, account.username, JSON.stringify(STARTER_WEAPONS)]
     );
     await pool.query(
-      "INSERT INTO account_inventory(account_id,item_type,item_key,rarity) VALUES ($1,'armor','starter-armor','common'),($1,'rune','gravity-rune','uncommon'),($1,'rune','vampire-rune','uncommon'),($1,'rune','flame-rune','uncommon')",
+      "INSERT INTO account_inventory(account_id,item_type,item_key,rarity) VALUES ($1,'weapon','sword','common'),($1,'weapon','staff','common'),($1,'weapon','bow','common'),($1,'armor','starter-armor','common'),($1,'rune','gravity-rune','uncommon'),($1,'rune','vampire-rune','uncommon'),($1,'rune','flame-rune','uncommon')",
       [account.id]
     );
     const token = crypto.randomBytes(32).toString("hex");
