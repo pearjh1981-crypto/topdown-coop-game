@@ -672,7 +672,11 @@ const retryGuest = $("retryGuest");
 if (retryGuest) retryGuest.onclick = () => { retryGuest.disabled = true; retryGuest.textContent = "연결 중..."; startAccountSession().finally(() => { retryGuest.disabled = false; retryGuest.textContent = "다시 연결"; }); };
 socket.on("connect_error", error => {
   const status = $("lobbyMsg");
-  if (error.message === "AUTH_REQUIRED") {\n    authToken = ""; localStorage.removeItem("starlightToken"); socket.disconnect();\n    $("homeScreen").hidden = true; $("bottomNav").hidden = true; $("lobby").hidden = false; $("authPanel").hidden = false; $("retryGuest").hidden = true;\n    setAuthMode("login"); $("lobbyMsg").textContent = "로그인이 만료됐어요. 다시 로그인해 주세요.";\n  } else if (status) status.textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요." : "서버 연결에 실패했어요. 다시 연결해 주세요.";
+  if (error.message === "AUTH_REQUIRED") {
+    authToken = ""; localStorage.removeItem("starlightToken"); socket.disconnect();
+    $("homeScreen").hidden = true; $("bottomNav").hidden = true; $("lobby").hidden = false; $("authPanel").hidden = false; $("retryGuest").hidden = true;
+    setAuthMode("login"); $("lobbyMsg").textContent = "로그인이 만료됐어요. 다시 로그인해 주세요.";
+  } else if (status) status.textContent = error.message === "DATABASE_UNAVAILABLE" ? "저장 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요." : "서버 연결에 실패했어요. 다시 연결해 주세요.";
 });
 startAccountSession();
 
