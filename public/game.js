@@ -636,6 +636,11 @@ socket.on("bossDefeated", point => {
   chestEffect = { x: point.x, y: point.y, born: Date.now() };
   chestResetSent = false;
 });
+socket.on("bossChestReward",reward=>{
+  if(!reward||!["sword","staff","bow"].includes(reward.weapon))return;
+  persistentWeaponProgress=reward.weaponProgress||persistentWeaponProgress;
+  openWeaponUpgradeModal(reward);
+});
 
 socket.on("playerAttack", shot => {
   if (!shot || !shot.playerId || shot.playerId === me ||
@@ -645,12 +650,12 @@ socket.on("playerAttack", shot => {
   const angle = Number.isFinite(shot.angle) ? shot.angle : Math.atan2(shot.targetY - shot.y, shot.targetX - shot.x);
   const weapon = ["sword", "staff", "bow"].includes(shot.weapon) ? shot.weapon : "staff";
   remoteAttackPoses.set(shot.playerId, { weapon, born, angle });
-  attackEffects.push({ x: shot.x, y: shot.y, tx: shot.targetX, ty: shot.targetY, born, angle, weapon, playerId: shot.playerId });
+  attackEffects.push({ x: shot.x, y: shot.y, tx: shot.targetX, ty: shot.targetY, born, angle, weapon, playerId: shot.playerId, transcended: !!shot.transcended, projectileSpeed: shot.projectileSpeed || 1 });
 });
 
 socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
-  explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 55, born: Date.now() });
+  explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 55, born: Date.now(), transcended: !!impact.transcended });
 });
 socket.on("damageNumber", hit => {
   if (!hit || !Number.isFinite(hit.x) || !Number.isFinite(hit.y)) return;
@@ -705,6 +710,7 @@ socket.on("state", s => {
   const wasStarted = Boolean(state?.started);
   state = s;
   const localPlayer = s.players.find(p => p.id === me);
+  if(localPlayer?.weaponProgress)persistentWeaponProgress=localPlayer.weaponProgress;
   if (localPlayer) {
     if (!localPrediction) {
       localPrediction = { x: localPlayer.x, y: localPlayer.y };
@@ -1034,7 +1040,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { key
 
 function autoAttack() {
   if (!state || !state.started || defeatShown || attackRequestPending ||
-      Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
+      Date.now() - lastAttack < (state?.players?.find(player=>player.id===me)?.weaponStats?.cooldown || weaponStats[currentWeapon]?.cooldown || 950)) return;
   const p = state.players.find(x => x.id === me);
   if (!p || !socket.connected) return;
 
@@ -1055,7 +1061,8 @@ function autoAttack() {
     lastAttack = born;
     facing = Math.cos(angle) >= 0 ? -1 : 1;
     heroAttackPose = { weapon, born, angle };
-    attackEffects.push({ x: attackX, y: attackY, tx: targetX, ty: targetY, born, angle, weapon });
+    const localWeaponState=state?.players?.find(player=>player.id===me);
+    attackEffects.push({x:attackX,y:attackY,tx:targetX,ty:targetY,born,angle,weapon,transcended:!!localWeaponState?.weaponProgress?.[weapon]?.transcended,projectileSpeed:localWeaponState?.weaponStats?.projectileSpeed||1});
   });
 }
 function loop() {
@@ -1433,10 +1440,10 @@ function draw() {
     const radius = 9 + blast.radius * progress;
     ctx.save();
     ctx.globalAlpha = 1 - progress;
-    ctx.fillStyle = "#8fb9a0";
-    ctx.shadowColor = "#6da58a"; ctx.shadowBlur = 12;
+    ctx.fillStyle = blast.transcended ? "#ff5267" : "#8fb9a0";
+    ctx.shadowColor = blast.transcended ? "#ff334f" : "#6da58a"; ctx.shadowBlur = 12;
     ctx.beginPath(); ctx.arc(q.x, q.y, radius * .34, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#bdd0a7"; ctx.lineWidth = 3.5 - progress * 2;
+    ctx.strokeStyle = blast.transcended ? "#ff9aa5" : "#bdd0a7"; ctx.lineWidth = 3.5 - progress * 2;
     ctx.setLineDash([7, 5]);
     ctx.beginPath(); ctx.arc(q.x, q.y, radius, .2 + progress * .3, Math.PI * 1.9 + progress * .3); ctx.stroke();
     ctx.setLineDash([]);
@@ -1535,7 +1542,7 @@ function draw() {
     const front = a.weapon === "sword" ? 30 : a.weapon === "staff" ? 25 : 28;
     const from = { x: origin.x + Math.cos(a.angle) * front, y: origin.y + Math.sin(a.angle) * front };
     const to = pos({ x: a.tx, y: a.ty + 8 });
-    const travelDuration = a.weapon === "staff" ? 500 : a.weapon === "bow" ? 285 : duration;
+    const travelDuration = a.weapon === "staff" ? 500 : a.weapon === "bow" ? 285 / Math.max(1,a.projectileSpeed||1) : duration;
     const progress = Math.max(0, Math.min(1, age / travelDuration));
     ctx.save();
     if (a.weapon === "sword") {
@@ -1549,19 +1556,19 @@ function draw() {
       const end = 1.02 + progress * .12;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
       // Soft, rounded dark-iron fan band with a curved outer edge.
-      ctx.strokeStyle = "#49372d"; ctx.lineWidth = 13;
-      ctx.shadowColor = "#9b5933"; ctx.shadowBlur = 5;
+      ctx.strokeStyle = a.transcended ? "#8f2636" : "#49372d"; ctx.lineWidth = 13;
+      ctx.shadowColor = a.transcended ? "#ff354f" : "#9b5933"; ctx.shadowBlur = 5;
       ctx.beginPath();
       ctx.arc(0, 0, radius, start, end);
       ctx.stroke();
       // Inner dull-steel glint follows the same rounded arc.
-      ctx.strokeStyle = "#b9b5a5"; ctx.lineWidth = 4;
+      ctx.strokeStyle = a.transcended ? "#ff8b96" : "#b9b5a5"; ctx.lineWidth = 4;
       ctx.shadowBlur = 1;
       ctx.beginPath();
       ctx.arc(0, 0, radius - 5, start + .08, end - .08);
       ctx.stroke();
       // Rounded rust flecks sit along the curved sweep, avoiding sharp tips.
-      ctx.fillStyle = "#c47b45";
+      ctx.fillStyle = a.transcended ? "#ff435c" : "#c47b45";
       for (let k = 0; k < 4; k++) {
         const t = start + (end - start) * (k / 3);
         const r = radius + (k % 2 ? 7 : -4);
@@ -1570,7 +1577,7 @@ function draw() {
         ctx.fill();
       }
       // A few small rounded impact particles drift outward.
-      ctx.fillStyle = "#b56d43";
+      ctx.fillStyle = a.transcended ? "#ff253f" : "#b56d43";
       for (let k = 0; k < 3; k++) {
         const t = start + (end - start) * ((k + .5) / 3);
         const d = radius + 12 + progress * 7;
@@ -1582,12 +1589,12 @@ function draw() {
       // Uneven old mana with a muted green core and small amber rune fragments.
       const x = from.x + (to.x - from.x) * progress, y = from.y + (to.y - from.y) * progress;
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
-      ctx.strokeStyle = "#668f78"; ctx.lineWidth = 2.2; ctx.shadowColor = "#6c9c7e"; ctx.shadowBlur = 7;
+      ctx.strokeStyle = a.transcended ? "#d52d45" : "#668f78"; ctx.lineWidth = 2.2; ctx.shadowColor = a.transcended ? "#ff334f" : "#6c9c7e"; ctx.shadowBlur = 7;
       for (let k = 1; k <= 6; k++) { const t = Math.max(0, progress - k * .045), tx = from.x + (to.x - from.x) * t, ty = from.y + (to.y - from.y) * t; ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, 3.4 - k * .38), 0, Math.PI * 2); ctx.stroke(); }
       const pulse = 4.5 + Math.sin(age / 42) * 1.1;
-      ctx.fillStyle = "#c5d4ad"; ctx.shadowColor = "#7ea98a"; ctx.shadowBlur = 9;
+      ctx.fillStyle = a.transcended ? "#ff586b" : "#c5d4ad"; ctx.shadowColor = a.transcended ? "#ff334f" : "#7ea98a"; ctx.shadowBlur = 9;
       ctx.beginPath(); ctx.arc(x, y, pulse, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#a2b990"; ctx.lineWidth = 1.2; ctx.shadowBlur = 3; ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = a.transcended ? "#ff8793" : "#a2b990"; ctx.lineWidth = 1.2; ctx.shadowBlur = 3; ctx.setLineDash([3, 4]);
       ctx.beginPath(); ctx.arc(x, y, 9 + Math.sin(age / 36) * 1.5, age / 180, age / 180 + Math.PI * 1.45); ctx.stroke(); ctx.setLineDash([]);
       for (let k = 0; k < 3; k++) { const runeAngle = age / 135 + k * Math.PI * 2 / 3, rx = x + Math.cos(runeAngle) * 12, ry = y + Math.sin(runeAngle) * 8; ctx.save(); ctx.translate(rx, ry); ctx.rotate(runeAngle); ctx.fillStyle = k === 1 ? "#b58a50" : "#a9c39a"; ctx.fillRect(-2, -1.5, 4, 3); ctx.restore(); }
     } else {
@@ -1595,9 +1602,9 @@ function draw() {
       const x = from.x + (to.x - from.x) * progress, y = from.y + (to.y - from.y) * progress;
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
       ctx.translate(x, y); ctx.rotate(a.angle); ctx.lineCap = "round";
-      ctx.strokeStyle = "#493426"; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(-16, 1); ctx.lineTo(10, 0); ctx.stroke();
+      ctx.strokeStyle = a.transcended ? "#8f2636" : "#493426"; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(-16, 1); ctx.lineTo(10, 0); ctx.stroke();
       ctx.strokeStyle = "#b18a59"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(8, 0); ctx.stroke();
-      ctx.fillStyle = "#777d70"; ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(7, -4); ctx.lineTo(9, 0); ctx.lineTo(7, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = a.transcended ? "#ff6577" : "#777d70"; ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(7, -4); ctx.lineTo(9, 0); ctx.lineTo(7, 4); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#879575"; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-17, -5); ctx.lineTo(-13, 1); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#aa9874"; ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(-16, 6); ctx.lineTo(-12, 1); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = "#a6a07f"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-19, -6); ctx.moveTo(-10, 2); ctx.lineTo(-17, 7); ctx.stroke();
@@ -1769,6 +1776,11 @@ function renderAccountSettings() {
 let inventoryCategory = "weapon";
 let inventoryItems = { weapon: [], armor: [], rune: [] };
 let equippedItems = { weapon: "staff", armor: null, rune1: null, rune2: null };
+let persistentWeaponProgress = {};
+const weaponDisplayNames={sword:"닳은 검",staff:"낡은 마법 지팡이",bow:"해진 활"};
+const transcendedWeaponNames={sword:"시작의 검",staff:"시작의 마법 지팡이",bow:"시작의 활"};
+function clientWeaponProgress(){const player=state?.players?.find(p=>p.id===me);return persistentWeaponProgress&&Object.keys(persistentWeaponProgress).length?persistentWeaponProgress:(player?.weaponProgress||{});}
+function displayWeaponName(key,progress=clientWeaponProgress()){return progress?.[key]?.transcended?transcendedWeaponNames[key]:weaponDisplayNames[key];}
 const itemNames = {
   sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활",
   "starter-armor":"헌 옷",
@@ -1790,7 +1802,7 @@ async function loadPersistentInventory() {
       const type = row.item_type;
       if (!inventoryItems[type]) continue;
       inventoryItems[type].push({
-        id: String(row.id), key, type, name: itemNames[key] || key,
+        id: String(row.id), key, type, name: type==="weapon" && profileData.progress?.weapon_effects?.[key]?.transcended ? transcendedWeaponNames[key] : (itemNames[key] || key),
         detail: row.rarity || "common", rarity: row.rarity,
         itemData: row.item_data || {}
       });
@@ -1799,6 +1811,7 @@ async function loadPersistentInventory() {
     if (profileData.ok && profileData.progress) {
       $("homeCoins").textContent = profileData.progress.coins || 0;
       equippedItems.weapon = profileData.progress.equipped_weapon || "staff";
+      persistentWeaponProgress = profileData.progress.weapon_effects || {};
       equippedItems.armor = profileData.progress.equipped_armor || null;
       const runes = Array.isArray(profileData.progress.equipped_runes) ? profileData.progress.equipped_runes : [];
       equippedItems.rune1 = runes[0] || null;
@@ -1811,16 +1824,17 @@ async function loadPersistentInventory() {
   }
 }
 function hideMainScreens() {
-  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","codexScreen","menuScreen","settingsScreen"].forEach(id => $(id).hidden = true);
+  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","codexScreen","menuScreen","settingsScreen","shopScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
-  $("bottomNav").hidden = !["home", "equipment", "codex", "menu", "settings"].includes(view);
+  $("bottomNav").hidden = !["home", "equipment", "codex", "menu", "settings", "shop"].includes(view);
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
   else if (view === "codex") { $("codexScreen").hidden = false; loadPersistentInventory().then(renderCodex); renderCodex(); }
   else if (view === "menu") $("menuScreen").hidden = false;
   else if (view === "settings") { $("settingsScreen").hidden = false; renderAccountSettings(); }
+  else if (view === "shop") { $("shopScreen").hidden = false; renderShop(); }
   else if (view === "game" && state?.started) { $("game").hidden = false; $("bottomNav").hidden = true; }
   else if (view === "waiting" && state && !state.started) $("waitingRoom").hidden = false;
   else $("lobby").hidden = false;
@@ -1831,7 +1845,9 @@ function renderRunLoadout() {
   const label = key => key ? (names[key] || key) : "없음";
   const activePlayer = state?.players.find(p => p.id === me);
   const weapon = activePlayer?.weapon || equippedItems.weapon || currentWeapon;
-  if ($("runWeapon")) $("runWeapon").textContent = "무기 · " + label(weapon);
+  const weaponName=displayWeaponName(weapon);
+  if ($("runWeapon")) $("runWeapon").textContent = "무기 · " + (weaponName||label(weapon));
+  if ($("runWeaponName")) $("runWeaponName").textContent = weaponName||label(weapon);
   if ($("runArmor")) $("runArmor").textContent = "갑옷 · " + label(equippedItems.armor);
   const runes = [equippedItems.rune1, equippedItems.rune2].filter(Boolean).map(label);
   if ($("runRunes")) $("runRunes").textContent = "룬 · " + (runes.length ? runes.join(" / ") : "없음");
@@ -1919,9 +1935,34 @@ async function equipSelectedItem(){
   finally{$("equipSelected").disabled=false;}
 }
 $("navEquipment").onclick=()=>showMainView("equipment");
+$("navShop").onclick=()=>showMainView("shop");
+$("shopQuickButton").onclick=()=>showMainView("shop");
 $("navCodex").onclick=()=>showMainView("codex");
 $("navPlay").onclick=()=>showMainView("home");
 $("navFriends").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
+$("shopItems").addEventListener("click",async e=>{
+  const button=e.target.closest("[data-buy-material]");if(!button)return;
+  button.disabled=true;
+  try{const data=await api("/api/shop/buy",{method:"POST",body:JSON.stringify({weapon:button.dataset.buyMaterial})});
+    persistentWeaponProgress=data.weaponProgress;$("homeCoins").textContent=data.coins;$("shopMessage").textContent="강화 재료 3개를 구매했어.";renderShop();
+  }catch(err){$("shopMessage").textContent=err.message;}finally{button.disabled=false;}
+});
+function renderShop(){
+  const progress=clientWeaponProgress(),names={sword:"검 강화 재료",staff:"마법지팡이 강화 재료",bow:"활 강화 재료"},icons={sword:"⚔️",staff:"🪄",bow:"🏹"};
+  $("shopItems").innerHTML=["sword","staff","bow"].map(key=>'<article class="stallProduct"><div class="stallProductIcon">'+icons[key]+'</div><div class="stallProductInfo"><b>'+names[key]+'</b><small>보유 '+(Number(progress?.[key]?.materials)||0)+'개 · 3개 묶음</small></div><button type="button" data-buy-material="'+key+'">🪙 200</button></article>').join("");
+  $("shopCoins").textContent=Number($("homeCoins").textContent||0).toLocaleString("ko-KR");
+}
+$("openGacha").onclick=()=>{$("gachaModal").hidden=false;};
+$("closeGacha").onclick=()=>{$("gachaModal").hidden=true;};
+$("openCode").onclick=()=>{$("codeModal").hidden=false;$("redeemCodeInput").focus();};
+$("closeCode").onclick=()=>{$("codeModal").hidden=true;};
+$("redeemCodeButton").onclick=async()=>{
+  const code=$("redeemCodeInput").value.trim();if(!code){$("redeemCodeMessage").textContent="코드를 입력해 주세요.";return;}
+  $("redeemCodeButton").disabled=true;
+  try{const data=await api("/api/redeem",{method:"POST",body:JSON.stringify({code})});
+    $("redeemCodeMessage").textContent=data.message+" 골드 "+data.coins+"개를 받았어.";$("redeemCodeInput").value="";await loadPersistentInventory();renderShop();
+  }catch(err){$("redeemCodeMessage").textContent=err.message;}finally{$("redeemCodeButton").disabled=false;}
+};
 $("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=false; };
 $("soloMode").onclick=()=>socket.emit("createRoom",{mode:"solo",map:selectedMap},result);
 $("coopMode").onclick=()=>socket.emit("createRoom",{mode:"coop",map:selectedMap},result);
@@ -1948,6 +1989,41 @@ $("equipSelected").addEventListener("click",equipSelectedItem);
 
 
 const oldStateHandler = null;
+const upgradeStatOptions={
+  sword:[["damage","공격력","한 단계마다 공격력 +0.08"],["speed","공격 속도","공격 간격 약 0.6% 단축"]],
+  staff:[["damage","공격력","한 단계마다 공격력 +0.08"],["speed","공격 속도","공격 간격 약 0.6% 단축"],["area","폭발 범위","한 단계마다 폭발 반경 +1.5"]],
+  bow:[["damage","공격력","한 단계마다 공격력 +0.08"],["speed","공격 속도","공격 간격 약 0.6% 단축"],["projectile","투사체 속도","한 단계마다 투사체 속도 +1.5%"]]
+};
+let activeChestReward=null;
+function openWeaponUpgradeModal(reward){activeChestReward=reward;renderWeaponUpgradeModal();$("weaponUpgradeModal").hidden=false;}
+function renderWeaponUpgradeModal(){
+  const reward=activeChestReward;if(!reward)return;
+  const progress=clientWeaponProgress()?.[reward.weapon]||{level:reward.level||0,materials:reward.materialCount||0};
+  const level=Number(progress.level)||0,mats=Number(progress.materials)||0;
+  $("upgradeWeaponTitle").textContent=displayWeaponName(reward.weapon)||weaponDisplayNames[reward.weapon];
+  $("upgradeRewardSummary").textContent="보스 보상: 골드 +"+reward.gold+" · 강화 재료 +"+reward.materials+" (보유 "+mats+"개)";
+  $("upgradeLevelText").textContent="무기 강화 레벨 "+level+" / 30";
+  const goldCost=60+level*15,materialCost=1+Math.floor(level/5);
+  $("upgradeChoices").innerHTML=level>=30?'<p class="upgradeMaxNotice">강화 최대 레벨 달성! 초월할 수 있어.</p>':
+    upgradeStatOptions[reward.weapon].map(([stat,title,detail])=>'<button type="button" class="upgradeChoice" data-upgrade-stat="'+stat+'"><b>'+title+'</b><small>'+detail+'</small><span>🪙 '+goldCost+' · 재료 '+materialCost+'개</span></button>').join("");
+  $("transcendButton").hidden=level<30||Boolean(progress.transcended);$("transcendButton").disabled=false;$("transcendButton").textContent="초월하기 · 재료 30개";
+  $("upgradeChoices").querySelectorAll("[data-upgrade-stat]").forEach(button=>button.onclick=()=>{
+    button.disabled=true;socket.emit("upgradeWeapon",{stat:button.dataset.upgradeStat},response=>{
+      if(!response?.ok){$("upgradeActionMessage").textContent=response?.error||"강화에 실패했어.";button.disabled=false;return;}
+      persistentWeaponProgress=response.weaponProgress;$("homeCoins").textContent=response.coins;
+      $("upgradeActionMessage").textContent="강화 완료! 현재 레벨 "+response.weaponProgress[reward.weapon].level;renderWeaponUpgradeModal();
+    });
+  });
+}
+$("upgradeModalClose").onclick=()=>{$("weaponUpgradeModal").hidden=true;activeChestReward=null;};
+$("upgradeLater").onclick=()=>{$("weaponUpgradeModal").hidden=true;activeChestReward=null;};
+$("transcendButton").onclick=()=>{
+  $("transcendButton").disabled=true;socket.emit("transcendWeapon",response=>{
+    if(!response?.ok){$("upgradeActionMessage").textContent=response?.error||"초월에 실패했어.";$("transcendButton").disabled=false;return;}
+    persistentWeaponProgress=response.weaponProgress;$("upgradeActionMessage").textContent="초월 완료! "+transcendedWeaponNames[response.weapon]+"로 진화했어.";
+    $("transcendButton").hidden=true;$("upgradeWeaponTitle").textContent=transcendedWeaponNames[response.weapon];renderRunLoadout();
+  });
+};
 
 
 async function api(path,options={}){

@@ -1360,3 +1360,41 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 
 /* Keep Korean map labels on one line on narrow screens. */
 #homeMapName,#homeMapDesc{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:0;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;text-rendering:optimizeLegibility}
+
+
+/* Wandering merchant shop and weapon growth */
+.bottomNav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bottomNav button{min-width:0;padding:8px 3px;font-size:10px;white-space:nowrap}
+.shopQuickButton{display:block;margin:14px auto 0;background:linear-gradient(135deg,#795337,#b17a43);border:1px solid #e0b879;color:#fff1cf;box-shadow:0 7px 22px #120b0870}
+.shopScreen{max-width:620px;background:linear-gradient(160deg,#352a20,#1e2532 58%);border:1px solid #96714a}
+.shopWallet{margin-left:auto;color:#ffdc8b;font-size:13px}
+.travelerStall{padding:18px 16px 14px;border:1px solid #a87949;border-radius:15px;background:linear-gradient(180deg,#74482e 0 26%,#d4aa70 26% 34%,#4b3628 34% 100%);box-shadow:inset 0 0 0 2px #f0ce9660}
+.stallAwning{text-align:center;margin:-18px -16px 12px;padding:9px;background:repeating-linear-gradient(110deg,#783c36 0 24px,#d3a16a 24px 48px);color:#fff0d2;font-size:10px;font-weight:900;letter-spacing:2px}
+.stallSign{display:inline-block;padding:6px 13px;background:#30251d;border:1px solid #d7b17c;border-radius:6px;color:#ffe2a9;font-weight:900}
+.travelerStall p{margin:10px 0 0;color:#f4d9b5;font-size:12px}
+.shopItems{display:grid;gap:9px;margin-top:15px}
+.stallProduct{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #806548;border-radius:13px;background:linear-gradient(110deg,#4b392c,#2b3040);box-shadow:0 5px 12px #090b1290}
+.stallProductIcon{width:42px;height:42px;display:grid;place-items:center;border-radius:10px;background:#a47a4b35;font-size:25px}
+.stallProductInfo{display:grid;gap:4px;flex:1;min-width:0}
+.stallProductInfo b{font-size:12px;color:#ffe0ae}.stallProductInfo small{font-size:10px;color:#cdb99e}
+.stallProduct button{padding:9px 10px;background:#9a6a37;color:#fff1d3;border:1px solid #d4a66d;font-size:11px}
+.shopExtraActions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:15px}
+.shopExtraActions button{background:#5c4938;border:1px solid #98734d;color:#f8e5c6}
+.smallModal,.upgradeModal{position:fixed;z-index:100;inset:0;display:grid;place-items:center;padding:18px;background:#080b12c9;backdrop-filter:blur(5px)}
+.smallModal[hidden],.upgradeModal[hidden]{display:none}
+.smallModalCard{position:relative;width:min(100%,360px);padding:24px;border:1px solid #a47c50;border-radius:18px;background:linear-gradient(150deg,#3b3027,#20283a);text-align:center;box-shadow:0 24px 70px #000a}
+.smallModalCard h3{margin:7px 0;color:#ffe0ae}.smallModalCard p{font-size:12px;color:#cbb99f}
+.smallModalCard input{width:100%;margin:12px 0;padding:12px;border:1px solid #7f6a54;border-radius:9px;background:#171d2a;color:#fff}
+.smallModalCard .primaryButton{width:100%}.modalClose{position:absolute;right:10px;top:8px;padding:5px 10px;background:#584437;font-size:20px}
+.modalIcon{font-size:35px}.gachaEmptySpace{height:90px;border:1px dashed #887052;border-radius:10px;background:#171d2a55}
+.upgradeModal{z-index:110}.upgradeModalCard{width:min(100%,440px);max-height:88dvh;overflow:auto;padding:18px;border:1px solid #b18b55;border-radius:20px;background:linear-gradient(155deg,#3a2d22,#1b2537 70%);box-shadow:0 25px 80px #000c}
+.upgradeModalTop{display:flex;align-items:center;justify-content:space-between;color:#ffdb93;font-size:10px;font-weight:900;letter-spacing:2px}
+.upgradeModalTop button{padding:5px 10px;background:#584437;font-size:20px}
+.upgradeModalCard h2{margin:10px 0 5px;color:#ffe2ad}.upgradeModalCard>p{color:#c9c3b6;font-size:12px}
+.upgradeLevelText{display:block;margin:12px 0;color:#ffdb93;font-size:13px}
+.upgradeChoices{display:grid;gap:8px}.upgradeChoice{display:grid;gap:4px;text-align:left;padding:12px;background:linear-gradient(110deg,#3c4a55,#293245);border:1px solid #7b8b8d;border-radius:12px}
+.upgradeChoice b{color:#fff0ce;font-size:13px}.upgradeChoice small{color:#c1d0d0;font-size:10px}.upgradeChoice span{color:#ffdc8b;font-size:11px}
+.upgradeMaxNotice{padding:14px;background:#4b2c36;border:1px solid #c65b6a;border-radius:10px;color:#ffd5dc}
+.transcendButton{width:100%;margin-top:12px;background:linear-gradient(100deg,#8d2437,#e04455);border:1px solid #ff9ba5;color:#fff}
+.upgradeLater{width:100%;margin-top:9px;background:#394256}
+@media(max-width:420px){.shopScreen{margin:8px auto 78px;padding:13px}.stallProduct{padding:8px}.stallProductIcon{width:35px;height:35px;font-size:21px}.upgradeModalCard{padding:14px}}
