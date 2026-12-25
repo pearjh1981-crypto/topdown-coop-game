@@ -1908,7 +1908,7 @@ function showMainView(view) {
   else $("lobby").hidden = false;
 }
 function renderRunLoadout() {
-  const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활", "starter-armor":"헌 옷",
+  const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활", "starter-armor":"헌 옷",
     "gravity-rune":"중력 룬", "vampire-rune":"흡혈 룬", "flame-rune":"화염 룬" };
   const label = key => key ? (names[key] || key) : "없음";
   const activePlayer = state?.players.find(p => p.id === me);
