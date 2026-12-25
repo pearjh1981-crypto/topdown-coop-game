@@ -53,16 +53,26 @@
   <div class="screenTop"><h2>장비</h2></div>
   <div class="equipmentStats"><div><small>⚔ ATK</small><b id="equipmentAttack">1</b></div><div><small>♥ HP</small><b id="equipmentHp">100</b></div><div><small>🛡 DEF</small><b id="equipmentDefense">0</b></div></div>
   <div class="equipSlots">
-    <button class="equipSlot" data-slot="weapon"><span>⚔</span><b>장비</b><small>무기 1칸</small><strong id="equippedWeapon">지팡이</strong></button>
-    <button class="equipSlot" data-slot="armor"><span>🛡</span><b>갑옷</b><small>갑옷 1칸</small><strong id="equippedArmor">비어 있음</strong></button>
-    <button class="equipSlot runeSlot" data-slot="rune1"><span>◆</span><b>룬 1</b><small id="equippedRune1">비어 있음</small></button>
-    <button class="equipSlot runeSlot" data-slot="rune2"><span>◆</span><b>룬 2</b><small id="equippedRune2">비어 있음</small></button>
-    
+    <button class="equipSlot" data-slot="weapon"><span>⚔</span><b>무기</b><small>1칸</small><strong id="equippedWeapon">비어 있음</strong></button>
+    <button class="equipSlot" data-slot="armor"><span>🛡</span><b>갑옷</b><small>1칸</small><strong id="equippedArmor">비어 있음</strong></button>
+    <button class="equipSlot runeSlot" data-slot="rune1"><span>◆</span><b>룬 1</b><small>1칸</small><strong id="equippedRune1">비어 있음</strong></button>
+    <button class="equipSlot runeSlot" data-slot="rune2"><span>◆</span><b>룬 2</b><small>1칸</small><strong id="equippedRune2">비어 있음</strong></button>
   </div>
   <div class="inventoryHead"><h3>보유 아이템</h3><span id="inventoryCategory">장비</span></div>
   <div class="inventoryTabs"><button class="inventoryTab active" data-category="weapon">장비</button><button class="inventoryTab" data-category="armor">갑옷</button><button class="inventoryTab" data-category="rune">룬</button></div>
   <div id="inventoryList" class="inventoryList"></div>
-  <section id="itemDetail" class="itemDetail" aria-live="polite"><b></b><p></p><button id="equipSelected" type="button" disabled>장착하기</button></section>
+  <section id="itemDetail" class="itemDetail" aria-live="polite" hidden>
+    <div class="itemDetailHeader"><div id="itemDetailArt" class="itemDetailArt"></div><div class="itemDetailIdentity"><b id="itemDetailName"></b><small id="itemDetailRarity"></small></div></div>
+    <div id="itemDetailStats" class="itemDetailStats"></div>
+    <div id="itemDetailProgress" class="itemDetailProgress"></div>
+    <p id="itemDetailSkill"></p>
+    <div class="itemDetailActions"><button id="equipSelected" type="button" disabled>장착</button><button id="upgradeSelected" type="button" hidden>강화</button></div>
+    <section id="weaponUpgradeInline" class="weaponUpgradeInline" hidden>
+      <div class="weaponUpgradeInlineHead"><b id="weaponUpgradeInlineLevel"></b><small id="weaponUpgradeInlineCost"></small></div>
+      <div id="weaponUpgradeInlineChoices" class="weaponUpgradeInlineChoices"></div>
+    </section>
+    <p id="itemActionMessage" class="itemActionMessage" hidden></p>
+  </section>
   <p class="message">아이템을 선택한 뒤 장착하기를 눌러 줘.</p>
 </section>
 
