@@ -1940,7 +1940,6 @@ $("shopQuickButton").onclick=()=>showMainView("shop");
 $("navCodex").onclick=()=>showMainView("codex");
 $("navPlay").onclick=()=>showMainView("home");
 $("navFriends").onclick=()=>{showMainView("menu");$("menuScreen").querySelector(".screenTop h2").textContent="친구";renderFriendsPanel();};
-$("navSettings").onclick=()=>showMainView("settings");
 $("shopItems").addEventListener("click",async e=>{
   const button=e.target.closest("[data-buy-material]");if(!button)return;
   button.disabled=true;
