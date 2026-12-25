@@ -293,17 +293,29 @@ const terrain = Array.from({ length: 260 }, (_, i) => {
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
   return { x: 18 + rand(1) * 1760, y: 18 + rand(2) * 1160, size: 2 + rand(3) * 4, turn: rand(4) * Math.PI * 2 };
 });
-// Stable, world-space field dressing: the same stones, grass, flowers and wisps
-// are shared by every player and remain aligned while the camera moves.
-const fieldDecorations = Array.from({ length: 520 }, (_, i) => {
-  const seed = (i * 48271 + 17389) % 2147483647;
-  const rand = n => ((seed * (n * 104729 + 31)) % 2147483647) / 2147483647;
-  const roll = rand(1);
+// Deterministic, independently distributed world-space details.
+// Separate hash channels prevent the old diagonal-looking correlation between X and Y.
+const decorRandom = (index, channel) => {
+  let value = Math.imul(index + 1, 0x45d9f3b) ^ Math.imul(channel + 11, 0x27d4eb2d);
+  value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
+  value = Math.imul(value ^ (value >>> 16), 0x45d9f3b);
+  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+};
+const fieldDecorations = Array.from({ length: 860 }, (_, i) => {
+  const roll = decorRandom(i, 1);
+  const type = roll < .36 ? "grass"
+    : roll < .52 ? "stone"
+    : roll < .64 ? "flower"
+    : roll < .78 ? "bush"
+    : roll < .86 ? "log"
+    : roll < .96 ? "mushroom" : "rune";
   return {
-    x: 12 + rand(2) * 1776, y: 12 + rand(3) * 1176,
-    type: roll < .68 ? "grass" : roll < .88 ? "stone" : roll < .995 ? "flower" : "rune",
-    size: 2 + rand(4) * 5, tint: Math.floor(rand(5) * 3),
-    turn: rand(6) * Math.PI * 2
+    x: 18 + decorRandom(i, 2) * 1764,
+    y: 18 + decorRandom(i, 3) * 1164,
+    type,
+    size: 3 + decorRandom(i, 4) * (type === "bush" || type === "log" ? 12 : 7),
+    tint: Math.floor(decorRandom(i, 5) * 4),
+    turn: decorRandom(i, 6) * Math.PI * 2
   };
 });
 const forestWisps = Array.from({ length: 22 }, (_, i) => ({
@@ -319,7 +331,7 @@ const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,43
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
 const renderPositions = new Map();
-const LOCAL_MOVE_SPEED = 175;       // measured, deliberate movement (world units per second)
+const LOCAL_MOVE_SPEED = 165;       // measured, deliberate movement (world units per second)
 const LOCAL_MOVE_SEND_MS = 50;      // 20 position updates per second
 let localPrediction = null;
 let localWalkDistance = 0;
@@ -1096,12 +1108,12 @@ function draw() {
   } else {
     // Dark emerald pixel-meadow inspired by the reference: open play space,
     // layered grass texture, scattered stones and restrained magical light.
-    ctx.fillStyle = "#286346"; ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = "#9bc879"; ctx.fillRect(0, 0, viewW, viewH);
     // Smooth, uninterrupted grass floor. No repeating tile edges or runic grid.
     // Sparse world-space foliage below supplies natural detail without visual chatter.
     const meadowShade = ctx.createRadialGradient(viewW * .5, viewH * .48, 40, viewW * .5, viewH * .48, Math.max(viewW, viewH) * .8);
-    meadowShade.addColorStop(0, "rgba(120,190,105,.10)");
-    meadowShade.addColorStop(1, "rgba(20,70,38,.025)");
+    meadowShade.addColorStop(0, "rgba(224,255,183,.22)");
+    meadowShade.addColorStop(1, "rgba(54,105,49,.09)");
     ctx.fillStyle = meadowShade;
     ctx.fillRect(0, 0, viewW, viewH);
     // Soft pools of green light are fixed to world coordinates, not screen space.
@@ -1119,7 +1131,7 @@ function draw() {
       const q = pos(d);
       if (q.x < -14 || q.x > viewW + 14 || q.y < -14 || q.y > viewH + 14) continue;
       if (d.type === "grass") {
-        ctx.fillStyle = d.tint === 0 ? "#58a86d" : d.tint === 1 ? "#69b779" : "#4b995f";
+        ctx.fillStyle = ["#4f9852","#63a95a","#75b965","#43884d"][d.tint];
         ctx.fillRect(q.x, q.y - d.size, 2, d.size + 2);
         ctx.fillRect(q.x + 3, q.y - d.size * .65, 2, d.size);
         if (d.size > 5) ctx.fillRect(q.x - 3, q.y - d.size * .45, 2, d.size * .55);
@@ -1130,9 +1142,35 @@ function draw() {
         ctx.fillRect(q.x - d.size + 1, q.y - d.size * .45, d.size * 2, d.size + 1);
         ctx.fillStyle = "#b0c3a0"; ctx.fillRect(q.x - d.size + 2, q.y - d.size * .45, Math.max(2, d.size * .65), 2);
       } else if (d.type === "flower") {
-        ctx.fillStyle = d.tint === 0 ? "#e3a8dc" : d.tint === 1 ? "#d8d8a0" : "#a8d9ed";
-        ctx.fillRect(q.x, q.y, 3, 3); ctx.fillRect(q.x - 2, q.y + 1, 2, 2);
-        ctx.fillStyle = "#e6e9c1"; ctx.fillRect(q.x + 1, q.y + 1, 1, 1);
+        const petals = ["#e3a8dc","#f0d77e","#a8d9ed","#f3b2a0"][d.tint];
+        ctx.fillStyle = "#477b42"; ctx.fillRect(q.x, q.y + 2, 2, 5);
+        ctx.fillStyle = petals;
+        ctx.fillRect(q.x - 2, q.y, 3, 3); ctx.fillRect(q.x + 1, q.y - 1, 3, 3);
+        ctx.fillRect(q.x, q.y - 3, 3, 3);
+        ctx.fillStyle = "#fff0b1"; ctx.fillRect(q.x, q.y, 2, 2);
+      } else if (d.type === "bush") {
+        ctx.fillStyle = "rgba(44,86,42,.22)";
+        ctx.beginPath(); ctx.ellipse(q.x, q.y + d.size * .45, d.size * 1.25, d.size * .42, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ["#477e43","#568e48","#3f7540","#679c50"][d.tint];
+        ctx.beginPath(); ctx.arc(q.x - d.size * .42, q.y, d.size * .62, 0, Math.PI * 2);
+        ctx.arc(q.x + d.size * .28, q.y - d.size * .18, d.size * .72, 0, Math.PI * 2);
+        ctx.arc(q.x + d.size * .72, q.y + d.size * .08, d.size * .48, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#91bd68";
+        ctx.fillRect(q.x - d.size * .25, q.y - d.size * .38, 3, 2);
+        ctx.fillRect(q.x + d.size * .35, q.y - d.size * .42, 2, 2);
+      } else if (d.type === "log") {
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(d.turn);
+        ctx.fillStyle = "rgba(48,73,39,.25)";
+        ctx.fillRect(-d.size * .9, 2, d.size * 1.8, d.size * .48);
+        ctx.fillStyle = "#805b38"; ctx.fillRect(-d.size, -d.size * .22, d.size * 2, d.size * .52);
+        ctx.fillStyle = "#b18a58"; ctx.fillRect(-d.size * .86, -d.size * .2, d.size * 1.65, 2);
+        ctx.fillStyle = "#d0ad78"; ctx.beginPath(); ctx.ellipse(d.size * .92, 0, 2.5, d.size * .25, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (d.type === "mushroom") {
+        ctx.fillStyle = "#f0e6c9"; ctx.fillRect(q.x, q.y, 3, d.size * .65);
+        ctx.fillStyle = d.tint % 2 ? "#d87955" : "#bd6b55";
+        ctx.beginPath(); ctx.ellipse(q.x + 1, q.y, d.size * .55, d.size * .32, 0, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f4e6c9"; ctx.fillRect(q.x - 1, q.y - 1, 2, 1);
       } else {
         ctx.fillStyle = "#a3b6b9"; ctx.globalAlpha = .68;
         ctx.fillRect(q.x - 4, q.y, 4, 2); ctx.fillRect(q.x + 2, q.y, 4, 2);
