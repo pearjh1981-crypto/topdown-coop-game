@@ -1304,7 +1304,7 @@ function draw() {
       heroWidth,
       walkFrame,
       heldWeapon,
-      isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? 1 : -1) : (visual.facing || 1)),
+      isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? 1 : -1) : (visual.facing || -1)),
       isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null
     );
 
