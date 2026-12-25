@@ -691,7 +691,7 @@ io.on("connection", socket => {
     try {
       const player = await loadPlayer(socket);
       player.hp = 10; player.maxHp = 10;
-      const selectedMap = ["forest","ruins"].includes(map) ? map : "forest";
+      const selectedMap = "forest";
       if (blockedAt(selectedMap, player.x, player.y, 18)) {
         const point = randomOpenPoint(selectedMap);
         player.x = point.x; player.y = point.y;
