@@ -225,18 +225,37 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
 
     // Staff cast pulse and bowstring draw are visible on the character.
     if (attacking && weapon === "staff") {
+      // A tired old wand leaks a muted, rune-like pulse instead of a pristine neon ring.
+      const gx = gripX + drawWidth * .16, gy = gripY - drawHeight * .2;
       ctx.save();
       ctx.globalAlpha = attackPulse * .9;
-      ctx.strokeStyle = "#8cf4ff"; ctx.lineWidth = 2;
-      ctx.shadowColor = "#62eaff"; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.arc(gripX + drawWidth * .16, gripY - drawHeight * .2, drawWidth * (.12 + attackPulse * .08), 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "#e8ffff"; ctx.beginPath(); ctx.arc(gripX + drawWidth * .16, gripY - drawHeight * .2, 2 + attackPulse * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#80b9a1"; ctx.lineWidth = 1.5;
+      ctx.shadowColor = "#659e87"; ctx.shadowBlur = 8;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.arc(gx, gy, drawWidth * (.12 + attackPulse * .08), -.35, Math.PI * 1.6); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#d4d0a0";
+      ctx.fillRect(gx - 4, gy - 2, 3, 3);
+      ctx.fillRect(gx + 4, gy - 5, 2, 2);
+      ctx.fillStyle = "#91c5ad";
+      ctx.fillRect(gx + 1, gy + 4, 3, 2);
       ctx.restore();
     } else if (attacking && weapon === "bow") {
+      // Frayed flax string: a taut center strand with two loose thread ends.
       ctx.save();
-      ctx.globalAlpha = .55 + attackPulse * .4;
-      ctx.strokeStyle = "#d9f5df"; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(gripX - drawWidth * .025, gripY - drawHeight * .18); ctx.quadraticCurveTo(gripX + drawWidth * (.1 + attackPulse * .08), gripY, gripX - drawWidth * .025, gripY + drawHeight * .16); ctx.stroke();
+      ctx.globalAlpha = .65 + attackPulse * .3;
+      ctx.strokeStyle = "#b7a18a"; ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(gripX - drawWidth * .025, gripY - drawHeight * .18);
+      ctx.quadraticCurveTo(gripX + drawWidth * (.08 + attackPulse * .1), gripY, gripX - drawWidth * .025, gripY + drawHeight * .16);
+      ctx.stroke();
+      ctx.strokeStyle = "#d0bda0"; ctx.lineWidth = .8;
+      ctx.beginPath();
+      ctx.moveTo(gripX - drawWidth * .02, gripY - drawHeight * .16);
+      ctx.lineTo(gripX - drawWidth * .11, gripY - drawHeight * .2);
+      ctx.moveTo(gripX - drawWidth * .02, gripY + drawHeight * .13);
+      ctx.lineTo(gripX - drawWidth * .12, gripY + drawHeight * .19);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -1230,30 +1249,32 @@ function draw() {
     ctx.fillStyle = "#fff0a8"; ctx.fillText("-" + hit.damage, q.x, q.y - 24 - rise); ctx.restore();
   }
 
-  // Staff impact explosions expand and fade at the hit monster.
+  // The old wand's area burst is a subdued moss-green pulse with broken amber runes.
   for (let i = explosionEffects.length - 1; i >= 0; i--) {
     const blast = explosionEffects[i], age = now - blast.born;
-    if (age > 430) { explosionEffects.splice(i, 1); continue; }
+    if (age > 470) { explosionEffects.splice(i, 1); continue; }
     const q = pos(blast);
-    const progress = age / 430;
-    const radius = 10 + blast.radius * progress;
+    const progress = age / 470;
+    const radius = 9 + blast.radius * progress;
     ctx.save();
     ctx.globalAlpha = 1 - progress;
-    ctx.fillStyle = "#7defff";
-    ctx.shadowColor = "#54dfff";
-    ctx.shadowBlur = 22;
-    ctx.beginPath(); ctx.arc(q.x, q.y, radius * .42, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#d8fbff";
-    ctx.lineWidth = 5 - progress * 3;
-    ctx.beginPath(); ctx.arc(q.x, q.y, radius, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = "#8cecff";
-    ctx.lineWidth = 2;
-    for (let k = 0; k < 8; k++) {
-      const angle = k * Math.PI / 4 + progress * .3;
+    ctx.fillStyle = "#8fb9a0";
+    ctx.shadowColor = "#6da58a"; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(q.x, q.y, radius * .34, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#bdd0a7"; ctx.lineWidth = 3.5 - progress * 2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.arc(q.x, q.y, radius, .2 + progress * .3, Math.PI * 1.9 + progress * .3); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "#b58c54"; ctx.lineWidth = 1.5;
+    for (let k = 0; k < 6; k++) {
+      const angle = k * Math.PI / 3 - progress * .22;
+      const inner = radius * .52, outer = radius * .72;
       ctx.beginPath();
-      ctx.moveTo(q.x + Math.cos(angle) * radius * .55, q.y + Math.sin(angle) * radius * .55);
-      ctx.lineTo(q.x + Math.cos(angle) * radius, q.y + Math.sin(angle) * radius);
+      ctx.moveTo(q.x + Math.cos(angle) * inner, q.y + Math.sin(angle) * inner);
+      ctx.lineTo(q.x + Math.cos(angle) * outer, q.y + Math.sin(angle) * outer);
       ctx.stroke();
+      ctx.fillStyle = "#c8a66c";
+      ctx.fillRect(q.x + Math.cos(angle) * outer - 1.5, q.y + Math.sin(angle) * outer - 1.5, 3, 3);
     }
     ctx.restore();
   }
@@ -1329,53 +1350,100 @@ function draw() {
     ctx.strokeRect(barX - 0.5, barY - 0.5, barWidth + 1, barHeight + 1);
     ctx.restore();
   }
-  // Distinct weapon trails. The sword crescent is always anchored in front
-  // of the hero; only staff bolts and arrows travel toward a target.
+  // Weapon-name matched attacks:
+  // 닳은 검 = rough, low-gloss iron cut; 낡은 지팡이 = old runic magic;
+  // 해진 활 = handmade wooden arrow with worn feathers and flax string.
   for (let i = attackEffects.length - 1; i >= 0; i--) {
     const a = attackEffects[i], age = now - a.born;
-    const duration = a.weapon === "sword" ? 260 : a.weapon === "staff" ? 390 : 310;
+    const duration = a.weapon === "sword" ? 285 : a.weapon === "staff" ? 430 : 340;
     if (age > duration) { attackEffects.splice(i, 1); continue; }
     const from = pos({ x: a.x, y: a.y + 16 });
     const to = pos({ x: a.tx, y: a.ty + 8 });
-    const progress = Math.max(0, Math.min(1, age / (a.weapon === "staff" ? 330 : a.weapon === "bow" ? 255 : duration)));
+    const travelDuration = a.weapon === "staff" ? 355 : a.weapon === "bow" ? 275 : duration;
+    const progress = Math.max(0, Math.min(1, age / travelDuration));
     ctx.save();
+
     if (a.weapon === "sword") {
+      // The old blade leaves a short, irregular iron scrape with rusty edge chips.
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
       ctx.translate(from.x + Math.cos(a.angle) * 18, from.y + Math.sin(a.angle) * 18);
       ctx.rotate(a.angle);
-      const sweep = progress * .9;
+      const sweep = progress * .78;
       ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.strokeStyle = "#ffe59a"; ctx.lineWidth = 7; ctx.shadowColor = "#ffd36f"; ctx.shadowBlur = 17;
-      ctx.beginPath(); ctx.ellipse(12, 0, 39, 23, 0, -1.2 + sweep, .82 + sweep); ctx.stroke();
-      ctx.strokeStyle = "#fff9d9"; ctx.lineWidth = 2.4; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.ellipse(13, 0, 31, 16, 0, -1.12 + sweep, .72 + sweep); ctx.stroke();
-      ctx.fillStyle = "#fff1bf";
+      ctx.strokeStyle = "#49372d"; ctx.lineWidth = 8; ctx.shadowColor = "#9b5933"; ctx.shadowBlur = 5;
+      ctx.beginPath();
+      ctx.moveTo(2, -24);
+      ctx.quadraticCurveTo(15, -35, 29, -23 + sweep * 3);
+      ctx.lineTo(38, -13 + sweep * 5);
+      ctx.lineTo(34, -8 + sweep * 4);
+      ctx.quadraticCurveTo(29, 9, 12, 22);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#b6b1a0"; ctx.lineWidth = 3; ctx.shadowBlur = 1;
+      ctx.beginPath();
+      ctx.moveTo(5, -21);
+      ctx.quadraticCurveTo(17, -29, 27, -20 + sweep * 3);
+      ctx.lineTo(34, -12 + sweep * 5);
+      ctx.stroke();
+
+      // Chipped sections in the edge make the slash look blunt and worn, not magical.
+      ctx.fillStyle = "#c47b45";
+      ctx.fillRect(31, -19 + sweep * 4, 3, 2);
+      ctx.fillRect(24, 13 - sweep * 5, 2, 2);
+      ctx.fillStyle = "#d0c5ad";
+      ctx.fillRect(39, -4 + sweep * 3, 2, 2);
+      ctx.fillStyle = "#7c4b35";
       for (let k = 0; k < 3; k++) {
-        const px = 37 + k * 8, py = Math.sin(progress * 4 + k * 1.7) * (11 + k * 3);
-        ctx.fillRect(px, py, 3, 2);
+        const px = 28 + k * 7;
+        const py = Math.sin(progress * 5 + k * 1.8) * (10 + k * 2);
+        ctx.fillRect(px, py, 2, 2);
       }
     } else if (a.weapon === "staff") {
+      // A dim, uneven trail of old mana with amber runic fragments around the core.
       const x = from.x + (to.x - from.x) * progress;
       const y = from.y + (to.y - from.y) * progress;
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
-      ctx.strokeStyle = "#83edff"; ctx.lineWidth = 2.5; ctx.shadowColor = "#6ceaff"; ctx.shadowBlur = 13;
+      ctx.strokeStyle = "#5f9d88"; ctx.lineWidth = 2; ctx.shadowColor = "#6b9e86"; ctx.shadowBlur = 8;
       for (let k = 1; k <= 5; k++) {
-        const t = Math.max(0, progress - k * .045);
-        ctx.beginPath(); ctx.arc(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, Math.max(1.5, 4 - k * .35), 0, Math.PI * 2); ctx.stroke();
+        const t = Math.max(0, progress - k * .055);
+        const tx = from.x + (to.x - from.x) * t;
+        const ty = from.y + (to.y - from.y) * t;
+        ctx.beginPath(); ctx.arc(tx, ty, Math.max(1.2, 3.5 - k * .4), 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.fillStyle = "#eaffff"; ctx.beginPath(); ctx.arc(x, y, 5 + Math.sin(age / 27) * 1.7, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#a3f6ff"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x, y, 9 + Math.sin(age / 25) * 2, 0, Math.PI * 2); ctx.stroke();
+      const orb = 4.5 + Math.sin(age / 38) * 1.1;
+      ctx.fillStyle = "#c8d8b2"; ctx.shadowColor = "#79b69a"; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(x, y, orb, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#8eb9a0"; ctx.lineWidth = 1.5; ctx.shadowBlur = 5;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.arc(x, y, 9 + Math.sin(age / 31) * 1.5, age / 170, age / 170 + Math.PI * 1.55); ctx.stroke();
+      ctx.setLineDash([]);
+      for (let k = 0; k < 3; k++) {
+        const angle = age / 125 + k * Math.PI * 2 / 3;
+        const runeX = x + Math.cos(angle) * 12;
+        const runeY = y + Math.sin(angle) * 8;
+        ctx.fillStyle = k === 1 ? "#c69a58" : "#a8c8a1";
+        ctx.fillRect(runeX - 1.5, runeY - 1.5, 3, 3);
+      }
     } else {
+      // A simple, slightly crooked wooden shaft, a dull metal point and worn feather fletching.
       const x = from.x + (to.x - from.x) * progress;
       const y = from.y + (to.y - from.y) * progress;
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
       ctx.translate(x, y); ctx.rotate(a.angle);
-      ctx.strokeStyle = "#d8f3d8"; ctx.lineWidth = 2.5; ctx.shadowColor = "#a8efc5"; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(9, 0); ctx.stroke();
-      ctx.fillStyle = "#b2e5bd"; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(1, -5); ctx.lineTo(3, 0); ctx.lineTo(1, 5); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "#8ac9a2"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(-14, -6); ctx.moveTo(-10, 2); ctx.lineTo(-14, 6); ctx.stroke();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#4a3527"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-15, 0.8); ctx.lineTo(10, -0.5); ctx.stroke();
+      ctx.strokeStyle = "#b18a59"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(7, -0.5); ctx.stroke();
+      ctx.fillStyle = "#777a70";
+      ctx.beginPath(); ctx.moveTo(15, -0.5); ctx.lineTo(7, -4); ctx.lineTo(8, -0.5); ctx.lineTo(7, 3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#8b9a75";
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-16, -4); ctx.lineTo(-13, .5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#a7a080";
+      ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(-15, 5); ctx.lineTo(-12, 1); ctx.closePath(); ctx.fill();
+      // Loose fibers and leaf flecks trail the arrow instead of a glowing laser line.
+      ctx.strokeStyle = "#87936f"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-17, -5); ctx.moveTo(-9, 2); ctx.lineTo(-14, 5); ctx.stroke();
     }
     ctx.restore();
   }
