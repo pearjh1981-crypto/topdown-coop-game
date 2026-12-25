@@ -1398,3 +1398,10 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 .transcendButton{width:100%;margin-top:12px;background:linear-gradient(100deg,#8d2437,#e04455);border:1px solid #ff9ba5;color:#fff}
 .upgradeLater{width:100%;margin-top:9px;background:#394256}
 @media(max-width:420px){.shopScreen{margin:8px auto 78px;padding:13px}.stallProduct{padding:8px}.stallProductIcon{width:35px;height:35px;font-size:21px}.upgradeModalCard{padding:14px}}
+
+
+/* Keep every main destination on one compact navigation row. */
+#bottomNav:not([hidden]){display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:stretch;gap:4px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right));}
+#bottomNav button{min-width:0;width:100%;min-height:48px;padding:6px 1px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;font-size:clamp(8px,2.5vw,11px);line-height:1.1;}
+#bottomNav button span{display:block;font-size:clamp(14px,4.2vw,19px);line-height:1.1;}
+@media(max-width:360px){#bottomNav:not([hidden]){gap:2px;padding-left:4px;padding-right:4px}#bottomNav button{font-size:8px;}}
