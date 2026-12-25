@@ -579,7 +579,7 @@ function spawnEnemy(r) {
     const target = livingPlayers[Math.floor(Math.random() * livingPlayers.length)];
     for (let attempt = 0; attempt < 32; attempt++) {
       const angle = Math.random() * Math.PI * 2;
-      const distance = 190 + Math.random() * 150;
+      const distance = 320 + Math.random() * 100;
       const x = clamp(target.x + Math.cos(angle) * distance, 45, ARENA.w - 45);
       const y = clamp(target.y + Math.sin(angle) * distance, 45, ARENA.h - 45);
       if (!blockedAt(r.map, x, y, 22)) {
@@ -594,7 +594,8 @@ function spawnEnemy(r) {
   r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {}, navSide: Math.random() < .5 ? -1 : 1, navStuck: 0 });
 }
 function startSpawning(r) {
-  for (let i = 0; i < 5; i++) spawnEnemy(r);
+  // Start with a manageable pair; the early waves build gradually. 
+  for (let i = 0; i < 2; i++) spawnEnemy(r);
   r.spawnTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started || r.bossSpawned || (r.transitionUntil && Date.now() < r.transitionUntil)) return;
     const elapsed = Math.floor((Date.now() - r.startedAt) / 1000);
@@ -630,11 +631,12 @@ function startSpawning(r) {
         moveEnemyAroundObstacles(r.map, enemy, target, speed, isBoss ? 34 : 14);
       } else {
         const lastHit = enemy.lastHitBy?.[target.id] || 0;
-        if (Date.now() - lastHit >= 900 && target.hp > 0) {
+        const hitCooldown = isBoss ? 900 : 1350;
+        if (Date.now() - lastHit >= hitCooldown && target.hp > 0) {
           enemy.lastHitBy[target.id] = Date.now();
           enemy.attackingUntil = Date.now() + 260;
           const armorDefense = target.armor ? 1 : 0;
-          const monsterDamage = isBoss ? 8 : 4;
+          const monsterDamage = isBoss ? 8 : 2;
           const previousHp = target.hp;
           target.hp = Math.max(0, target.hp - Math.max(0, monsterDamage - armorDefense));
           if (previousHp > 0 && target.hp <= 0) {

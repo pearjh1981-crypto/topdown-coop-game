@@ -222,6 +222,10 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
     ctx.stroke();
   }
   ctx.restore();
+  // Close the outer character transform as well as the arm transform above.
+  // Without this second restore, the canvas save stack and coordinate system
+  // drift once per rendered player per frame, displacing nameplates and HP bars.
+  ctx.restore();
 
   return { top, height: drawHeight, width: drawWidth };
 }
@@ -1083,7 +1087,7 @@ function draw() {
     const walkDistance = isMe ? localWalkDistance : 0;
     const walkFrame = walking ? (performance.now() / 145) % HERO_WALK_FRAME_COUNT : 0;
     // Keep the mascot compact relative to enemies and scale it gently with the viewport.
-    const heroWidth = Math.max(28, Math.min(36, viewW * 0.045));
+    const heroWidth = Math.max(24, Math.min(30, viewW * 0.04));
     const heroDrawWidth = heroWidth * 1.08;
     const heroDrawHeight = heroDrawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
@@ -1095,7 +1099,7 @@ function draw() {
     const heroBounds = drawHeroReference(
       ctx,
       q.x,
-      q.y + heroDrawHeight / 2,
+      q.y + heroDrawHeight,
       heroWidth,
       walkFrame,
       heldWeapon,
