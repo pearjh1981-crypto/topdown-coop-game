@@ -634,16 +634,33 @@ $("defeatConfirm").onclick = returnToHomeAfterRun;
 function updateBossHud() {
   if (!state || !state.started) return;
   const boss = state.enemies.find(e => e.type === "boss");
+  const elapsed = Math.max(0, Number(state.runElapsedSeconds ?? state.elapsedSeconds) || 0);
+  const elapsedMinutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
+  const elapsedRemainder = String(elapsed % 60).padStart(2, "0");
+  const mePlayer = state.players.find(p => p.id === me);
+  const weapon = mePlayer?.weapon || currentWeapon || "staff";
+  const weaponNames = { sword: "닳은 검", staff: "낡은 마법 지팡이", bow: "부서진 활" };
+  const weaponIcons = { sword: "⚔", staff: "✦", bow: "➶" };
+
+  $("runMapName").textContent = state.map === "ruins" ? "고대 유적" : "잊혀진 숲";
+  $("runElapsedText").textContent = elapsedMinutes + ":" + elapsedRemainder;
+  $("runClockCaption").textContent = state.bossSpawned ? "BOSS BATTLE" : "SURVIVAL";
+  $("runPlayerCount").textContent = state.players.length + " / 5";
+  $("runGoldCount").textContent = (Number(mePlayer?.coins) || 0).toLocaleString("ko-KR");
+  $("runPlayerName").textContent = mePlayer?.name || "모험가";
+  $("runWeaponName").textContent = weaponNames[weapon] || "장착 무기";
+  $("runWeaponIcon").textContent = weaponIcons[weapon] || "✦";
+
   const remaining = Math.max(0, 60 - (state.elapsedSeconds || 0));
   $("survivalTimer").hidden = !!state.bossSpawned;
   $("survivalTimerFill").style.width = ((60 - remaining) / 60 * 100) + "%";
-  $("survivalTimerText").textContent = "킹 슬라임 등장까지 " + remaining + "초";
+  $("survivalTimerText").textContent = "킹 슬라임 등장까지 " + String(remaining).padStart(2, "0") + "초";
   $("bossHealthPanel").hidden = !state.bossSpawned || !boss;
   if (boss) {
     $("bossHealthText").textContent = boss.hp + " / 50";
     $("bossHealthFill").style.width = Math.max(0, boss.hp / 50 * 100) + "%";
   }
-  const mePlayer = state.players.find(p => p.id === me);
+
   $("myHealthText").textContent = mePlayer ? mePlayer.hp + " / " + mePlayer.maxHp : "-- / 10";
   $("myHealthFill").style.width = (mePlayer ? Math.max(0, mePlayer.hp / mePlayer.maxHp * 100) : 0) + "%";
   $("teamHealthHud").hidden = state.mode !== "coop" || defeatShown;
