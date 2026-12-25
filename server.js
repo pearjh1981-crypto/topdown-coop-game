@@ -98,7 +98,7 @@ const tokenHash = token => crypto.createHash("sha256").update(token).digest("hex
 const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString("hex");
 const WEAPONS = {
   sword: { name: "닳은 검", range: 105, damage: 2, cooldown: 650, area: 0 },
-  staff: { name: "낡은 마법 지팡이", range: 310, damage: 1, cooldown: 950, area: 55 },
+  staff: { name: "낡은 마법 지팡이", range: 260, damage: 1, cooldown: 950, area: 55 },
   bow: { name: "해진 활", range: 500, damage: 1, cooldown: 800, area: 0 }
 };
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
