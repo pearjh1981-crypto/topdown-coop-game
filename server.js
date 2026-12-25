@@ -126,10 +126,10 @@ function getPlayerWeaponStats(player) {
   const p = normalizeWeaponProgress(player.weaponProgress)[player.weapon] || emptyWeaponProgress().staff;
   return {
     range:base.range,
-    damage:Math.round((base.damage+p.damageLevel*.12)*100)/100,
-    cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.988,p.speedLevel))),
-    area:player.weapon==="staff"?base.area+p.specialLevel*2.5:base.area,
-    projectileSpeed:player.weapon==="bow"?1+p.specialLevel*.025:1,
+    damage:Math.round((base.damage+p.damageLevel*.08)*100)/100,
+    cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.994,p.speedLevel))),
+    area:player.weapon==="staff"?base.area+p.specialLevel*1.5:base.area,
+    projectileSpeed:player.weapon==="bow"?1+p.specialLevel*.015:1,
     level:p.level, transcended:p.transcended
   };
 }
