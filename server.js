@@ -97,11 +97,42 @@ const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 const tokenHash = token => crypto.createHash("sha256").update(token).digest("hex");
 const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString("hex");
 const WEAPONS = {
-  sword: { name: "닳은 검", range: 105, damage: 2, cooldown: 650, area: 0 },
-  staff: { name: "낡은 마법 지팡이", range: 260, damage: 1, cooldown: 950, area: 55 },
-  bow: { name: "해진 활", range: 500, damage: 1, cooldown: 800, area: 0 }
+  sword: { name: "닳은 검", transcendedName: "시작의 검", range: 105, damage: 2, cooldown: 650, area: 0 },
+  staff: { name: "낡은 마법 지팡이", transcendedName: "시작의 마법 지팡이", range: 260, damage: 1, cooldown: 950, area: 55 },
+  bow: { name: "해진 활", transcendedName: "시작의 활", range: 500, damage: 1, cooldown: 800, area: 0 }
 };
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
+function emptyWeaponProgress() {
+  return Object.fromEntries(STARTER_WEAPONS.map(key => [key, {level:0,damageLevel:0,speedLevel:0,specialLevel:0,materials:0,transcended:false}]));
+}
+function normalizeWeaponProgress(raw) {
+  const result = emptyWeaponProgress();
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  for (const key of STARTER_WEAPONS) {
+    const v = source[key] && typeof source[key] === "object" ? source[key] : {};
+    result[key] = {
+      level:clamp(Math.floor(Number(v.level)||0),0,30),
+      damageLevel:clamp(Math.floor(Number(v.damageLevel)||0),0,30),
+      speedLevel:clamp(Math.floor(Number(v.speedLevel)||0),0,30),
+      specialLevel:clamp(Math.floor(Number(v.specialLevel)||0),0,30),
+      materials:Math.max(0,Math.floor(Number(v.materials)||0)),
+      transcended:Boolean(v.transcended)
+    };
+  }
+  return result;
+}
+function getPlayerWeaponStats(player) {
+  const base = WEAPONS[player.weapon] || WEAPONS.staff;
+  const p = normalizeWeaponProgress(player.weaponProgress)[player.weapon] || emptyWeaponProgress().staff;
+  return {
+    range:base.range,
+    damage:Math.round((base.damage+p.damageLevel*.12)*100)/100,
+    cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.988,p.speedLevel))),
+    area:player.weapon==="staff"?base.area+p.specialLevel*2.5:base.area,
+    projectileSpeed:player.weapon==="bow"?1+p.specialLevel*.025:1,
+    level:p.level, transcended:p.transcended
+  };
+}
 let dbReady = false;
 const onlineAccounts = new Map();
 
@@ -138,6 +169,21 @@ async function initDatabase() {
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS equipped_armor TEXT;
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS equipped_runes JSONB NOT NULL DEFAULT '[]'::jsonb;
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS weapon_effects JSONB NOT NULL DEFAULT '{}'::jsonb;
+    CREATE TABLE IF NOT EXISTS redeem_codes (
+      code TEXT PRIMARY KEY,
+      reward_coins INTEGER NOT NULL DEFAULT 0 CHECK (reward_coins >= 0),
+      reward_weapon TEXT CHECK (reward_weapon IN ('sword','staff','bow')),
+      reward_materials INTEGER NOT NULL DEFAULT 0 CHECK (reward_materials >= 0),
+      max_uses INTEGER NOT NULL DEFAULT 1 CHECK (max_uses > 0),
+      used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count >= 0),
+      expires_at TIMESTAMPTZ
+    );
+    CREATE TABLE IF NOT EXISTS account_redeemed_codes (
+      account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
+      code TEXT NOT NULL REFERENCES redeem_codes(code) ON DELETE CASCADE,
+      redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(account_id, code)
+    );
     CREATE TABLE IF NOT EXISTS account_inventory (
       id BIGSERIAL PRIMARY KEY,
       account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
@@ -354,6 +400,50 @@ app.get("/api/me", requireDatabase, requireAccount, async (req, res) => {
   }
 });
 
+app.post("/api/shop/buy", requireDatabase, requireAccount, async (req, res) => {
+  const weapon=String(req.body.weapon||"");
+  if(!STARTER_WEAPONS.includes(weapon)) return res.status(400).json({ok:false,error:"재료 종류가 올바르지 않아요."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query("SELECT coins,weapon_effects FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const row=found.rows[0];
+    if(!row) throw new Error("캐릭터 정보를 찾지 못했어요.");
+    if(Number(row.coins)<200){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"골드가 부족해요."});}
+    const progress=normalizeWeaponProgress(row.weapon_effects);
+    progress[weapon].materials+=3;
+    await client.query("UPDATE account_progress SET coins=coins-200,weapon_effects=$1::jsonb,updated_at=NOW() WHERE account_id=$2",[JSON.stringify(progress),req.account.id]);
+    await client.query("COMMIT");
+    res.json({ok:true,coins:Number(row.coins)-200,weaponProgress:progress,weapon,materials:3});
+  }catch(err){await client.query("ROLLBACK");console.error("Shop purchase error:",err.message);res.status(500).json({ok:false,error:"구매를 완료하지 못했어요."});}
+  finally{client.release();}
+});
+
+app.post("/api/redeem", requireDatabase, requireAccount, async (req,res)=>{
+  const code=String(req.body.code||"").trim().toUpperCase();
+  if(!/^[A-Z0-9-]{4,24}$/.test(code)) return res.status(400).json({ok:false,error:"코드를 확인해 주세요."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query("SELECT * FROM redeem_codes WHERE code=$1 FOR UPDATE",[code]);
+    const reward=found.rows[0];
+    if(!reward||reward.used_count>=reward.max_uses||(reward.expires_at&&new Date(reward.expires_at)<new Date())){
+      await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"사용할 수 없는 코드예요."});
+    }
+    const claimed=await client.query("INSERT INTO account_redeemed_codes(account_id,code) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING code",[req.account.id,code]);
+    if(!claimed.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"이미 사용한 코드예요."});}
+    const current=await client.query("SELECT weapon_effects FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const progress=normalizeWeaponProgress(current.rows[0]?.weapon_effects);
+    if(reward.reward_weapon&&reward.reward_materials>0) progress[reward.reward_weapon].materials+=Number(reward.reward_materials);
+    await client.query("UPDATE account_progress SET coins=coins+$1,weapon_effects=$2::jsonb,updated_at=NOW() WHERE account_id=$3",
+      [Number(reward.reward_coins)||0,JSON.stringify(progress),req.account.id]);
+    await client.query("UPDATE redeem_codes SET used_count=used_count+1 WHERE code=$1",[code]);
+    await client.query("COMMIT");
+    res.json({ok:true,coins:Number(reward.reward_coins)||0,materials:Number(reward.reward_materials)||0,message:"코드 보상을 받았어요."});
+  }catch(err){await client.query("ROLLBACK");console.error("Code redemption error:",err.message);res.status(500).json({ok:false,error:"코드를 처리하지 못했어요."});}
+  finally{client.release();}
+});
+
 app.get("/api/inventory", requireDatabase, requireAccount, async (req, res) => {
   try {
     const result = await pool.query(
@@ -520,6 +610,7 @@ const publicRoom = r => ({
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
     maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, weapon: p.weapon,
+    weaponProgress: normalizeWeaponProgress(p.weaponProgress), weaponStats: getPlayerWeaponStats(p),
     ownedWeapons: Array.isArray(p.ownedWeapons) ? p.ownedWeapons : [],
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], 
   })),
@@ -552,6 +643,7 @@ async function loadPlayer(socket) {
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
     runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.slice(0, 2) : [],
+    weaponProgress: normalizeWeaponProgress(row.weapon_effects),
     lastAttack: 0
   };
 }
@@ -559,12 +651,12 @@ async function loadPlayer(socket) {
 async function savePlayer(p) {
   if (!dbReady || !p?.accountId) return;
   await pool.query(`
-    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,updated_at)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,NOW())
+    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,weapon_effects,updated_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,NOW())
     ON CONFLICT(account_id) DO UPDATE SET player_name=EXCLUDED.player_name,x=EXCLUDED.x,y=EXCLUDED.y,
       hp=EXCLUDED.hp,coins=EXCLUDED.coins,xp=EXCLUDED.xp,equipped_weapon=EXCLUDED.equipped_weapon,
-      owned_weapons=EXCLUDED.owned_weapons,updated_at=NOW()
-  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS)])
+      owned_weapons=EXCLUDED.owned_weapons,weapon_effects=EXCLUDED.weapon_effects,updated_at=NOW()
+  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(normalizeWeaponProgress(p.weaponProgress))])
     .catch(err => console.error("Save error:", err.message));
 }
 
@@ -697,7 +789,7 @@ io.on("connection", socket => {
         player.x = point.x; player.y = point.y;
       }
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, bossIntroUntil: 0, cycleResetting: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null, enemyTimer: null, stateTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, bossCount: 0, bossIntroUntil: 0, cycleResetting: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null, enemyTimer: null, stateTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
@@ -791,7 +883,7 @@ io.on("connection", socket => {
       reject("not_ready");
       return;
     }
-    const weapon = WEAPONS[p.weapon];
+    const weapon = getPlayerWeaponStats(p);
     if (!weapon || now - p.lastAttack < weapon.cooldown) {
       reject("cooldown");
       return;
@@ -814,7 +906,7 @@ io.on("connection", socket => {
     io.to(r.code).emit("playerAttack", {
       playerId: socket.id, x: p.x, y: p.y,
       targetX: target.x, targetY: target.y,
-      angle: attackAngle, weapon: p.weapon
+      angle: attackAngle, weapon: p.weapon, transcended: weapon.transcended, projectileSpeed: weapon.projectileSpeed
     });
 
     // Include enemy body radius in the wand's splash check so the visible
@@ -829,7 +921,7 @@ io.on("connection", socket => {
       enemy.hp = Math.max(0, enemy.hp - weapon.damage);
       io.to(r.code).emit("damageNumber", { targetId: enemy.id, x: enemy.x, y: enemy.y, damage: weapon.damage });
     }
-    if (p.weapon === "staff") io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: splashRadius });
+    if (p.weapon === "staff") io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: splashRadius, transcended: weapon.transcended });
 
     const bossKilled = hits.some(e => e.type === "boss" && e.hp <= 0) && !r.bossDefeated;
     const defeated = r.enemies.filter(e => e.hp <= 0);
@@ -844,6 +936,19 @@ io.on("connection", socket => {
     }
     if (bossKilled) {
       r.bossDefeated = true;
+      r.bossCount = (r.bossCount || 0) + 1;
+      const tier = r.bossCount;
+      for (const player of r.players.values()) {
+        const progress = normalizeWeaponProgress(player.weaponProgress);
+        const entry = progress[player.weapon];
+        const goldReward = 100 + tier * 35 + entry.level * 12;
+        const materialReward = 2 + Math.min(8, Math.floor((tier + entry.level) / 4));
+        player.coins = (player.coins || 0) + goldReward;
+        entry.materials += materialReward;
+        player.weaponProgress = progress;
+        savePlayer(player);
+        io.to(player.id).emit("bossChestReward", {weapon:player.weapon,tier,level:entry.level,gold:goldReward,materials:materialReward,materialCount:entry.materials,weaponProgress:progress});
+      }
       io.to(r.code).emit("bossDefeated", { x: target.x, y: target.y });
     }
     emitRoom(r);
@@ -851,6 +956,33 @@ io.on("connection", socket => {
       ok: true, x: p.x, y: p.y, targetX: target.x, targetY: target.y,
       angle: attackAngle, weapon: p.weapon, hitCount: hits.length
     });
+  });
+  socket.on("upgradeWeapon", ({stat} = {}, cb = () => {}) => {
+    const r=rooms.get(socket.data.room),p=r?.players.get(socket.id);
+    if(!r||!p)return cb({ok:false,error:"게임 방에 없습니다."});
+    const choices={sword:["damage","speed"],staff:["damage","speed","area"],bow:["damage","speed","projectile"]};
+    if(!choices[p.weapon]?.includes(stat))return cb({ok:false,error:"선택할 수 없는 강화 능력이에요."});
+    const progress=normalizeWeaponProgress(p.weaponProgress),entry=progress[p.weapon];
+    if(entry.transcended)return cb({ok:false,error:"초월한 무기는 더 이상 강화할 수 없어요."});
+    if(entry.level>=30)return cb({ok:false,error:"최대 강화 레벨이에요. 초월을 진행해 주세요."});
+    const goldCost=60+entry.level*15,materialCost=1+Math.floor(entry.level/5);
+    if((p.coins||0)<goldCost)return cb({ok:false,error:"골드가 부족해요.",goldCost,materialCost});
+    if(entry.materials<materialCost)return cb({ok:false,error:"강화 재료가 부족해요.",goldCost,materialCost});
+    p.coins-=goldCost;entry.materials-=materialCost;entry.level++;
+    if(stat==="damage")entry.damageLevel++;else if(stat==="speed")entry.speedLevel++;else entry.specialLevel++;
+    p.weaponProgress=progress;savePlayer(p);emitRoom(r);
+    cb({ok:true,weapon:p.weapon,weaponProgress:progress,coins:p.coins,goldCost,materialCost,stats:getPlayerWeaponStats(p)});
+  });
+  socket.on("transcendWeapon",(cb=()=>{})=>{
+    const r=rooms.get(socket.data.room),p=r?.players.get(socket.id);
+    if(!r||!p)return cb({ok:false,error:"게임 방에 없습니다."});
+    const progress=normalizeWeaponProgress(p.weaponProgress),entry=progress[p.weapon],cost=30;
+    if(entry.transcended)return cb({ok:false,error:"이미 초월한 무기예요."});
+    if(entry.level<30)return cb({ok:false,error:"강화 레벨 30에서 초월할 수 있어요."});
+    if(entry.materials<cost)return cb({ok:false,error:"초월 재료가 부족해요.",materialCost:cost});
+    entry.materials-=cost;entry.transcended=true;p.weaponProgress=progress;
+    savePlayer(p);emitRoom(r);
+    cb({ok:true,weapon:p.weapon,weaponProgress:progress,stats:getPlayerWeaponStats(p)});
   });
   socket.on("bossCycleReset", () => {
     const r = rooms.get(socket.data.room);
