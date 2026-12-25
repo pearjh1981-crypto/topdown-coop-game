@@ -188,6 +188,7 @@ async function initDatabase() {
       redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(account_id, code)
     );
+    CREATE UNIQUE INDEX IF NOT EXISTS account_redeemed_codes_account_code_uidx ON account_redeemed_codes(account_id, code);
     CREATE TABLE IF NOT EXISTS account_inventory (
       id BIGSERIAL PRIMARY KEY,
       account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,

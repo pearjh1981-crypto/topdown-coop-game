@@ -1367,7 +1367,10 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 .bottomNav button{min-width:0;padding:8px 3px;font-size:10px;white-space:nowrap}
 .shopQuickButton{display:block;margin:14px auto 0;background:linear-gradient(135deg,#795337,#b17a43);border:1px solid #e0b879;color:#fff1cf;box-shadow:0 7px 22px #120b0870}
 .shopScreen{max-width:620px;background:linear-gradient(160deg,#352a20,#1e2532 58%);border:1px solid #96714a}
-.shopWallet{margin-left:auto;color:#ffdc8b;font-size:13px}
+.shopWallet{display:inline-flex;align-items:center;gap:9px;margin-left:auto;padding:7px 11px;border:1px solid rgba(255,225,157,.55);border-radius:999px;background:rgba(18,14,12,.88);color:#ffe29a;font-size:13px;font-weight:900;text-shadow:0 1px 2px #000;box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.shopWallet b{color:#fff4ce!important;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+.shopGemWallet{display:inline-flex;align-items:center;gap:4px;margin-left:2px;padding-left:9px;border-left:1px solid rgba(255,255,255,.28);color:#bfe7ff!important}
+.shopGemWallet b{color:#e6f7ff!important}
 .travelerStall{padding:18px 16px 14px;border:1px solid #a87949;border-radius:15px;background:linear-gradient(180deg,#74482e 0 26%,#d4aa70 26% 34%,#4b3628 34% 100%);box-shadow:inset 0 0 0 2px #f0ce9660}
 .stallAwning{text-align:center;margin:-18px -16px 12px;padding:9px;background:repeating-linear-gradient(110deg,#783c36 0 24px,#d3a16a 24px 48px);color:#fff0d2;font-size:10px;font-weight:900;letter-spacing:2px}
 .stallSign{display:inline-block;padding:6px 13px;background:#30251d;border:1px solid #d7b17c;border-radius:6px;color:#ffe2a9;font-weight:900}
@@ -1429,4 +1432,4 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 .settingsCodeForm input{min-width:0;flex:1}
 .settingsCodeForm button{white-space:nowrap}
 .guestAccountNote{font-size:12px;line-height:1.55}
-.shopGemWallet{margin-left:8px;color:#a9d8ff}
+
