@@ -544,8 +544,8 @@ async function loadPlayer(socket) {
   const owned = Array.isArray(row.owned_weapons) ? row.owned_weapons : STARTER_WEAPONS;
   return {
     id: socket.id, accountId: account.id, name: row.player_name || account.username,
-    x: clamp(Number(row.x) || 900, 20, ARENA.w - 20),
-    y: clamp(Number(row.y) || 600, 20, ARENA.h - 20),
+    x: ARENA.w / 2,
+    y: ARENA.h / 2,
     // Every new run begins at full base health; never restore the previous run's HP.
     hp: 10, maxHp: 10, xp: Number(row.xp) || 0, coins: Number(row.coins) || 0,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
@@ -683,10 +683,9 @@ io.on("connection", socket => {
       const player = await loadPlayer(socket);
       player.hp = 10; player.maxHp = 10;
       const selectedMap = ["forest","ruins"].includes(map) ? map : "forest";
-      if (blockedAt(selectedMap, player.x, player.y, 18)) {
-        const point = randomOpenPoint(selectedMap);
-        player.x = point.x; player.y = point.y;
-      }
+      // Every run starts at the exact center of the selected map.
+      player.x = ARENA.w / 2;
+      player.y = ARENA.h / 2;
       const roomCode = code();
       const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, bossIntroUntil: 0, cycleResetting: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
@@ -705,8 +704,9 @@ io.on("connection", socket => {
       p.hp = 10; p.maxHp = 10;
       if ([...r.players.values()].some(existing => existing.accountId === p.accountId))
         return cb({ ok: false, error: "이미 이 방에 접속한 계정이에요." });
-      p.x = clamp(900 + (Math.random() - .5) * 120, 20, ARENA.w - 20);
-      p.y = clamp(600 + (Math.random() - .5) * 120, 20, ARENA.h - 20);
+      // Keep co-op spawn positions together at the arena center.
+      p.x = ARENA.w / 2;
+      p.y = ARENA.h / 2;
       r.players.set(socket.id, p); socket.join(c); socket.data.room = c;
       cb({ ok: true, code: c, playerId: socket.id, isHost: false, mode: r.mode, player: p }); emitRoom(r);
     } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
