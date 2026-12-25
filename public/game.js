@@ -421,7 +421,6 @@ const fieldDecorations = Array.from({ length: 860 }, (_, i) => {
     : roll < .52 ? "stone"
     : roll < .64 ? "flower"
     : roll < .78 ? "bush"
-    : roll < .86 ? "log"
     : roll < .96 ? "mushroom" : "rune";
   return {
     x: 18 + decorRandom(i, 2) * 1764,
@@ -461,10 +460,6 @@ function predictedBlockedAt(map, x, y, radius = 18) {
       const nearX = Math.max(wall.x, Math.min(x, wall.x + wall.w));
       const nearY = Math.max(wall.y, Math.min(y, wall.y + wall.h));
       if (Math.hypot(x - nearX, y - nearY) < radius) return true;
-    }
-  } else {
-    for (const tree of FOREST_TREES) {
-      if (Math.hypot(x - tree.x, y - tree.y) < radius + tree.r * 0.72) return true;
     }
   }
   return false;
@@ -2031,6 +2026,8 @@ function renderCodex() {
 document.querySelectorAll(".codexTab").forEach(button=>button.addEventListener("click",()=>{activeCodex=button.dataset.codex;renderCodex();}));
 let selectedInventoryItemId = null;
 let selectedEquipSlot = "weapon";
+let inlineWeaponUpgradeOpen = false;
+let itemActionMessage = "";
 const itemDetails = {
   sword:{stats:"공격력 2 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나를 공격해."},
   staff:{stats:"공격력 1 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
@@ -2039,69 +2036,113 @@ const itemDetails = {
   "slime-rune":{stats:"점액 룬 · 희귀도 희귀",skill:"공격 적중 시 적의 발밑에 3.5초 동안 점액 장판을 생성해. 장판 위에 있는 적의 이동속도가 45% 감소해."}
 };
 function getInventoryItem(id){return Object.values(inventoryItems).flat().find(item=>item.id===String(id));}
+function slimeRuneArt(){return '<span class="slimeRuneMark" aria-hidden="true"><i></i></span>';}
+function inventoryCardArt(item){return '<span class="weaponCardArt">'+(item.type==="rune"?slimeRuneArt():weaponInventoryImage(item.key))+'</span>';}
+function inventoryRarityClass(value){return ({common:"common",uncommon:"uncommon",rare:"rare",epic:"epic",legendary:"legendary",mythic:"mythic"}[String(value||"common").toLowerCase()]||"common");}
+function weaponDetailStats(key){
+  const p=clientWeaponProgress()?.[key]||{};
+  const base={sword:{damage:2,range:105,cooldown:650},staff:{damage:1,range:260,cooldown:950,area:55},bow:{damage:1,range:500,cooldown:800}}[key];
+  if(!base)return null;
+  return {damage:Number((base.damage+(Number(p.damageLevel)||0)*.08).toFixed(2)),range:base.range,
+    cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.994,Number(p.speedLevel)||0))),
+    level:Number(p.level)||0,materials:Number(p.materials)||0,transcended:Boolean(p.transcended),
+    special:key==="staff"?"폭발 범위 "+(base.area+(Number(p.specialLevel)||0)*1.5).toFixed(1):
+      key==="bow"?"투사체 속도 +"+((Number(p.specialLevel)||0)*1.5).toFixed(1)+"%":"근접 단일 공격"};
+}
 function renderItemDetail(){
-  const item=getInventoryItem(selectedInventoryItemId), panel=$("itemDetail");
-  if(!item){panel.hidden=true; $("equipSelected").disabled=true;return;}
+  const item=getInventoryItem(selectedInventoryItemId),panel=$("itemDetail");
+  const equipButton=$("equipSelected"),upgradeButton=$("upgradeSelected");
+  if(!item){panel.hidden=true;equipButton.disabled=true;upgradeButton.hidden=true;$("weaponUpgradeInline").hidden=true;return;}
   panel.hidden=false;
   const info=itemDetails[item.key]||{stats:"희귀도: "+(item.rarity||"일반"),skill:item.itemData?.skill||"등록된 스킬 설명이 없어."};
-  const rarityKey=String(item.rarity||"common").toLowerCase();
-  const hasGearArt=item.type==="weapon" || item.key==="starter-armor";
-  panel.querySelector("b").innerHTML=(hasGearArt ? '<span class="detailWeaponArt">'+weaponInventoryImage(item.key)+'</span>' : '')+
-    '<span class="detailItemTitle">'+esc(item.name)+' <small class="rarityText rarity-'+rarityKey+'">'+inventoryRarityLabel(item.rarity)+'</small></span>';
-  panel.querySelector("p").textContent=info.stats+"\\n"+info.skill;
-  $("equipSelected").disabled=false;
+  const isWeapon=item.type==="weapon",rarity=inventoryRarityClass(item.rarity);
+  $("itemDetailArt").innerHTML=inventoryCardArt(item);
+  $("itemDetailName").textContent=item.name;
+  $("itemDetailRarity").textContent=inventoryRarityLabel(item.rarity);
+  $("itemDetailRarity").className="itemDetailRarity rarity-"+rarity;
+  if(isWeapon){
+    const stats=weaponDetailStats(item.key);
+    $("itemDetailStats").innerHTML='<div><small>공격력</small><b>'+stats.damage+'</b></div>'+
+      '<div><small>사거리</small><b>'+stats.range+'</b></div>'+
+      '<div><small>공격 간격</small><b>'+(stats.cooldown/1000).toFixed(2)+'초</b></div>'+
+      '<div class="itemDetailExtra"><small>특수 능력</small><b>'+esc(stats.special)+'</b></div>';
+    $("itemDetailProgress").textContent="강화 Lv. "+stats.level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":stats.materials)+"개";
+    upgradeButton.hidden=false;upgradeButton.textContent=inlineWeaponUpgradeOpen?"강화 닫기":"강화";
+    equipButton.textContent=equippedItems.weapon===item.key?"장착 중":"장착";
+    renderInlineWeaponUpgrade(item);
+  }else{
+    $("itemDetailStats").innerHTML='<div class="itemDetailPlainStat">'+esc(info.stats)+'</div>';
+    $("itemDetailProgress").textContent="";$("weaponUpgradeInline").hidden=true;upgradeButton.hidden=true;
+    equipButton.textContent=item.type==="rune"?"룬 장착":"장착";
+  }
+  $("itemDetailSkill").textContent=info.skill;
+  $("itemActionMessage").textContent=itemActionMessage;$("itemActionMessage").hidden=!itemActionMessage;
+  equipButton.disabled=false;
 }
-function renderInventory() {
-  if ($("equipmentAttack")) $("equipmentAttack").textContent = ({sword:2,staff:1,bow:1}[equippedItems.weapon] || 1);
-  if ($("equipmentHp")) $("equipmentHp").textContent = "100";
-  if ($("equipmentDefense")) $("equipmentDefense").textContent = equippedItems.armor ? "1" : "0";
+function renderInlineWeaponUpgrade(item=getInventoryItem(selectedInventoryItemId)){
+  const wrap=$("weaponUpgradeInline");
+  if(!item||item.type!=="weapon"||!inlineWeaponUpgradeOpen){wrap.hidden=true;return;}
+  wrap.hidden=false;
+  const p=clientWeaponProgress()?.[item.key]||{level:0,materials:0},level=Number(p.level)||0;
+  $("weaponUpgradeInlineLevel").textContent="현재 강화 Lv. "+level+" / 30";
+  $("weaponUpgradeInlineCost").textContent=betaUnlimited?"골드·강화 재료 무제한":"다음 강화 비용 · "+(60+level*15)+" 골드 · "+(1+Math.floor(level/5))+" 재료";
+  if(p.transcended){$("weaponUpgradeInlineChoices").innerHTML='<p class="upgradeInlineNotice">초월한 무기는 더 이상 강화할 수 없어.</p>';return;}
+  if(level>=30){$("weaponUpgradeInlineChoices").innerHTML='<p class="upgradeInlineNotice">최대 강화 레벨이야.</p>';return;}
+  $("weaponUpgradeInlineChoices").innerHTML=(upgradeStatOptions[item.key]||[]).map(([stat,title,detail])=>
+    '<button type="button" class="upgradeInlineChoice" data-inline-upgrade="'+stat+'"><b>'+title+'</b><small>'+detail+'</small></button>').join("");
+  $("weaponUpgradeInlineChoices").querySelectorAll("[data-inline-upgrade]").forEach(button=>button.onclick=async()=>{
+    button.disabled=true;
+    try{
+      const data=await api("/api/weapon/upgrade",{method:"POST",body:JSON.stringify({weapon:item.key,stat:button.dataset.inlineUpgrade})});
+      persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
+      $("homeCoins").textContent=betaUnlimited?"∞":Number(data.coins||0).toLocaleString("ko-KR");
+      itemActionMessage="강화 완료! "+item.name+" · Lv. "+data.weaponProgress[item.key].level;renderInventory();
+    }catch(error){
+      itemActionMessage=error.message||"강화에 실패했어.";
+      $("itemActionMessage").textContent=itemActionMessage;$("itemActionMessage").hidden=false;button.disabled=false;
+    }
+  });
+}
+function renderInventory(){
+  if($("equipmentAttack"))$("equipmentAttack").textContent=({sword:2,staff:1,bow:1}[equippedItems.weapon]||1);
+  if($("equipmentHp"))$("equipmentHp").textContent="100";
+  if($("equipmentDefense"))$("equipmentDefense").textContent=equippedItems.armor?"1":"0";
   $("inventoryCategory").textContent=inventoryCategory==="weapon"?"장비":inventoryCategory==="armor"?"갑옷":"룬";
   document.querySelectorAll(".inventoryTab").forEach(b=>b.classList.toggle("active",b.dataset.category===inventoryCategory));
-  const rarityClass = value => ({common:"common",uncommon:"uncommon",rare:"rare",epic:"epic",legendary:"legendary",mythic:"mythic"}[String(value||"common").toLowerCase()]||"common");
   $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>{
-    const rarity=rarityClass(item.rarity);
-    const isGear=item.type==="weapon" || item.key==="starter-armor";
-    const contents=isGear
-      ? '<span class="weaponCardArt">'+weaponInventoryImage(item.key)+'</span><b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>'
-      : '<b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small>';
+    const rarity=inventoryRarityClass(item.rarity),isGear=["weapon","armor","rune"].includes(item.type);
+    const contents=isGear?inventoryCardArt(item)+'<b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>':'<b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small>';
     return '<button type="button" class="inventoryItem rarity-'+rarity+(isGear?' weaponInventoryItem':'')+(item.type==="rune"?' rune-item':' common-item')+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'">'+contents+'</button>';
   }).join("");
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
+  const emptyIcons={weapon:"⚔",armor:"🛡",rune1:"◆",rune2:"◆"};
+  const rarityClasses=["rarity-common","rarity-uncommon","rarity-rare","rarity-epic","rarity-legendary","rarity-mythic"];
   for(const [slot,id] of Object.entries(labels)){
     const item=Object.values(inventoryItems).flat().find(x=>x.key===equippedItems[slot]||x.id===equippedItems[slot]);
     const slotButton=document.querySelector('.equipSlot[data-slot="'+slot+'"]');
-    if(slot==="weapon"||slot==="armor"){
-      const rarityClasses=["rarity-common","rarity-uncommon","rarity-rare","rarity-epic","rarity-legendary","rarity-mythic"];
-      slotButton?.classList.remove("weaponInventoryItem",...rarityClasses);
-      if(item){
-        slotButton?.classList.add("weaponInventoryItem","rarity-"+rarityClass(item.rarity));
-        $(id).innerHTML='<span class="weaponCardArt">'+weaponInventoryImage(item.key)+'</span><b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>';
-      }else{
-        $(id).textContent="비어 있음";
-      }
-      $(id).classList.remove("gearSlotValue");
-    }else{
-      $(id).textContent=item?.name||"비어 있음";
-      $(id).classList.remove("gearSlotValue");
-    }
+    slotButton?.classList.remove("weaponInventoryItem",...rarityClasses);
+    if(item){
+      slotButton?.classList.add("weaponInventoryItem","rarity-"+inventoryRarityClass(item.rarity));
+      $(id).innerHTML=inventoryCardArt(item)+'<b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>';
+    }else $(id).innerHTML='<span class="emptyGearIcon">'+emptyIcons[slot]+'</span><b class="weaponItemName">비어 있음</b>';
   }
   document.querySelectorAll(".equipSlot").forEach(b=>b.classList.toggle("selectedSlot",b.dataset.slot===selectedEquipSlot));
   renderItemDetail();renderRunLoadout();
 }
-function setInventoryCategory(category){inventoryCategory=category;selectedInventoryItemId=null;renderInventory();}
+function setInventoryCategory(category){inventoryCategory=category;selectedInventoryItemId=null;inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();}
 async function equipSelectedItem(){
   const item=getInventoryItem(selectedInventoryItemId);if(!item)return;
-  const slot=item.type==="weapon"?"weapon":item.type==="armor"?"armor":selectedEquipSlot.startsWith("rune")?selectedEquipSlot:(!equippedItems.rune1?"rune1":"rune2");
-  if((slot==="weapon"&&item.type!=="weapon")||(slot==="armor"&&item.type!=="armor")||(slot.startsWith("rune")&&item.type!=="rune"))return;
+  const slot=item.type==="weapon"?"weapon":item.type==="armor"?"armor":item.type==="rune"?(selectedEquipSlot.startsWith("rune")?selectedEquipSlot:(!equippedItems.rune1?"rune1":"rune2")):null;
+  if(!slot)return;
   $("equipSelected").disabled=true;
   try{
-    const response=await fetch("/api/equip",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+authToken},body:JSON.stringify({slot,itemId:Number(item.id)})});
-    const data=await response.json();
-    if(!response.ok||!data.ok){$("itemDetail").querySelector("p").textContent=data.error||"장착에 실패했어요.";return;}
+    await api("/api/equip",{method:"POST",body:JSON.stringify({slot,itemId:Number(item.id)})});
     if(slot==="weapon")equippedItems.weapon=item.key;else if(slot==="armor")equippedItems.armor=item.key;else equippedItems[slot]=item.key;
-    renderInventory();$("itemDetail").querySelector("p").textContent="장착 완료! "+item.name+" 장착했어.";
-  }catch(error){$("itemDetail").querySelector("p").textContent="서버에 연결할 수 없어요.";}
-  finally{$("equipSelected").disabled=false;}
+    itemActionMessage="장착 완료! "+item.name+" 장착했어.";renderInventory();
+  }catch(error){
+    itemActionMessage=error.message||"장착에 실패했어요.";
+    $("itemActionMessage").textContent=itemActionMessage;$("itemActionMessage").hidden=false;
+  }finally{$("equipSelected").disabled=false;}
 }
 $("navEquipment").onclick=()=>showMainView("equipment");
 $("navShop").onclick=()=>showMainView("shop");
@@ -2154,9 +2195,19 @@ function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[
 renderHomeMap();
 $("homeSettingsCard").onclick=()=>showMainView("settings");
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
-$("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;renderInventory();});
-document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{selectedEquipSlot=b.dataset.slot;renderInventory();}));
+$("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();});
+document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{
+  selectedEquipSlot=b.dataset.slot;
+  inventoryCategory=selectedEquipSlot==="weapon"?"weapon":selectedEquipSlot==="armor"?"armor":"rune";
+  const currentKey=equippedItems[selectedEquipSlot];
+  selectedInventoryItemId=inventoryItems[inventoryCategory].find(item=>item.key===currentKey)?.id||null;
+  inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();
+}));
 $("equipSelected").addEventListener("click",equipSelectedItem);
+$("upgradeSelected").addEventListener("click",()=>{
+  const item=getInventoryItem(selectedInventoryItemId);if(!item||item.type!=="weapon")return;
+  inlineWeaponUpgradeOpen=!inlineWeaponUpgradeOpen;renderItemDetail();
+});
 
 
 const oldStateHandler = null;
