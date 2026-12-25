@@ -426,7 +426,7 @@ const fieldDecorations = Array.from({ length: 860 }, (_, i) => {
     x: 18 + decorRandom(i, 2) * 1764,
     y: 18 + decorRandom(i, 3) * 1164,
     type,
-    size: 3 + decorRandom(i, 4) * (type === "bush" || type === "log" ? 12 : 7),
+    size: 3 + decorRandom(i, 4) * (type === "bush" ? 12 : 7),
     tint: Math.floor(decorRandom(i, 5) * 4),
     turn: decorRandom(i, 6) * Math.PI * 2
   };
