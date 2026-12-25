@@ -2,7 +2,7 @@ const socket = io({ autoConnect: false });
 let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
 let facing = -1, movingNow = false, lastFrameAt = 0;
-const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 310, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "해진 활 · 장거리" } };
+const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 360, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "해진 활 · 장거리" } };
 // Four supplied character poses form a 4-frame walk cycle; weapons are separate transparent layers.
 const heroWalkAtlas = new Image();
 heroWalkAtlas.decoding = "async";
@@ -280,7 +280,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
 
 // Cache-bust the artwork URLs so mobile browsers don't keep an older failed image response.
 const $ = id => document.getElementById(id);
-let state = null, me = null, keys = {}, lastAttack = 0;
+let state = null, me = null, keys = {}, lastAttack = 0, attackRequestPending = false;
 let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
@@ -920,31 +920,31 @@ window.addEventListener("blur", () => { keys = {}; release(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { keys = {}; release(true); } });
 
 function autoAttack() {
-  if (!state || !state.started || defeatShown || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
+  if (!state || !state.started || defeatShown || attackRequestPending ||
+      Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
   const p = state.players.find(x => x.id === me);
-  if (!p) return;
-  // Use the locally predicted position for the player. The replicated player
-  // coordinates can be one network snapshot behind while the joystick is held.
-  const attackX = localPrediction?.x ?? p.x;
-  const attackY = localPrediction?.y ?? p.y;
-  // Include the visible enemy/player collision radii so targets at contact range
-  // are not excluded by a center-to-center-only check.
-  const range = (weaponStats[currentWeapon]?.range || 270) + 28;
-  const target = state.enemies
-    .filter(e => Math.hypot(e.x - attackX, e.y - attackY) <= range)
-    .sort((a, b) => Math.hypot(a.x - attackX, a.y - attackY) - Math.hypot(b.x - attackX, b.y - attackY))[0];
-  if (target) {
-    const born = Date.now();
-    const dx = target.x - attackX, dy = target.y - attackY;
-    const angle = Math.atan2(dy, dx);
-    lastAttack = born;
-    facing = dx > 0 ? -1 : 1;
-    heroAttackPose = { weapon: currentWeapon, born, angle };
-    attackEffects.push({ x: attackX, y: attackY, tx: target.x, ty: target.y, born, angle, weapon: currentWeapon });
-    socket.emit("attack", { targetId: target.id });
-  }
-}
+  if (!p || !socket.connected) return;
 
+  // The server now selects the target from its authoritative player/enemy
+  // coordinates. Do not reject an attack using a potentially stale client snapshot.
+  attackRequestPending = true;
+  socket.emit("attack", {}, response => {
+    attackRequestPending = false;
+    if (!response?.ok) return;
+
+    const born = Date.now();
+    const attackX = Number.isFinite(response.x) ? response.x : (localPrediction?.x ?? p.x);
+    const attackY = Number.isFinite(response.y) ? response.y : (localPrediction?.y ?? p.y);
+    const targetX = response.targetX;
+    const targetY = response.targetY;
+    const angle = Number.isFinite(response.angle) ? response.angle : Math.atan2(targetY - attackY, targetX - attackX);
+    const weapon = ["sword", "staff", "bow"].includes(response.weapon) ? response.weapon : currentWeapon;
+    lastAttack = born;
+    facing = Math.cos(angle) >= 0 ? -1 : 1;
+    heroAttackPose = { weapon, born, angle };
+    attackEffects.push({ x: attackX, y: attackY, tx: targetX, ty: targetY, born, angle, weapon });
+  });
+}
 function loop() {
   requestAnimationFrame(loop);
   const frameNow = performance.now();
