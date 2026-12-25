@@ -664,7 +664,10 @@ async function performLogout() {
   $("lobbyMsg").textContent = "로그아웃했어요. 다시 로그인하거나 새 계정을 만들어 주세요.";
   $("authMsg").textContent = "";
   $("username").value = "";
-  $("password").value = "";\n  $("confirmPassword").value = "";\n  authMode = "login";\n  setAuthMode("login");
+  $("password").value = "";
+  $("confirmPassword").value = "";
+  authMode = "login";
+  setAuthMode("login");
   $("username").focus();
 }
 $("logout").onclick = performLogout;
@@ -1823,8 +1826,7 @@ let activeMainView = "lobby";
 let currentRoomMode = "coop";
 function renderAccountSettings() {
   const accountId = $("homeUsername").textContent && $("homeUsername").textContent !== "저장된 계정" ? $("homeUsername").textContent : "계정 정보를 불러오는 중...";
-  const isGuest = String(accountId).startsWith("guest_");
-  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 ' + (isGuest ? "게스트 계정" : "모험가 계정") + '</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong>' + (isGuest ? '<p class="guestAccountNote">게스트 계정은 회원가입 없이 자동으로 만들어진 접속용 계정이야. 이 브라우저의 저장 정보가 사라지면 다시 접속해도 기존 진행 상황을 찾지 못할 수 있어.</p>' : "") + '<button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
+  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
     '<section class="settingsCodePanel"><h3>🏷 이벤트 코드 입력</h3><p>이벤트 코드를 입력하고 보상을 받아.</p><div class="settingsCodeForm"><input id="settingsRedeemCodeInput" maxlength="24" placeholder="이벤트 코드 입력"><button id="settingsRedeemCodeButton" type="button">보상 받기</button></div><p id="settingsRedeemCodeMessage" class="message" aria-live="polite"></p></section>' +
     '<section class="howToPlay"><h3>플레이 방법</h3>' +
     '<div class="howToGroup"><b>1. 게임 시작</b><p>홈에서 모험 시작을 누르고 싱글 플레이 또는 협동 모드를 선택해. 협동 모드는 방 코드를 친구에게 공유해 최대 5명이 함께할 수 있어.</p></div>' +
