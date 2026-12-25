@@ -758,7 +758,7 @@ io.on("connection", socket => {
     let moved = false;
     if (allowed && (input.x || input.y)) {
       const oldX = p.x, oldY = p.y;
-      moveWithCollision(r.map, p, p.x + input.x * 230 * elapsed, p.y + input.y * 230 * elapsed, 18);
+      moveWithCollision(r.map, p, p.x + input.x * 175 * elapsed, p.y + input.y * 175 * elapsed, 18);
       moved = Math.hypot(p.x - oldX, p.y - oldY) > 0.001;
     }
     p.moveInput = input;
