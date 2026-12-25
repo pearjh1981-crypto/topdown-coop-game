@@ -1802,7 +1802,7 @@ async function loadPersistentInventory() {
       const type = row.item_type;
       if (!inventoryItems[type]) continue;
       inventoryItems[type].push({
-        id: String(row.id), key, type, name: itemNames[key] || key,
+        id: String(row.id), key, type, name: type==="weapon" && profileData.progress?.weapon_effects?.[key]?.transcended ? transcendedWeaponNames[key] : (itemNames[key] || key),
         detail: row.rarity || "common", rarity: row.rarity,
         itemData: row.item_data || {}
       });
@@ -1990,9 +1990,9 @@ $("equipSelected").addEventListener("click",equipSelectedItem);
 
 const oldStateHandler = null;
 const upgradeStatOptions={
-  sword:[["damage","공격력","한 단계마다 공격력 +0.12"],["speed","공격 속도","공격 간격 약 1.2% 단축"]],
-  staff:[["damage","공격력","한 단계마다 공격력 +0.12"],["speed","공격 속도","공격 간격 약 1.2% 단축"],["area","폭발 범위","한 단계마다 폭발 반경 +2.5"]],
-  bow:[["damage","공격력","한 단계마다 공격력 +0.12"],["speed","공격 속도","공격 간격 약 1.2% 단축"],["projectile","투사체 속도","한 단계마다 투사체 속도 +2.5%"]]
+  sword:[["damage","공격력","한 단계마다 공격력 +0.08"],["speed","공격 속도","공격 간격 약 0.6% 단축"]],
+  staff:[["damage","공격력","한 단계마다 공격력 +0.08"],["speed","공격 속도","공격 간격 약 0.6% 단축"],["area","폭발 범위","한 단계마다 폭발 반경 +1.5"]],
+  bow:[["damage","공격력","한 단계마다 공격력 +0.08"],["speed","공격 속도","공격 간격 약 0.6% 단축"],["projectile","투사체 속도","한 단계마다 투사체 속도 +1.5%"]]
 };
 let activeChestReward=null;
 function openWeaponUpgradeModal(reward){activeChestReward=reward;renderWeaponUpgradeModal();$("weaponUpgradeModal").hidden=false;}
