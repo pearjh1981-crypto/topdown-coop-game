@@ -1690,3 +1690,32 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   #equipmentScreen .equipSlot[data-slot="armor"]>strong{font-size:8px!important}
   #equipmentScreen .equipSlot .gearSlotValue img{width:14px!important;height:14px!important}
 }
+
+
+/* Final correction: match equipped item names to the muted empty-slot label. */
+#equipmentScreen .equipSlot[data-slot="weapon"]>strong,
+#equipmentScreen .equipSlot[data-slot="armor"]>strong,
+#equipmentScreen .equipSlot .gearSlotValue,
+#equipmentScreen .equipSlot .gearSlotValue span{
+  color:#9eabc9!important;
+  font-family:'Noto Sans KR',sans-serif!important;
+  font-weight:600!important;
+  text-shadow:none!important;
+}
+/* Increase the visual breathing room between inventory art and its name. */
+#equipmentScreen .inventoryItem.weaponInventoryItem{
+  gap:15px!important;
+  row-gap:15px!important;
+}
+#equipmentScreen .weaponCardArt{
+  margin-bottom:3px!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemName{
+  margin-top:2px!important;
+}
+@media(max-width:650px){
+  #equipmentScreen .inventoryItem.weaponInventoryItem{
+    gap:13px!important;
+    row-gap:13px!important;
+  }
+}
