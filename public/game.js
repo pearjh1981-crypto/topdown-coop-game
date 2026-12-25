@@ -1195,8 +1195,9 @@ function draw() {
   for (const e of state.enemies) {
     const q = pos(e), boss = e.type === "boss";
     const attackingNow = Boolean(e.attacking);
-    const attackAge = attackingNow ? Math.max(0, 260 - Math.max(0, (e.attackingUntil || now) - now)) : 260;
-    const attackPulse = attackingNow ? Math.sin(Math.PI * Math.min(1, attackAge / 260)) : 0;
+    // The server publishes a short-lived attacking flag; phase it locally for the visible impact pose.
+    const attackAge = (now % 260);
+    const attackPulse = attackingNow ? Math.sin(Math.PI * attackAge / 260) : 0;
     const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2)
       - attackPulse * (boss ? 5 : 3);
     const radius = boss ? 39 : 15;
