@@ -15,6 +15,7 @@ app.use(express.static("public"));
 const rooms = new Map();
 const MAX_PLAYERS = 5;
 const ARENA = { w: 1800, h: 1200 };
+const BOSS_ARENA = Object.freeze({ x: 900, y: 300 });
 const FOREST_TREES = [[250,220,34],[500,350,38],[1500,260,40],[1400,900,38],[300,950,42],[700,160,34],[1100,220,38],[1650,600,42],[650,1030,38],[1150,980,40],[1600,1050,36],[200,600,38],[1450,480,34],[430,730,36]].map(([x,y,r]) => ({x,y,r}));
 const RUINS_PILLARS = [[220,220,27],[560,220,27],[1240,220,27],[1580,220,27],[220,980,27],[560,980,27],[1240,980,27],[1580,980,27],[350,600,27],[1450,600,27]].map(([x,y,r]) => ({x,y,r}));
 const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,430,34,170],[850,170,34,120],[920,910,34,120]].map(([x,y,w,h]) => ({x,y,w,h}));
@@ -609,9 +610,9 @@ function startSpawning(r) {
     if (!r.bossSpawned && now - r.startedAt >= 60000) {
       r.bossSpawned = true;
       r.bossIntroUntil = Date.now() + 3000;
-      r.enemies.push({ id: "king-slime-" + crypto.randomUUID(), type: "boss", x: 900, y: 600, hp: 50, maxHp: 50, attackingUntil: 0, lastHitBy: {}, navSide: 1, navStuck: 0 });
+      r.enemies.push({ id: "king-slime-" + crypto.randomUUID(), type: "boss", x: BOSS_ARENA.x, y: BOSS_ARENA.y, hp: 50, maxHp: 50, attackingUntil: 0, lastHitBy: {}, navSide: 1, navStuck: 0 });
       if (r.spawnTimer) { clearInterval(r.spawnTimer); r.spawnTimer = null; }
-      io.to(r.code).emit("bossSpawned", { x: 900, y: 600 });
+      io.to(r.code).emit("bossSpawned", { x: BOSS_ARENA.x, y: BOSS_ARENA.y });
       emitRoom(r);
     }
     if (r.bossIntroUntil && now < r.bossIntroUntil) return;
