@@ -27,9 +27,9 @@ const HERO_WALK_FRAME_COUNT = 4;
 // Weapon placement is fixed in the character's local coordinate space.
 // The character and weapon share one transform, so they cannot drift apart.
 const WEAPON_HOLD = {
-  sword: { x: 130, y: 66, w: 70, h: 88 },
-  staff: { x: 132, y: 63, w: 70, h: 88 },
-  bow: { x: 139, y: 85, w: 41, h: 57 }
+  sword: { x: 130, y: 54, w: 128, h: 128 },
+  staff: { x: 132, y: 51, w: 128, h: 128 },
+  bow: { x: 139, y: 69, w: 112, h: 112 }
 };
 
 function getTransparentBowArt(image) {
@@ -114,9 +114,9 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   // Hand/weapon held at a stable local anchor; weapon and hero mirror together.
   const selectedWeaponArt = weaponImages[weapon] || weaponImages.staff;
   if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
-    const weaponSize = weapon === "bow" ? { x: 15, y: 25, w: 19, h: 32 }
-      : weapon === "sword" ? { x: 13, y: 19, w: 25, h: 35 }
-      : { x: 14, y: 17, w: 22, h: 37 };
+    const weaponSize = weapon === "bow" ? { x: 12, y: 19, w: 36, h: 52 }
+      : weapon === "sword" ? { x: 9, y: 13, w: 48, h: 52 }
+      : { x: 10, y: 12, w: 44, h: 56 };
     if (weapon === "bow") {
       ctx.drawImage(getTransparentBowArt(selectedWeaponArt), weaponSize.x, weaponSize.y, weaponSize.w, weaponSize.h);
     } else {
@@ -660,6 +660,8 @@ function playStartTransition(onCovered) {
 
 function showDefeatScreen() {
   if (defeatShown || !state) return;
+  const resultTitle = $("defeatOverlay")?.querySelector("h1, .result-title, [data-result-title]");
+  if (resultTitle) resultTitle.textContent = "결산";
   defeatShown = true;
   const elapsed = Math.max(0, state.runElapsedSeconds || state.elapsedSeconds || 0);
   const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
@@ -669,6 +671,8 @@ function showDefeatScreen() {
   $("defeatTimeStat").textContent = minutes + ":" + seconds;
   const mapId = state.map === "ruins" ? "ruins" : "forest";
   $("defeatOverlay").dataset.map = mapId;
+  const resultHeading = $("defeatOverlay").querySelector("h1, .result-title, [data-result-title]");
+  if (resultHeading) resultHeading.textContent = "결산";
   $("defeatMap").textContent = mapId === "ruins" ? "고대 유적" : "숲";
   $("defeatGold").textContent = Number(mePlayer?.coins || 0).toLocaleString("ko-KR");
   const weaponNames = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활" };
@@ -1195,10 +1199,17 @@ function draw() {
   for (const e of state.enemies) {
     const q = pos(e), boss = e.type === "boss";
     const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2);
+    const attackPulse = !boss && e.attacking ? Math.max(0, 1 - Math.abs(now - (e.attackStartedAt || now)) / 300) : 0;
     const radius = boss ? 39 : 15;
     ctx.fillStyle = "#263027";
     ctx.beginPath(); ctx.ellipse(q.x, q.y + radius * .72, radius * 1.05, radius * .38, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(q.x, q.y + wobble);
+    if (!boss && e.attacking) {
+      const squash = 1 - attackPulse * .28;
+      const leap = attackPulse * 7;
+      ctx.translate(0, -leap);
+      ctx.scale(1 + attackPulse * .18, squash);
+    }
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     ctx.fillStyle = boss ? "#83df50" : e.attacking ? "#ff927d" : "#77c98b";
     ctx.strokeStyle = "#17151b"; ctx.lineWidth = boss ? 7 : 5;
