@@ -310,6 +310,8 @@ function sendLocalMove(force = false, inputX = 0, inputY = 0) {
 
 let cameraState = { x: 0, y: 0, w: 0, h: 0 };
 let frameDelta = 16;
+let canvasDpr = 1;
+let worldFrameCounter = 0;
 function smoothEntity(kind, entity) {
   const key = kind + ":" + entity.id;
   let point = renderPositions.get(key);
@@ -866,19 +868,23 @@ function loop() {
 
 function draw() {
   const now = Date.now();
-  const viewW = canvas.clientWidth || window.innerWidth;
-  const viewH = canvas.clientHeight || window.innerHeight;
+  worldFrameCounter++;
+  // Re-establish a known canvas state every frame so stale drawing transforms
+  // cannot freeze or offset the world layer across frames.
+  ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.filter = "none";
+  const viewW = canvas.clientWidth || canvas.width / canvasDpr || window.innerWidth;
+  const viewH = canvas.clientHeight || canvas.height / canvasDpr || window.innerHeight;
   ctx.clearRect(0, 0, viewW, viewH);
   if (!state) return;
   const meP = state.players.find(p => p.id === me);
-  // Render the local player from the same authoritative coordinates used by
-  // the server for collision, monster targeting, damage and defeat.
-  // smoothEntity interpolates each incoming server state for a stable camera.
-  const meVisual = meP ? smoothEntity("player", meP) : null;
-  if (meVisual && Math.abs(meP.x - meVisual.x) > 0.12) {
-    const dx = meP.x - meVisual.x;
-    if (Math.abs(dx) > 0.12) meVisual.facing = dx < 0 ? -1 : 1;
-  }
+  // Use the latest server snapshot directly for the world and camera, matching
+  // the authoritative coordinates already used by the minimap and combat.
+  const meVisual = meP
+    ? { x: Number(meP.x) || 0, y: Number(meP.y) || 0, moving: movingNow, facing, walkDistance: localWalkDistance }
+    : null;
   const focusActive = cameraFocus && Date.now() < cameraFocus.until;
   if (!focusActive) cameraFocus = null;
   const cameraTarget = focusActive ? cameraFocus : meVisual;
@@ -962,7 +968,7 @@ function draw() {
 
   // Cute monsters with thick, sticker-like outlines.
   for (const e of state.enemies) {
-    const visual = smoothEntity("enemy", e), q = pos(visual), boss = e.type === "boss";
+    const q = pos(e), boss = e.type === "boss";
     const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2);
     const radius = boss ? 39 : 15;
     ctx.fillStyle = "#263027";
@@ -1066,15 +1072,15 @@ function draw() {
   // Adventurer characters with a weapon model that matches the equipped weapon.
   for (const p of state.players) {
     const isMe = p.id === me;
-    const visual = isMe ? meVisual : smoothEntity("player", p);
+    const visual = isMe ? meVisual : p;
     const q = pos(visual);
     const nearby = state.enemies.reduce((best, e) => {
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       return d < best.d ? { d, e } : best;
     }, { d: Infinity, e: null }).e;
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
-    const walking = Boolean(visual?.moving);
-    const walkDistance = visual?.walkDistance || 0;
+    const walking = isMe ? movingNow : false;
+    const walkDistance = isMe ? localWalkDistance : 0;
     const walkFrame = walking ? (performance.now() / 145) % HERO_WALK_FRAME_COUNT : 0;
     const heroWidth = Math.min(58, Math.max(48, viewW * 0.082));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
@@ -1172,12 +1178,13 @@ function drawMinimap() {
 }
 
 function resizeArena() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.max(320, window.innerWidth);
-  const height = Math.max(320, window.innerHeight);
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.max(320, rect.width || window.innerWidth);
+  const height = Math.max(320, rect.height || window.innerHeight);
+  canvas.width = Math.round(width * canvasDpr);
+  canvas.height = Math.round(height * canvasDpr);
+  ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
   mapCanvas.width = 300;
   mapCanvas.height = 200;
 }
