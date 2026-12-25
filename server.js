@@ -705,8 +705,8 @@ io.on("connection", socket => {
       p.hp = 10; p.maxHp = 10;
       if ([...r.players.values()].some(existing => existing.accountId === p.accountId))
         return cb({ ok: false, error: "이미 이 방에 접속한 계정이에요." });
-      p.x = clamp(900 + (Math.random() - .5) * 120, 20, ARENA.w - 20);
-      p.y = clamp(600 + (Math.random() - .5) * 120, 20, ARENA.h - 20);
+      p.x = ARENA.w / 2;
+      p.y = ARENA.h / 2;
       r.players.set(socket.id, p); socket.join(c); socket.data.room = c;
       cb({ ok: true, code: c, playerId: socket.id, isHost: false, mode: r.mode, player: p }); emitRoom(r);
     } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
@@ -733,6 +733,8 @@ io.on("connection", socket => {
       player.maxHp = 10;
       player.hp = 10;
       player.lastAttack = 0;
+      player.x = ARENA.w / 2;
+      player.y = ARENA.h / 2;
       savePlayer(player);
     }
     // 맵은 방장이 홈 화면에서 방 생성 시 선택한 값으로 고정합니다.
