@@ -283,14 +283,29 @@ function advanceLocalPrediction(map, dx, dy) {
   return Math.hypot(localPrediction.x - oldX, localPrediction.y - oldY);
 }
 
+let lastMoveAck = "waiting";
+let lastMoveAckAt = 0;
+let lastMoveServerPosition = null;
 function sendLocalMove(force = false, inputX = 0, inputY = 0) {
-  if (!socket.connected) return;
+  if (!socket.connected) { lastMoveAck = "socket-disconnected"; return; }
   const now = performance.now();
   if (!force && now - lastMovePacketAt < LOCAL_MOVE_SEND_MS) return;
   lastMovePacketAt = now;
   const length = Math.hypot(inputX, inputY);
   if (length > 1) { inputX /= length; inputY /= length; }
-  socket.emit("moveInput", force ? { x: 0, y: 0 } : { x: inputX, y: inputY });
+  const payload = force ? { x: 0, y: 0 } : { x: inputX, y: inputY };
+  socket.emit("moveInput", payload, response => {
+    lastMoveAckAt = performance.now();
+    lastMoveAck = response?.ok ? (response.moved ? "moved" : "received-no-move") : (response?.reason || "rejected");
+    if (response?.ok && Number.isFinite(response.x) && Number.isFinite(response.y)) {
+      lastMoveServerPosition = { x: response.x, y: response.y };
+      if (localPrediction && Math.hypot(response.x - localPrediction.x, response.y - localPrediction.y) > 120) {
+        localPrediction = { x: response.x, y: response.y };
+      }
+    }
+    updateMovementDiagnostics();
+  });
+  updateMovementDiagnostics();
 }
 
 let cameraState = { x: 0, y: 0, w: 0, h: 0 };
@@ -669,6 +684,32 @@ window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
 const stick = $("stick"), knob = $("knob");
 let dragging = false;
 let activePointerId = null;
+const movementDebugEnabled = new URLSearchParams(window.location.search).get("debug") === "1";
+let movementDebugPanel = null;
+if (movementDebugEnabled) {
+  movementDebugPanel = document.createElement("pre");
+  movementDebugPanel.id = "movementDebug";
+  movementDebugPanel.style.cssText = "position:fixed;z-index:9999;left:8px;top:120px;max-width:calc(100vw - 16px);padding:7px 9px;margin:0;border:1px solid #ffe08a;border-radius:7px;background:#101820e8;color:#fff;font:11px/1.35 monospace;white-space:pre-wrap;pointer-events:none";
+  document.body.appendChild(movementDebugPanel);
+}
+function updateMovementDiagnostics() {
+  if (!movementDebugPanel) return;
+  const player = state?.players?.find(p => p.id === me);
+  const age = lastMoveAckAt ? Math.max(0, (performance.now() - lastMoveAckAt) / 1000).toFixed(1) + "s" : "none";
+  const serverPosition = lastMoveServerPosition
+    ? Math.round(lastMoveServerPosition.x) + "," + Math.round(lastMoveServerPosition.y)
+    : "none";
+  movementDebugPanel.textContent =
+    "socket: " + (socket.connected ? "connected" : "disconnected") +
+    " | player: " + (player ? "found" : "missing") +
+    " | started: " + Boolean(state?.started) +
+    "\\ninput: " + stickVec.x.toFixed(2) + "," + stickVec.y.toFixed(2) +
+    " | dragging: " + dragging +
+    "\\nack: " + lastMoveAck + " (" + age + ")" +
+    "\\nserver: " + serverPosition +
+    " | state pos: " + (player ? Math.round(player.x) + "," + Math.round(player.y) : "none") +
+    "\\nenemies: " + (state?.enemies?.length ?? "none");
+}
 function stickMove(e) {
   const r = stick.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -715,25 +756,41 @@ window.addEventListener("pointercancel", () => release(true));
 
 // Explicit Touch Events fallback for Android webviews that fail to forward
 // pointer movement reliably. Prevent scrolling while the joystick is held.
+let activeTouchIdentifier = null;
 stick.addEventListener("touchstart", e => {
   const t = e.changedTouches[0];
-  if (t) beginStickInput(touchPoint(t, e));
+  if (t) {
+    activeTouchIdentifier = t.identifier;
+    beginStickInput(touchPoint(t, e));
+  }
 }, { passive: false });
-stick.addEventListener("touchmove", e => {
-  const t = e.changedTouches[0];
-  if (t) moveStickInput(touchPoint(t, e));
-}, { passive: false });
+function moveTouchInput(e) {
+  if (!dragging || activeTouchIdentifier === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === activeTouchIdentifier) {
+      if (e.cancelable) e.preventDefault();
+      moveStickInput(touchPoint(t, e));
+      break;
+    }
+  }
+}
+function endTouchInput(e) {
+  if (activeTouchIdentifier === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === activeTouchIdentifier) {
+      if (e.cancelable) e.preventDefault();
+      activeTouchIdentifier = null;
+      release(true);
+      break;
+    }
+  }
+}
 function touchPoint(t, event) {
   return { clientX: t.clientX, clientY: t.clientY, cancelable: event.cancelable, preventDefault: () => event.preventDefault() };
 }
-function endTouchInput(e) {
-  if (dragging) {
-    if (e.cancelable) e.preventDefault();
-    release(true);
-  }
-}
-stick.addEventListener("touchend", endTouchInput, { passive: false });
-stick.addEventListener("touchcancel", endTouchInput, { passive: false });
+window.addEventListener("touchmove", moveTouchInput, { passive: false });
+window.addEventListener("touchend", endTouchInput, { passive: false });
+window.addEventListener("touchcancel", endTouchInput, { passive: false });
 window.addEventListener("blur", () => { keys = {}; release(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { keys = {}; release(true); } });
 
@@ -760,7 +817,10 @@ function loop() {
   frameDelta = Math.min(40, elapsedMs);
   const dt = Math.min(0.033, Math.max(0, elapsedMs / 1000));
   lastFrameAt = frameNow;
-  if (!state || !me || !state.started) return;
+  if (!state || !me || !state.started) {
+    updateMovementDiagnostics();
+    return;
+  }
 
   const bossIntro = Date.now() < bossAnnouncementUntil || !!state.bossIntro;
   const defeated = defeatShown || (state.players.find(x => x.id === me)?.hp ?? 1) <= 0;
@@ -799,6 +859,7 @@ function loop() {
 
   if (!bossIntro && !defeated) autoAttack();
   draw();
+  updateMovementDiagnostics();
 }
 
 function draw() {
