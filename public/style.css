@@ -1591,3 +1591,51 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   #equipmentScreen .equipSlot[data-slot="weapon"]>strong,
   #equipmentScreen .equipSlot[data-slot="armor"]>strong{font-size:8px}
 }
+
+
+/* Final polish: quieter equipped labels and smaller item artwork. */
+#equipmentScreen .equipSlot[data-slot="weapon"]>strong,
+#equipmentScreen .equipSlot[data-slot="armor"]>strong{
+  font-size:8px!important;
+  font-weight:700!important;
+  line-height:1.05!important;
+}
+#equipmentScreen .equipSlot .gearSlotValue img{
+  width:18px!important;
+  height:18px!important;
+}
+#equipmentScreen .equipSlot .gearSlotValue span{
+  color:inherit!important;
+  font-size:inherit!important;
+  font-weight:inherit!important;
+  line-height:inherit!important;
+}
+#equipmentScreen .weaponCardArt{
+  height:30px;
+  flex-basis:30px;
+}
+#equipmentScreen .weaponCardArt img{
+  max-width:36px;
+}
+#equipmentScreen .detailWeaponArt{
+  width:26px;
+  height:26px;
+  flex-basis:26px;
+}
+@media(max-width:650px){
+  #equipmentScreen .equipSlot[data-slot="weapon"]>strong,
+  #equipmentScreen .equipSlot[data-slot="armor"]>strong{
+    font-size:7px!important;
+  }
+  #equipmentScreen .equipSlot .gearSlotValue img{
+    width:16px!important;
+    height:16px!important;
+  }
+  #equipmentScreen .weaponCardArt{
+    height:26px;
+    flex-basis:26px;
+  }
+  #equipmentScreen .weaponCardArt img{
+    max-width:31px;
+  }
+}
