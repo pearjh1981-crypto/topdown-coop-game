@@ -1788,3 +1788,26 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   #equipmentScreen .equipSlot.weaponInventoryItem .weaponItemName{font-size:9px!important}
   #equipmentScreen .equipSlot.weaponInventoryItem .weaponItemRarity{font-size:8px!important}
 }
+
+
+/* Reduce artwork size only inside equipped weapon and armor slots. */
+#equipmentScreen .equipSlot.weaponInventoryItem .weaponCardArt{
+  height:22px!important;
+  flex:0 0 22px!important;
+}
+#equipmentScreen .equipSlot.weaponInventoryItem .weaponCardArt img{
+  width:22px!important;
+  height:22px!important;
+  max-width:22px!important;
+}
+@media(max-width:650px){
+  #equipmentScreen .equipSlot.weaponInventoryItem .weaponCardArt{
+    height:19px!important;
+    flex-basis:19px!important;
+  }
+  #equipmentScreen .equipSlot.weaponInventoryItem .weaponCardArt img{
+    width:19px!important;
+    height:19px!important;
+    max-width:19px!important;
+  }
+}
