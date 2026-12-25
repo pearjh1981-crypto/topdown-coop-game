@@ -923,18 +923,24 @@ function autoAttack() {
   if (!state || !state.started || defeatShown || Date.now() - lastAttack < (weaponStats[currentWeapon]?.cooldown || 950)) return;
   const p = state.players.find(x => x.id === me);
   if (!p) return;
-  const range = weaponStats[currentWeapon]?.range || 270;
+  // Use the locally predicted position for the player. The replicated player
+  // coordinates can be one network snapshot behind while the joystick is held.
+  const attackX = localPrediction?.x ?? p.x;
+  const attackY = localPrediction?.y ?? p.y;
+  // Include the visible enemy/player collision radii so targets at contact range
+  // are not excluded by a center-to-center-only check.
+  const range = (weaponStats[currentWeapon]?.range || 270) + 28;
   const target = state.enemies
-    .filter(e => Math.hypot(e.x - p.x, e.y - p.y) <= range)
-    .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    .filter(e => Math.hypot(e.x - attackX, e.y - attackY) <= range)
+    .sort((a, b) => Math.hypot(a.x - attackX, a.y - attackY) - Math.hypot(b.x - attackX, b.y - attackY))[0];
   if (target) {
     const born = Date.now();
-    const dx = target.x - p.x, dy = target.y - p.y;
+    const dx = target.x - attackX, dy = target.y - attackY;
     const angle = Math.atan2(dy, dx);
     lastAttack = born;
     facing = dx > 0 ? -1 : 1;
     heroAttackPose = { weapon: currentWeapon, born, angle };
-    attackEffects.push({ x: p.x, y: p.y, tx: target.x, ty: target.y, born, angle, weapon: currentWeapon });
+    attackEffects.push({ x: attackX, y: attackY, tx: target.x, ty: target.y, born, angle, weapon: currentWeapon });
     socket.emit("attack", { targetId: target.id });
   }
 }
@@ -1108,12 +1114,12 @@ function draw() {
   } else {
     // Dark emerald pixel-meadow inspired by the reference: open play space,
     // layered grass texture, scattered stones and restrained magical light.
-    ctx.fillStyle = "#9bc879"; ctx.fillRect(0, 0, viewW, viewH);
+    ctx.fillStyle = "#788f68"; ctx.fillRect(0, 0, viewW, viewH);
     // Smooth, uninterrupted grass floor. No repeating tile edges or runic grid.
     // Sparse world-space foliage below supplies natural detail without visual chatter.
     const meadowShade = ctx.createRadialGradient(viewW * .5, viewH * .48, 40, viewW * .5, viewH * .48, Math.max(viewW, viewH) * .8);
-    meadowShade.addColorStop(0, "rgba(224,255,183,.22)");
-    meadowShade.addColorStop(1, "rgba(54,105,49,.09)");
+    meadowShade.addColorStop(0, "rgba(218,211,169,.12)");
+    meadowShade.addColorStop(1, "rgba(45,68,43,.10)");
     ctx.fillStyle = meadowShade;
     ctx.fillRect(0, 0, viewW, viewH);
     // Soft pools of green light are fixed to world coordinates, not screen space.
@@ -1122,9 +1128,9 @@ function draw() {
       if (q.x < -w.radius * 2 || q.x > viewW + w.radius * 2 || q.y < -w.radius * 2 || q.y > viewH + w.radius * 2) continue;
       const pulse = .72 + Math.sin(now / 1250 + w.phase) * .12;
       const glow = ctx.createRadialGradient(q.x, q.y, 2, q.x, q.y, w.radius);
-      glow.addColorStop(0, "rgba(92,255,139," + (.18 * pulse) + ")");
-      glow.addColorStop(.42, "rgba(59,205,115," + (.08 * pulse) + ")");
-      glow.addColorStop(1, "rgba(35,150,92,0)");
+      glow.addColorStop(0, "rgba(224,218,166," + (.075 * pulse) + ")");
+      glow.addColorStop(.42, "rgba(177,191,137," + (.035 * pulse) + ")");
+      glow.addColorStop(1, "rgba(120,145,94,0)");
       ctx.fillStyle = glow; ctx.fillRect(q.x - w.radius, q.y - w.radius, w.radius * 2, w.radius * 2);
     }
     for (const d of fieldDecorations) {
@@ -1135,7 +1141,7 @@ function draw() {
         ctx.fillRect(q.x, q.y - d.size, 2, d.size + 2);
         ctx.fillRect(q.x + 3, q.y - d.size * .65, 2, d.size);
         if (d.size > 5) ctx.fillRect(q.x - 3, q.y - d.size * .45, 2, d.size * .55);
-        ctx.fillStyle = "#a0dc8b"; ctx.fillRect(q.x + 1, q.y - d.size, 1, 2);
+        ctx.fillStyle = "#9bb28a"; ctx.fillRect(q.x + 1, q.y - d.size, 1, 2);
       } else if (d.type === "stone") {
         ctx.fillStyle = "#101f29"; ctx.fillRect(q.x - d.size, q.y - 1, d.size * 2 + 2, d.size + 3);
         ctx.fillStyle = d.tint === 0 ? "#788b79" : d.tint === 1 ? "#879987" : "#667e70";
