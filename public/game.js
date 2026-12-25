@@ -19,7 +19,7 @@ weaponImages.sword.src = window.HERO_SPRITE_ASSETS?.sword || "/weapon-sword.png?
 weaponImages.staff.src = window.HERO_SPRITE_ASSETS?.staff || "/weapon-staff.png?v=90";
 weaponImages.bow.src = window.HERO_SPRITE_ASSETS?.bow || "/weapon-bow.png?v=90";
 
-// Clean, flat weapon artwork: solid color planes only, with no dark contour strokes.
+// Weathered starter weapon art: chipped steel, cracked wood, worn wraps; no contour strokes.
 const flatWeaponArt = {};
 function getFlatWeaponArt(kind) {
   if (flatWeaponArt[kind]) return flatWeaponArt[kind];
@@ -28,55 +28,104 @@ function getFlatWeaponArt(kind) {
   const c = art.getContext("2d");
   c.lineJoin = "round"; c.lineCap = "round";
   if (kind === "sword") {
-    // Worn steel blade, a narrow bevel, crossguard and wrapped grip.
-    c.fillStyle = "#b8c5c8";
-    c.beginPath(); c.moveTo(64,8); c.lineTo(84,105); c.lineTo(64,122); c.lineTo(44,105); c.closePath(); c.fill();
-    c.fillStyle = "#edf2e9";
-    c.beginPath(); c.moveTo(64,13); c.lineTo(72,101); c.lineTo(64,111); c.closePath(); c.fill();
-    c.fillStyle = "#8d6a42";
-    c.beginPath(); c.moveTo(27,105); c.quadraticCurveTo(64,117,101,105); c.lineTo(96,119); c.quadraticCurveTo(64,132,32,119); c.closePath(); c.fill();
-    c.fillStyle = "#65442f";
-    c.fillRect(57,119,14,29);
-    c.fillStyle = "#b78b55";
-    c.fillRect(56,124,16,4); c.fillRect(56,137,16,4);
-    c.fillStyle = "#8b6845";
-    c.beginPath(); c.moveTo(51,146); c.lineTo(77,146); c.lineTo(64,159); c.closePath(); c.fill();
+    // Nicked, dulled blade with uneven edges and small rust marks.
+    c.fillStyle = "#929da0";
+    c.beginPath();
+    c.moveTo(62,7); c.lineTo(78,35); c.lineTo(73,72); c.lineTo(82,105);
+    c.lineTo(65,124); c.lineTo(48,107); c.lineTo(53,77); c.lineTo(43,51);
+    c.lineTo(51,29); c.closePath(); c.fill();
+    c.fillStyle = "#c2c9c4";
+    c.beginPath(); c.moveTo(62,12); c.lineTo(68,43); c.lineTo(62,91);
+    c.lineTo(58,111); c.lineTo(51,103); c.lineTo(57,73); c.lineTo(50,51); c.closePath(); c.fill();
+    c.fillStyle = "#687579";
+    c.beginPath(); c.moveTo(78,35); c.lineTo(72,47); c.lineTo(76,54); c.lineTo(70,62); c.lineTo(73,72); c.lineTo(68,70); c.lineTo(68,43); c.closePath(); c.fill();
+    c.fillStyle = "#76543a";
+    c.beginPath(); c.moveTo(28,105); c.lineTo(48,110); c.lineTo(64,106); c.lineTo(81,111); c.lineTo(101,104); c.lineTo(96,121); c.lineTo(78,126); c.lineTo(64,121); c.lineTo(48,127); c.lineTo(31,119); c.closePath(); c.fill();
+    c.fillStyle = "#a17b4e";
+    c.beginPath(); c.moveTo(31,108); c.lineTo(49,115); c.lineTo(64,111); c.lineTo(79,116); c.lineTo(97,108); c.lineTo(91,117); c.lineTo(77,121); c.lineTo(64,117); c.lineTo(49,122); c.lineTo(35,116); c.closePath(); c.fill();
+    c.fillStyle = "#4d3b32"; c.fillRect(57,121,14,27);
+    c.fillStyle = "#92765d";
+    c.save(); c.translate(64,134); c.rotate(-.12); c.fillRect(-8,-8,16,3); c.fillRect(-8,3,16,3); c.restore();
+    c.fillStyle = "#70513a";
+    c.beginPath(); c.moveTo(53,148); c.lineTo(75,148); c.lineTo(69,158); c.lineTo(59,158); c.closePath(); c.fill();
+    c.fillStyle = "#a65e42";
+    [[48,58,3,2],[75,87,2,3],[58,96,3,2],[84,114,3,2]].forEach(([x,y,w,h])=>c.fillRect(x,y,w,h));
+    // Missing bites along the blade edge.
+    c.fillStyle = "#172a2a";
+    c.beginPath(); c.moveTo(48,44); c.lineTo(55,48); c.lineTo(50,53); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(74,79); c.lineTo(80,83); c.lineTo(73,86); c.closePath(); c.fill();
   } else if (kind === "staff") {
-    // Smooth wooden shaft and a faceted jade crystal.
-    c.fillStyle = "#8a6240";
-    c.beginPath(); c.moveTo(57,31); c.quadraticCurveTo(61,25,68,31); c.lineTo(76,146); c.quadraticCurveTo(67,153,59,146); c.closePath(); c.fill();
-    c.fillStyle = "#c29359";
-    c.beginPath(); c.moveTo(62,39); c.lineTo(66,37); c.lineTo(70,143); c.lineTo(65,145); c.closePath(); c.fill();
-    c.fillStyle = "#4f8f79";
-    c.beginPath(); c.moveTo(64,3); c.lineTo(91,28); c.lineTo(82,60); c.lineTo(64,72); c.lineTo(46,60); c.lineTo(37,28); c.closePath(); c.fill();
-    c.fillStyle = "#a7d5a8";
-    c.beginPath(); c.moveTo(64,8); c.lineTo(83,29); c.lineTo(64,54); c.closePath(); c.fill();
-    c.fillStyle = "#d2e4b1";
-    c.beginPath(); c.moveTo(64,8); c.lineTo(64,54); c.lineTo(45,29); c.closePath(); c.fill();
-    c.fillStyle = "#bd9660";
-    c.beginPath(); c.ellipse(64,68,15,6,0,0,Math.PI*2); c.fill();
+    // Crooked, cracked branch with a chipped blue crystal and frayed cloth.
+    c.fillStyle = "#69482f";
+    c.beginPath(); c.moveTo(57,35); c.lineTo(68,31); c.lineTo(73,58); c.lineTo(68,79);
+    c.lineTo(75,101); c.lineTo(69,124); c.lineTo(74,148); c.lineTo(59,153);
+    c.lineTo(55,128); c.lineTo(61,103); c.lineTo(54,82); c.lineTo(60,59); c.closePath(); c.fill();
+    c.fillStyle = "#9a7048";
+    c.beginPath(); c.moveTo(61,40); c.lineTo(66,38); c.lineTo(66,72); c.lineTo(61,91);
+    c.lineTo(68,111); c.lineTo(62,139); c.lineTo(59,125); c.lineTo(64,104);
+    c.lineTo(57,82); c.lineTo(63,60); c.closePath(); c.fill();
+    c.fillStyle = "#49392f";
+    c.beginPath(); c.moveTo(64,72); c.lineTo(69,80); c.lineTo(63,91); c.lineTo(68,101); c.lineTo(62,98); c.lineTo(59,83); c.closePath(); c.fill();
+    // Tattered bindings.
+    c.fillStyle = "#8b7767";
+    [[57,51,-.18],[59,91,.12],[57,119,-.14]].forEach(([x,y,a])=>{c.save();c.translate(x,y);c.rotate(a);c.fillRect(-3,-5,17,8);c.restore();});
+    c.fillStyle = "#59483e";
+    c.beginPath(); c.moveTo(53,146); c.lineTo(75,145); c.lineTo(70,157); c.lineTo(58,158); c.closePath(); c.fill();
+    // Chipped, cracked crystal.
+    c.fillStyle = "#286f9b";
+    c.beginPath(); c.moveTo(63,5); c.lineTo(89,28); c.lineTo(81,58); c.lineTo(64,72);
+    c.lineTo(45,60); c.lineTo(38,30); c.lineTo(54,13); c.closePath(); c.fill();
+    c.fillStyle = "#69b5d0";
+    c.beginPath(); c.moveTo(63,9); c.lineTo(78,30); c.lineTo(63,53); c.lineTo(47,31); c.closePath(); c.fill();
+    c.fillStyle = "#9bd4d7";
+    c.beginPath(); c.moveTo(63,9); c.lineTo(63,53); c.lineTo(47,31); c.closePath(); c.fill();
+    c.fillStyle = "#194d70";
+    c.beginPath(); c.moveTo(78,30); c.lineTo(84,42); c.lineTo(75,48); c.lineTo(69,40); c.closePath(); c.fill();
+    c.fillStyle = "#172a2a";
+    c.beginPath(); c.moveTo(87,20); c.lineTo(95,25); c.lineTo(87,31); c.closePath(); c.fill();
+    c.fillStyle = "#9b784b";
+    c.beginPath(); c.moveTo(45,60); c.lineTo(83,58); c.lineTo(88,70); c.lineTo(66,77); c.lineTo(43,69); c.closePath(); c.fill();
+    c.fillStyle = "#6c5038";
+    c.beginPath(); c.moveTo(51,65); c.lineTo(78,64); c.lineTo(75,70); c.lineTo(53,72); c.closePath(); c.fill();
+    // Small splinter and worn wood marks.
+    c.fillStyle = "#c09a65";
+    c.beginPath(); c.moveTo(70,95); c.lineTo(78,103); c.lineTo(71,101); c.closePath(); c.fill();
   } else {
-    // Broad curved wooden bow with a fine, light-colored string; no outline.
-    c.fillStyle = "#a8794b";
+    // Uneven, splintered bow limbs, faded grip wrap and a fraying string.
+    c.fillStyle = "#70482f";
     c.beginPath();
-    c.moveTo(64,12);
-    c.quadraticCurveTo(12,48,34,91);
-    c.quadraticCurveTo(43,121,64,145);
-    c.quadraticCurveTo(29,116,19,83);
-    c.quadraticCurveTo(3,39,64,12);
-    c.closePath(); c.fill();
-    c.fillStyle = "#d1a36a";
+    c.moveTo(62,8); c.lineTo(78,14); c.lineTo(69,32); c.lineTo(53,50);
+    c.lineTo(48,72); c.lineTo(59,91); c.lineTo(76,112); c.lineTo(81,137);
+    c.lineTo(67,151); c.lineTo(58,139); c.lineTo(65,128); c.lineTo(54,110);
+    c.lineTo(38,91); c.lineTo(31,70); c.lineTo(39,48); c.lineTo(54,27); c.closePath(); c.fill();
+    c.fillStyle = "#9a6943";
     c.beginPath();
-    c.moveTo(58,20);
-    c.quadraticCurveTo(22,55,39,91);
-    c.quadraticCurveTo(48,116,64,136);
-    c.quadraticCurveTo(37,111,29,83);
-    c.quadraticCurveTo(17,49,58,20);
-    c.closePath(); c.fill();
-    c.fillStyle = "#d9d0b5";
-    c.beginPath(); c.moveTo(64,12); c.lineTo(64,145); c.lineTo(61,144); c.lineTo(61,14); c.closePath(); c.fill();
-    c.fillStyle = "#765338";
-    c.beginPath(); c.ellipse(64,78,7,13,0,0,Math.PI*2); c.fill();
+    c.moveTo(62,14); c.lineTo(70,18); c.lineTo(62,38); c.lineTo(47,56);
+    c.lineTo(43,72); c.lineTo(54,91); c.lineTo(70,113); c.lineTo(74,135);
+    c.lineTo(66,142); c.lineTo(63,132); c.lineTo(59,116); c.lineTo(43,94);
+    c.lineTo(36,72); c.lineTo(44,51); c.lineTo(58,31); c.closePath(); c.fill();
+    c.fillStyle = "#b18150";
+    c.beginPath(); c.moveTo(59,20); c.lineTo(65,23); c.lineTo(50,51); c.lineTo(43,67);
+    c.lineTo(48,77); c.lineTo(41,78); c.lineTo(35,70); c.lineTo(41,49); c.closePath(); c.fill();
+    // Worn leather grip and cracked brass fittings.
+    c.fillStyle = "#51413e";
+    c.save(); c.translate(51,82); c.rotate(-.24); c.fillRect(-8,-11,18,23); c.restore();
+    c.fillStyle = "#a17a45";
+    c.save(); c.translate(43,46); c.rotate(.52); c.fillRect(-12,-5,24,10); c.restore();
+    c.save(); c.translate(68,126); c.rotate(-.45); c.fillRect(-11,-5,22,10); c.restore();
+    c.fillStyle = "#6b5238";
+    c.beginPath(); c.moveTo(61,12); c.lineTo(67,15); c.lineTo(64,22); c.lineTo(58,20); c.closePath(); c.fill();
+    // Frayed string with a slight kink.
+    c.strokeStyle = "#b9ad8e"; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(64,10); c.lineTo(62,48); c.lineTo(65,83); c.lineTo(63,117); c.lineTo(68,147); c.stroke();
+    c.strokeStyle = "#d0c4a4"; c.lineWidth = .8;
+    c.beginPath(); c.moveTo(62,48); c.lineTo(57,53); c.moveTo(65,117); c.lineTo(70,122); c.stroke();
+    // Splinter marks and chips.
+    c.fillStyle = "#4d3327";
+    [[46,41,7,2],[38,65,8,2],[61,106,8,2],[66,137,7,2]].forEach(([x,y,w,h])=>c.fillRect(x,y,w,h));
+    c.fillStyle = "#172a2a";
+    c.beginPath(); c.moveTo(39,54); c.lineTo(48,57); c.lineTo(42,62); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(69,25); c.lineTo(77,29); c.lineTo(70,34); c.closePath(); c.fill();
   }
   flatWeaponArt[kind] = art;
   return art;
@@ -177,7 +226,7 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
 
   // Hand/weapon held at a stable local anchor; weapon and hero mirror together.
   const selectedWeaponArt = getFlatWeaponArt(weapon);
-  if (selectedWeaponArt.complete && selectedWeaponArt.naturalWidth > 0) {
+  if (selectedWeaponArt && selectedWeaponArt.width > 0 && selectedWeaponArt.height > 0) {
     const weaponSize = weapon === "bow" ? { x: 12, y: 19, w: 36, h: 52 }
       : weapon === "sword" ? { x: 9, y: 13, w: 48, h: 52 }
       : { x: 10, y: 12, w: 44, h: 56 };
@@ -262,7 +311,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   ctx.stroke();
 
   const held = getFlatWeaponArt(weapon);
-  if (held.complete && held.naturalWidth > 0) {
+  if (held && held.width > 0 && held.height > 0) {
     const layouts = {
       sword: { w: drawWidth * 0.60, h: drawHeight * 0.84, anchorY: 0.84, angle: -0.10 },
       staff: { w: drawWidth * 0.456, h: drawHeight * 0.984, anchorY: 0.88, angle: -0.035 },
