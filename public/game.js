@@ -401,6 +401,7 @@ const damageTexts = [];
 const remoteAttackPoses = new Map();
 let heroAttackPose = null, bossArrivalEffect = null;
 let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
+let betaUnlimited = false, runLoot = [], chestLootPopup = null, pendingChestLootLines = [];
 const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
@@ -664,14 +665,29 @@ socket.on("bossSpawned", point => {
 });
 socket.on("bossDefeated", point => {
   chestEffect = { x: point.x, y: point.y, born: Date.now() };
+  chestLootPopup = pendingChestLootLines.length
+    ? { lines: pendingChestLootLines.slice(), born: Date.now() }
+    : null;
+  pendingChestLootLines = [];
   chestResetSent = false;
 });
 socket.on("bossChestReward",reward=>{
   if(!reward||!["sword","staff","bow"].includes(reward.weapon))return;
   persistentWeaponProgress=reward.weaponProgress||persistentWeaponProgress;
-  if(Number.isFinite(Number(reward.gemBalance))) $("homeGems").textContent=Number(reward.gemBalance).toLocaleString("ko-KR");
+  if(Number.isFinite(Number(reward.gemBalance))) $("homeGems").textContent=betaUnlimited?"∞":Number(reward.gemBalance).toLocaleString("ko-KR");
+  const materialNames={sword:"검 강화 재료",staff:"마법 지팡이 강화 재료",bow:"활 강화 재료"};
+  const lootRows=[
+    {label:"골드",amount:Number(reward.gold)||0},
+    {label:"보석",amount:Number(reward.gems)||0},
+    {label:materialNames[reward.weapon],amount:Number(reward.materials)||0}
+  ];
+  if(reward.slimeRuneDrop) lootRows.push({label:"점액 룬",amount:1});
+  pendingChestLootLines=lootRows.filter(item=>item.label&&item.amount>0).map(item=>"+"+item.label+" "+item.amount);
+  for(const item of lootRows) if(item.label&&item.amount>0) runLoot.push(item);
   if(reward.slimeRuneDrop) loadPersistentInventory();
-  openWeaponUpgradeModal(reward);
+  const rewardForUpgrade={...reward};
+  // Let the short chest-top reward labels finish before opening the upgrade choices.
+  setTimeout(()=>{if(state&&!defeatShown)openWeaponUpgradeModal(rewardForUpgrade);},2550);
 });
 
 socket.on("playerAttack", shot => {
@@ -740,10 +756,16 @@ socket.on("playerDefeated", result => {
 });
 socket.on("state", s => {
   const wasStarted = Boolean(state?.started);
+  if(s.started&&!wasStarted){
+    runLoot=[];
+    pendingChestLootLines=[];
+    chestLootPopup=null;
+  }
   state = s;
   const localPlayer = s.players.find(p => p.id === me);
+  betaUnlimited=Boolean(localPlayer?.betaUnlimited);
   if(localPlayer?.weaponProgress)persistentWeaponProgress=localPlayer.weaponProgress;
-  if(localPlayer && Number.isFinite(Number(localPlayer.gems))) $("homeGems").textContent=Number(localPlayer.gems).toLocaleString("ko-KR");
+  if(localPlayer && Number.isFinite(Number(localPlayer.gems))) $("homeGems").textContent=betaUnlimited?"∞":Number(localPlayer.gems).toLocaleString("ko-KR");
   if (localPlayer) {
     if (!localPrediction) {
       localPrediction = { x: localPlayer.x, y: localPlayer.y };
@@ -840,7 +862,7 @@ function showDefeatScreen() {
   const resultHeading = $("defeatOverlay").querySelector("h1, .result-title, [data-result-title]");
   if (resultHeading) resultHeading.textContent = "결산";
   $("defeatMap").textContent = mapId === "ruins" ? "고대 유적" : "숲";
-  $("defeatGold").textContent = Number(mePlayer?.coins || 0).toLocaleString("ko-KR");
+  $("defeatGold").textContent = (mePlayer?.betaUnlimited || betaUnlimited) ? "∞" : Number(mePlayer?.coins || 0).toLocaleString("ko-KR");
   const weaponNames = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활" };
   const ownedWeapons = Array.isArray(mePlayer?.ownedWeapons) ? mePlayer.ownedWeapons : [];
   const weapons = [...new Set(ownedWeapons)].filter(key => weaponNames[key]);
@@ -849,6 +871,12 @@ function showDefeatScreen() {
     '<div class="defeatWeaponGroup"><span>이번 판 사용 무기</span><b>' + (currentWeapon ? weaponNames[currentWeapon] : "정보 없음") + '</b></div>',
     '<div class="defeatWeaponGroup"><span>보유 무기</span><b>' + (weapons.length ? weapons.map(key => weaponNames[key]).join(" · ") : "없음") + '</b></div>'
   ].join("");
+  const lootTotals=new Map();
+  for(const item of runLoot) lootTotals.set(item.label,(lootTotals.get(item.label)||0)+(Number(item.amount)||0));
+  $("defeatLoot").innerHTML='<h3 class="defeatLootTitle">이번 판 획득 보상</h3>'+
+    (lootTotals.size?[...lootTotals.entries()].map(([label,amount])=>
+      '<div class="defeatLootRow"><span>'+esc(label)+'</span><b>+'+Number(amount).toLocaleString("ko-KR")+'</b></div>'
+    ).join(""):'<p class="defeatLootEmpty">이번 판에 획득한 보상이 없어.</p>');
   closeGameMenu();
   $("defeatOverlay").hidden = false;
   $("teamHealthHud").hidden = true;
@@ -898,8 +926,8 @@ function updateBossHud() {
   $("runElapsedText").textContent = elapsedMinutes + ":" + elapsedRemainder;
   $("runClockCaption").textContent = state.bossSpawned ? "BOSS BATTLE" : "SURVIVAL";
   $("runPlayerCount").textContent = state.players.length + " / 5";
-  $("runGoldCount").textContent = (Number(mePlayer?.coins) || 0).toLocaleString("ko-KR");
-  if(mePlayer && Number.isFinite(Number(mePlayer.gems))) $("homeGems").textContent=Number(mePlayer.gems).toLocaleString("ko-KR");
+  $("runGoldCount").textContent = (mePlayer?.betaUnlimited || betaUnlimited) ? "∞" : (Number(mePlayer?.coins) || 0).toLocaleString("ko-KR");
+  if(mePlayer && Number.isFinite(Number(mePlayer.gems))) $("homeGems").textContent=(mePlayer.betaUnlimited||betaUnlimited)?"∞":Number(mePlayer.gems).toLocaleString("ko-KR");
   $("runPlayerName").textContent = mePlayer?.name || "모험가";
   $("runWeaponName").textContent = weaponNames[weapon] || "장착 무기";
   $("runWeaponIcon").textContent = weaponIcons[weapon] || "✦";
@@ -939,7 +967,7 @@ function renderHud() {
     '<div class="member">✦ ' + esc(p.name) + ' <b>' + p.hp + '/' + p.maxHp + ' HP</b></div>'
   ).join("");
   const p = state.players.find(x => x.id === me);
-  $("coins").textContent = p?.coins || 0;
+  $("coins").textContent = p?.betaUnlimited ? "∞" : (p?.coins || 0);
   if (p?.weapon && p.weapon !== currentWeapon) currentWeapon = p.weapon;
   $("startGame").hidden = state.started || state.hostId !== me;
   renderRunLoadout();
@@ -1718,10 +1746,29 @@ function draw() {
       }
       ctx.restore();
     }
+    if (chestLootPopup) {
+      const popupAge=now-chestLootPopup.born;
+      if(popupAge<2450){
+        ctx.save();
+        ctx.globalAlpha=Math.min(1,popupAge/160)*Math.max(0,1-popupAge/2450);
+        ctx.textAlign="center";
+        ctx.font="bold 14px sans-serif";
+        chestLootPopup.lines.forEach((line,index)=>{
+          const y=q.y-43-(popupAge/2450)*18-index*17;
+          ctx.lineWidth=3;
+          ctx.strokeStyle="#38220d";
+          ctx.fillStyle="#fff0a8";
+          ctx.strokeText(line,q.x,y);
+          ctx.fillText(line,q.x,y);
+        });
+        ctx.restore();
+      }
+    }
     ctx.restore();
     if (age >= 2450 && !chestResetSent) {
       chestResetSent = true;
       chestEffect = null;
+      chestLootPopup = null;
       socket.emit("bossCycleReset");
     }
   }
@@ -1847,7 +1894,8 @@ function renderAccountSettings() {
     redeemButton.disabled = true;
     try {
       const data = await api("/api/redeem", { method: "POST", body: JSON.stringify({ code }) });
-      message.textContent = data.message + " 보석 " + data.gems + "개 · 골드 " + data.coins + "개를 받았어.";
+      if(data.betaUnlimited) betaUnlimited=true;
+      message.textContent = data.message + (data.betaUnlimited ? "" : " 보석 " + data.gems + "개 · 골드 " + data.coins + "개를 받았어.");
       input.value = "";
       await loadPersistentInventory();
       renderShop();
@@ -1910,8 +1958,9 @@ async function loadPersistentInventory() {
     }
     if (profileData.ok) { $("homeUsername").textContent = profileData.username || $("homeUsername").textContent; $("signedName").textContent = profileData.username || $("signedName").textContent; }
     if (profileData.ok && profileData.progress) {
-      $("homeCoins").textContent = profileData.progress.coins || 0;
-      $("homeGems").textContent = Number(profileData.progress.gems) || 0;
+      betaUnlimited=Boolean(profileData.progress.beta_unlimited);
+      $("homeCoins").textContent = betaUnlimited ? "∞" : (profileData.progress.coins || 0);
+      $("homeGems").textContent = betaUnlimited ? "∞" : (Number(profileData.progress.gems) || 0);
       equippedItems.weapon = profileData.progress.equipped_weapon || "staff";
       persistentWeaponProgress = profileData.progress.weapon_effects || {};
       equippedItems.armor = profileData.progress.equipped_armor || null;
@@ -2064,22 +2113,22 @@ $("shopItems").addEventListener("click",async e=>{
   const button=e.target.closest("[data-buy-material]");if(!button)return;
   button.disabled=true;
   try{const data=await api("/api/shop/buy",{method:"POST",body:JSON.stringify({weapon:button.dataset.buyMaterial})});
-    persistentWeaponProgress=data.weaponProgress;$("homeCoins").textContent=data.coins;$("shopMessage").textContent="강화 재료 3개를 구매했어.";renderShop();
+    persistentWeaponProgress=data.weaponProgress;$("homeCoins").textContent=betaUnlimited?"∞":data.coins;$("shopMessage").textContent="강화 재료 3개를 구매했어.";renderShop();
   }catch(err){$("shopMessage").textContent=err.message;}finally{button.disabled=false;}
 });
 function renderShop(){
   const progress=clientWeaponProgress(),names={sword:"검 강화 재료",staff:"마법지팡이 강화 재료",bow:"활 강화 재료"},icons={sword:"⚔️",staff:"🪄",bow:"🏹"};
-  const materials=["sword","staff","bow"].map(key=>'<article class="stallProduct"><div class="stallProductIcon">'+icons[key]+'</div><div class="stallProductInfo"><b>'+names[key]+'</b><small>보유 '+(Number(progress?.[key]?.materials)||0)+'개 · 3개 묶음</small></div><button type="button" data-buy-material="'+key+'">🪙 200</button></article>').join("");
+  const materials=["sword","staff","bow"].map(key=>'<article class="stallProduct"><div class="stallProductIcon">'+icons[key]+'</div><div class="stallProductInfo"><b>'+names[key]+'</b><small>보유 '+(betaUnlimited?"∞":(Number(progress?.[key]?.materials)||0))+'개 · 3개 묶음</small></div><button type="button" data-buy-material="'+key+'">🪙 200</button></article>').join("");
   const gacha='<article class="stallProduct gachaProduct"><div class="gachaProductArt" aria-hidden="true"><span>🎁</span><b>💎</b></div><div class="stallProductInfo"><b>보석 뽑기</b><small>무기 강화 재료 획득 · 1회 100개 / 10회 1,000개</small><div class="gachaInlineActions"><button id="gachaOne" type="button">1회 뽑기</button><button id="gachaTen" type="button">10회 뽑기</button></div></div></article>';
   $("shopItems").innerHTML=materials+gacha;
   $("gachaOne").onclick=()=>performGachaDraw(1);$("gachaTen").onclick=()=>performGachaDraw(10);
-  $("shopCoins").textContent=Number($("homeCoins").textContent||0).toLocaleString("ko-KR");
-  $("shopGems").textContent=Number($("homeGems").textContent||0).toLocaleString("ko-KR");
+  $("shopCoins").textContent=betaUnlimited?"∞":Number($("homeCoins").textContent||0).toLocaleString("ko-KR");
+  $("shopGems").textContent=betaUnlimited?"∞":Number($("homeGems").textContent||0).toLocaleString("ko-KR");
 }
 async function performGachaDraw(count){
  const buttons=[$("gachaOne"),$("gachaTen")];buttons.forEach(b=>b.disabled=true);$("gachaMessage").textContent="뽑는 중...";
  try{const data=await api("/api/gacha/draw",{method:"POST",body:JSON.stringify({count})});
- $("homeGems").textContent=data.gems;persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
+ $("homeGems").textContent=betaUnlimited?"∞":data.gems;persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
  const rarityNames={common:"일반",uncommon:"고급",rare:"희귀"};
  $("gachaResults").innerHTML=(data.rewards||[]).map(item=>'<div class="gachaResult '+esc(item.rarity)+'"><b>'+rarityNames[item.rarity]+'</b><span>'+esc(item.label)+'</span></div>').join("");
  $("gachaMessage").textContent=count+"회 뽑기 완료! 보석 "+data.cost+"개 사용";renderShop();
@@ -2123,8 +2172,8 @@ function renderWeaponUpgradeModal(){
   const progress=clientWeaponProgress()?.[reward.weapon]||{level:reward.level||0,materials:reward.materialCount||0};
   const level=Number(progress.level)||0,mats=Number(progress.materials)||0;
   $("upgradeWeaponTitle").textContent=displayWeaponName(reward.weapon)||weaponDisplayNames[reward.weapon];
-  $("upgradeRewardSummary").textContent="보스 보상: 골드 +"+reward.gold+" · 강화 재료 +"+reward.materials+" (보유 "+mats+"개)"+(reward.slimeRuneDrop?" · 점액 룬 획득!":"");
-  $("upgradeLevelText").textContent="무기 강화 레벨 "+level+" / 30";
+  $("upgradeRewardSummary").textContent="강화할 능력을 선택해.";
+  $("upgradeLevelText").textContent="무기 강화 레벨 "+level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":mats)+"개";
   const goldCost=60+level*15,materialCost=1+Math.floor(level/5);
   $("upgradeChoices").innerHTML=level>=30?'<p class="upgradeMaxNotice">강화 최대 레벨 달성! 초월할 수 있어.</p>':
     upgradeStatOptions[reward.weapon].map(([stat,title,detail])=>'<button type="button" class="upgradeChoice" data-upgrade-stat="'+stat+'"><b>'+title+'</b><small>'+detail+'</small><span>🪙 '+goldCost+' · 재료 '+materialCost+'개</span></button>').join("");
