@@ -780,6 +780,12 @@ io.on("connection", socket => {
     const target = r.enemies.find(e => e.id === targetId);
     if (!target || Math.hypot(p.x - target.x, p.y - target.y) > weapon.range) return;
     p.lastAttack = now;
+    const attackAngle = Math.atan2(target.y - p.y, target.x - p.x);
+    io.to(r.code).emit("playerAttack", {
+      playerId: socket.id, x: p.x, y: p.y,
+      targetX: target.x, targetY: target.y,
+      angle: attackAngle, weapon: p.weapon
+    });
     const hits = weapon.area ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= weapon.range) : [target];
     for (const enemy of hits) {
       enemy.hp = Math.max(0, enemy.hp - weapon.damage);
