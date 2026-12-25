@@ -743,7 +743,7 @@ io.on("connection", socket => {
     }
     const inputX = Number(x) || 0, inputY = Number(y) || 0;
     const length = Math.hypot(inputX, inputY);
-    const input = length > 1 ? { x: inputX / length, y: inputY } : { x: inputX, y: inputY };
+    const input = length > 1 ? { x: inputX / length, y: inputY / length } : { x: inputX, y: inputY };
     const now = Date.now();
     const elapsed = p.lastMoveInputAt
       ? clamp((now - p.lastMoveInputAt) / 1000, 0.015, 0.08)
