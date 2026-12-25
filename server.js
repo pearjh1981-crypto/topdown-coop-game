@@ -779,8 +779,21 @@ io.on("connection", socket => {
     if (!r || !r.started || !p || (r.transitionUntil && Date.now() < r.transitionUntil) || (r.bossIntroUntil && Date.now() < r.bossIntroUntil)) return;
     const weapon = WEAPONS[p.weapon], now = Date.now();
     if (!weapon || now - p.lastAttack < weapon.cooldown) return;
-    const target = r.enemies.find(e => e.id === targetId);
-    if (!target || Math.hypot(p.x - target.x, p.y - target.y) > weapon.range) return;
+    // Allow for the player and enemy body radii. The client can send a slightly
+    // stale target ID during movement, so fall back to the nearest enemy that is
+    // actually in range of the authoritative player position.
+    const hitRange = weapon.range + 28;
+    const requestedTarget = r.enemies.find(e => e.id === targetId);
+    const requestedDistance = requestedTarget
+      ? Math.hypot(p.x - requestedTarget.x, p.y - requestedTarget.y)
+      : Infinity;
+    const target = requestedDistance <= hitRange
+      ? requestedTarget
+      : r.enemies
+          .map(e => ({ enemy: e, distance: Math.hypot(p.x - e.x, p.y - e.y) }))
+          .filter(entry => entry.distance <= hitRange)
+          .sort((a, b) => a.distance - b.distance)[0]?.enemy;
+    if (!target) return;
     p.lastAttack = now;
     const attackAngle = Math.atan2(target.y - p.y, target.x - p.x);
     io.to(r.code).emit("playerAttack", {
@@ -788,7 +801,7 @@ io.on("connection", socket => {
       targetX: target.x, targetY: target.y,
       angle: attackAngle, weapon: p.weapon
     });
-    const hits = weapon.area ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= weapon.range) : [target];
+    const hits = weapon.area ? r.enemies.filter(e => Math.hypot(e.x - target.x, e.y - target.y) <= weapon.area && Math.hypot(p.x - e.x, p.y - e.y) <= hitRange) : [target];
     for (const enemy of hits) {
       enemy.hp = Math.max(0, enemy.hp - weapon.damage);
       io.to(r.code).emit("damageNumber", { targetId: enemy.id, x: enemy.x, y: enemy.y, damage: weapon.damage });
