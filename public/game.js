@@ -1355,7 +1355,7 @@ function draw() {
     const walkDistance = isMe ? localWalkDistance : 0;
     const walkFrame = walking ? (performance.now() / 190) % HERO_WALK_FRAME_COUNT : 0;
     // Keep the mascot compact relative to enemies and scale it gently with the viewport.
-    const heroWidth = Math.max(24, Math.min(30, viewW * 0.04)) * 2.0;
+    const heroWidth = Math.max(24, Math.min(30, viewW * 0.04)) * 1.5;
     const heroDrawWidth = heroWidth * 1.08;
     const heroDrawHeight = heroDrawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)

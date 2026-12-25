@@ -1357,3 +1357,6 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 
 /* Red result banner for every run ending, whether defeat or voluntary leave. */
 #game .defeatBanner{background:linear-gradient(180deg,#ff6258 0%,#df302b 55%,#a91620 100%);border:4px solid #5a1518;box-shadow:0 5px 0 #64151b,0 0 0 2px #ffb0a6;color:#fff;text-shadow:0 2px 0 #8d171c;letter-spacing:2px}
+
+/* Keep Korean map labels legible across mobile system-font fallbacks. */
+#homeMapName,#homeMapDesc{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:0;word-break:keep-all;overflow-wrap:normal;text-rendering:optimizeLegibility}
