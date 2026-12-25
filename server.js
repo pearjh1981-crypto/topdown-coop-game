@@ -614,6 +614,19 @@ function startSpawning(r) {
       emitRoom(r);
     }
     if (r.bossIntroUntil && now < r.bossIntroUntil) return;
+    if (!r.transitionUntil || now >= r.transitionUntil) {
+      for (const player of r.players.values()) {
+        const input = player.moveInput || { x: 0, y: 0 };
+        if (player.hp <= 0 || (!input.x && !input.y)) continue;
+        moveWithCollision(
+          r.map,
+          player,
+          player.x + input.x * 230 * 0.05,
+          player.y + input.y * 230 * 0.05,
+          18
+        );
+      }
+    }
     for (const enemy of r.enemies) {
       let target = null, nearest = Infinity;
       for (const player of r.players.values()) {
@@ -734,6 +747,15 @@ io.on("connection", socket => {
     }
     // 맵은 방장이 홈 화면에서 방 생성 시 선택한 값으로 고정합니다.
     r.started = true; r.startedAt = Date.now(); r.runStartedAt = Date.now(); r.transitionUntil = Date.now() + 900; startSpawning(r); emitRoom(r); cb({ ok: true, map: r.map });
+  });
+  socket.on("moveInput", ({ x, y } = {}) => {
+    const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
+    if (!r || !r.started || !p) return;
+    const inputX = Number(x) || 0, inputY = Number(y) || 0;
+    const length = Math.hypot(inputX, inputY);
+    p.moveInput = length > 1
+      ? { x: inputX / length, y: inputY / length }
+      : { x: inputX, y: inputY };
   });
   socket.on("move", ({ x, y }) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);

@@ -283,12 +283,14 @@ function advanceLocalPrediction(map, dx, dy) {
   return Math.hypot(localPrediction.x - oldX, localPrediction.y - oldY);
 }
 
-function sendLocalMove(force = false) {
-  if (!localPrediction || !socket.connected) return;
+function sendLocalMove(force = false, inputX = 0, inputY = 0) {
+  if (!socket.connected) return;
   const now = performance.now();
   if (!force && now - lastMovePacketAt < LOCAL_MOVE_SEND_MS) return;
   lastMovePacketAt = now;
-  socket.emit("move", { x: localPrediction.x, y: localPrediction.y });
+  const length = Math.hypot(inputX, inputY);
+  if (length > 1) { inputX /= length; inputY /= length; }
+  socket.emit("moveInput", force ? { x: 0, y: 0 } : { x: inputX, y: inputY });
 }
 
 let cameraState = { x: 0, y: 0, w: 0, h: 0 };
@@ -776,9 +778,11 @@ function loop() {
       if (dx < -0.001) facing = -1;
       else if (dx > 0.001) facing = 1;
       const travelled = advanceLocalPrediction(state.map, dx * LOCAL_MOVE_SPEED * dt, dy * LOCAL_MOVE_SPEED * dt);
-      movingNow = travelled > 0.015;
+      movingNow = hasInput;
       localWalkDistance += travelled;
-      sendLocalMove(false);
+      // Send direction, not a client-computed absolute position. The server
+      // advances authoritative coordinates on its fixed movement tick.
+      sendLocalMove(false, dx, dy);
     } else {
       movingNow = false;
       if (wasMovingInput) {
