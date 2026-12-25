@@ -2131,7 +2131,7 @@ async function performGachaDraw(count){
  $("homeGems").textContent=betaUnlimited?"∞":data.gems;persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
  const rarityNames={common:"일반",uncommon:"고급",rare:"희귀"};
  $("gachaResults").innerHTML=(data.rewards||[]).map(item=>'<div class="gachaResult '+esc(item.rarity)+'"><b>'+rarityNames[item.rarity]+'</b><span>'+esc(item.label)+'</span></div>').join("");
- $("gachaMessage").textContent=count+"회 뽑기 완료! 보석 "+data.cost+"개 사용";renderShop();
+ $("gachaMessage").textContent=count+"회 뽑기 완료! "+(betaUnlimited?"보석 소모 없음":"보석 "+data.cost+"개 사용");renderShop();
  }catch(error){$("gachaMessage").textContent=error.message;}finally{buttons.forEach(b=>b.disabled=false);}
 }
 $("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=false; };
@@ -2182,7 +2182,7 @@ function renderWeaponUpgradeModal(){
     button.disabled=true;socket.emit("upgradeWeapon",{stat:button.dataset.upgradeStat},response=>{
       if(!response?.ok){$("upgradeActionMessage").textContent=response?.error||"강화에 실패했어.";button.disabled=false;return;}
       persistentWeaponProgress=response.weaponProgress;$("homeCoins").textContent=response.coins;
-      $("upgradeActionMessage").textContent="강화 완료! 현재 레벨 "+response.weaponProgress[reward.weapon].level;renderWeaponUpgradeModal();
+      $("homeCoins").textContent=betaUnlimited?"∞":response.coins;$("upgradeActionMessage").textContent="강화 완료! 현재 레벨 "+response.weaponProgress[reward.weapon].level;renderWeaponUpgradeModal();
     });
   });
 }
