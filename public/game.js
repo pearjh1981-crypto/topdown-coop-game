@@ -1252,7 +1252,8 @@ function draw() {
 
   // Cute monsters with thick, sticker-like outlines.
   for (const e of state.enemies) {
-    const q = pos(e), boss = e.type === "boss";
+    const smoothEnemy = smoothEntity("enemy", e);
+    const q = pos(smoothEnemy), boss = e.type === "boss";
     const wobble = Math.sin(now / (boss ? 135 : 105) + e.x * .02) * (boss ? 4 : 2);
     const attackPulse = !boss && e.attacking ? Math.max(0, 1 - Math.abs(now - (e.attackStartedAt || now)) / 300) : 0;
     const radius = boss ? 39 : 15;
@@ -1354,7 +1355,7 @@ function draw() {
     const walkDistance = isMe ? localWalkDistance : 0;
     const walkFrame = walking ? (performance.now() / 190) % HERO_WALK_FRAME_COUNT : 0;
     // Keep the mascot compact relative to enemies and scale it gently with the viewport.
-    const heroWidth = Math.max(24, Math.min(30, viewW * 0.04)) * 1.5;
+    const heroWidth = Math.max(24, Math.min(30, viewW * 0.04)) * 2.0;
     const heroDrawWidth = heroWidth * 1.08;
     const heroDrawHeight = heroDrawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
@@ -1839,10 +1840,9 @@ $("copyMapRoomCode").onclick=async()=>{
 };
 $("joinFromVote").onclick=()=>socket.emit("joinRoom",{code:$("voteRoomCode").value},result);
 let selectedMap="forest";
-const homeMaps=[{id:"forest",name:"잊혀진 숲",desc:"나무가 우거진 생존 지역"},{id:"ruins",name:"고대 폐허",desc:"오래된 석조 유적 지역"}];
+const homeMaps=[{id:"forest",name:"잊혀진 숲",desc:"나무가 우거진 생존 지역"}];
 function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[0];selectedMap=m.id;$("homeMapName").textContent=m.name;$("homeMapDesc").textContent=m.desc;document.body.classList.toggle("map-ruins",m.id==="ruins");document.body.classList.toggle("map-forest",m.id==="forest");["homeScreen","modeSelect"].forEach(id=>{ $(id).classList.toggle("map-ruins",m.id==="ruins");$(id).classList.toggle("map-forest",m.id==="forest");});}
-$("homeMapPrev").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+homeMaps.length-1)%homeMaps.length].id;renderHomeMap();};
-$("homeMapNext").onclick=()=>{selectedMap=homeMaps[(homeMaps.findIndex(x=>x.id===selectedMap)+1)%homeMaps.length].id;renderHomeMap();};
+// Only the forest map is currently available; map navigation is disabled.
 renderHomeMap();
 $("homeSettingsCard").onclick=()=>showMainView("settings");
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
