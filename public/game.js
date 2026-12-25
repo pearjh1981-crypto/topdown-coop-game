@@ -266,6 +266,7 @@ let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
 const damageTexts = [];
+const remoteAttackPoses = new Map();
 let heroAttackPose = null, bossArrivalEffect = null;
 let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
 const terrain = Array.from({ length: 260 }, (_, i) => {
@@ -490,6 +491,17 @@ socket.on("bossSpawned", point => {
 socket.on("bossDefeated", point => {
   chestEffect = { x: point.x, y: point.y, born: Date.now() };
   chestResetSent = false;
+});
+
+socket.on("playerAttack", shot => {
+  if (!shot || !shot.playerId || shot.playerId === me ||
+      !Number.isFinite(shot.x) || !Number.isFinite(shot.y) ||
+      !Number.isFinite(shot.targetX) || !Number.isFinite(shot.targetY)) return;
+  const born = Date.now();
+  const angle = Number.isFinite(shot.angle) ? shot.angle : Math.atan2(shot.targetY - shot.y, shot.targetX - shot.x);
+  const weapon = ["sword", "staff", "bow"].includes(shot.weapon) ? shot.weapon : "staff";
+  remoteAttackPoses.set(shot.playerId, { weapon, born, angle });
+  attackEffects.push({ x: shot.x, y: shot.y, tx: shot.targetX, ty: shot.targetY, born, angle, weapon, playerId: shot.playerId });
 });
 
 socket.on("staffExplosion", impact => {
@@ -1276,8 +1288,8 @@ function draw() {
       heroWidth,
       walkFrame,
       heldWeapon,
-      isMe ? facing : (visual.facing || 1),
-      isMe ? heroAttackPose : null
+      isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? -1 : 1) : (visual.facing || 1)),
+      isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null
     );
 
     // Nameplate sits above a clearly visible HP bar, both anchored to the
