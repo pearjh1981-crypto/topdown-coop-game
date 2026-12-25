@@ -118,9 +118,9 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
       : weapon === "sword" ? { x: 9, y: 13, w: 48, h: 52 }
       : { x: 10, y: 12, w: 44, h: 56 };
     if (weapon === "bow") {
-      ctx.drawImage(getTransparentBowArt(selectedWeaponArt), weaponSize.x, weaponSize.y, weaponSize.w, weaponSize.h);
+      ctx.drawImage(getTransparentBowArt(selectedWeaponArt), weaponSize.x - weaponSize.w * 0.1, weaponSize.y - weaponSize.h * 0.1, weaponSize.w * 1.2, weaponSize.h * 1.2);
     } else {
-      ctx.drawImage(selectedWeaponArt, weaponSize.x, weaponSize.y, weaponSize.w, weaponSize.h);
+      ctx.drawImage(selectedWeaponArt, weaponSize.x - weaponSize.w * 0.1, weaponSize.y - weaponSize.h * 0.1, weaponSize.w * 1.2, weaponSize.h * 1.2);
     }
   }
   ctx.fillStyle = "#49352e";
@@ -200,9 +200,9 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   const held = weaponImages[weapon] || weaponImages.staff;
   if (held.complete && held.naturalWidth > 0) {
     const layouts = {
-      sword: { w: drawWidth * 0.50, h: drawHeight * 0.70, anchorY: 0.84, angle: -0.10 },
-      staff: { w: drawWidth * 0.38, h: drawHeight * 0.82, anchorY: 0.88, angle: -0.035 },
-      bow: { w: drawWidth * 0.40, h: drawHeight * 0.60, anchorY: 0.52, angle: 0.08 }
+      sword: { w: drawWidth * 0.60, h: drawHeight * 0.84, anchorY: 0.84, angle: -0.10 },
+      staff: { w: drawWidth * 0.456, h: drawHeight * 0.984, anchorY: 0.88, angle: -0.035 },
+      bow: { w: drawWidth * 0.48, h: drawHeight * 0.72, anchorY: 0.52, angle: 0.08 }
     };
     const layout = layouts[weapon] || layouts.staff;
     const image = weapon === "bow" ? getTransparentBowArt(held) : held;

@@ -595,7 +595,16 @@ function spawnEnemy(r) {
   r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {}, navSide: Math.random() < .5 ? -1 : 1, navStuck: 0 });
 }
 function startSpawning(r) {
-  // Start with a manageable pair; the early waves build gradually. 
+  // Keep simulation responsive at 20 Hz, but send complete room snapshots at 10 Hz.
+  // This avoids rebuilding and transmitting the full player/enemy state on every
+  // movement packet and every AI tick.
+  if (r.stateTimer) clearInterval(r.stateTimer);
+  r.stateTimer = setInterval(() => {
+    if (!rooms.has(r.code) || !r.started || !r.players.size) return;
+    emitRoom(r);
+  }, 100);
+
+  // Start with a manageable pair; the early waves build gradually.
   for (let i = 0; i < 2; i++) spawnEnemy(r);
   r.spawnTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started || r.bossSpawned || (r.transitionUntil && Date.now() < r.transitionUntil)) return;
@@ -653,7 +662,6 @@ function startSpawning(r) {
         }
       }
     }
-    emitRoom(r);
   }, 50);
 }
 async function removePlayer(socket, shouldDisconnect = false) {
@@ -668,6 +676,7 @@ async function removePlayer(socket, shouldDisconnect = false) {
   if (!r.players.size) {
     if (r.spawnTimer) clearInterval(r.spawnTimer);
     if (r.enemyTimer) clearInterval(r.enemyTimer);
+    if (r.stateTimer) clearInterval(r.stateTimer);
     rooms.delete(c);
   } else {
     if (r.hostId === socket.id) r.hostId = r.players.keys().next().value;
@@ -688,7 +697,7 @@ io.on("connection", socket => {
         player.x = point.x; player.y = point.y;
       }
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, bossIntroUntil: 0, cycleResetting: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, bossIntroUntil: 0, cycleResetting: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null, enemyTimer: null, stateTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
@@ -765,7 +774,7 @@ io.on("connection", socket => {
     }
     p.moveInput = input;
     if (!input.x && !input.y) p.lastMoveInputAt = 0;
-    emitRoom(r);
+    // The periodic room snapshot publishes this movement shortly afterward.
     acknowledge({ ok: true, moved, x: p.x, y: p.y, inputX: input.x, inputY: input.y });
   });
   socket.on("move", ({ x, y }) => {
