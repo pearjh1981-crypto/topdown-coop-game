@@ -235,14 +235,26 @@ async function initDatabase() {
     SELECT ap.account_id, starter.item_type, starter.item_key, starter.rarity
     FROM account_progress ap
     CROSS JOIN (VALUES
-      ('armor','starter-armor','common'),
-      ('rune','gravity-rune','uncommon'),
-      ('rune','vampire-rune','uncommon'),
-      ('rune','flame-rune','uncommon')
+      ('armor','starter-armor','common')
     ) AS starter(item_type,item_key,rarity)
     WHERE NOT EXISTS (
       SELECT 1 FROM account_inventory ai
       WHERE ai.account_id=ap.account_id AND ai.item_type=starter.item_type AND ai.item_key=starter.item_key
+    );
+
+    -- Retire all old runes and remove them from equipped slots without touching the new slime rune.
+    DELETE FROM account_inventory
+    WHERE item_type='rune' AND item_key <> 'slime-rune';
+    UPDATE account_progress ap
+    SET equipped_runes = COALESCE((
+      SELECT jsonb_agg(to_jsonb(legacy.rune))
+      FROM jsonb_array_elements_text(COALESCE(ap.equipped_runes,'[]'::jsonb)) AS legacy(rune)
+      WHERE legacy.rune='slime-rune'
+    ), '[]'::jsonb)
+    WHERE EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements_text(COALESCE(ap.equipped_runes,'[]'::jsonb)) AS legacy(rune)
+      WHERE legacy.rune IS DISTINCT FROM 'slime-rune'
     );
 
     CREATE TABLE IF NOT EXISTS friend_requests (
@@ -275,6 +287,7 @@ async function initDatabase() {
     );
     CREATE INDEX IF NOT EXISTS friend_requests_receiver_idx ON friend_requests(receiver_id,status);
     CREATE INDEX IF NOT EXISTS item_trades_receiver_idx ON item_trades(receiver_id,status);
+    DELETE FROM item_trades WHERE item_type='rune' AND item_key <> 'slime-rune';
 
     CREATE INDEX IF NOT EXISTS game_sessions_expiry_idx ON game_sessions(expires_at);
   `);
@@ -336,7 +349,7 @@ app.post("/api/register", requireDatabase, async (req, res) => {
       [account.id, account.username, JSON.stringify(STARTER_WEAPONS)]
     );
     await pool.query(
-      "INSERT INTO account_inventory(account_id,item_type,item_key,rarity) VALUES ($1,'weapon','sword','common'),($1,'weapon','staff','common'),($1,'weapon','bow','common'),($1,'armor','starter-armor','common'),($1,'rune','gravity-rune','uncommon'),($1,'rune','vampire-rune','uncommon'),($1,'rune','flame-rune','uncommon')",
+      "INSERT INTO account_inventory(account_id,item_type,item_key,rarity) VALUES ($1,'weapon','sword','common'),($1,'weapon','staff','common'),($1,'weapon','bow','common'),($1,'armor','starter-armor','common')",
       [account.id]
     );
     const token = crypto.randomBytes(32).toString("hex");
@@ -486,7 +499,7 @@ app.post("/api/admin/coupons", requireDatabase, async (req,res) => {
 app.get("/api/inventory", requireDatabase, requireAccount, async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT id, item_type, item_key, rarity, item_data, source_run_id, obtained_at FROM account_inventory WHERE account_id=$1 ORDER BY obtained_at DESC, id DESC",
+      "SELECT id, item_type, item_key, rarity, item_data, source_run_id, obtained_at FROM account_inventory WHERE account_id=$1 AND (item_type <> 'rune' OR item_key='slime-rune') ORDER BY obtained_at DESC, id DESC",
       [req.account.id]
     );
     res.json({ ok: true, items: result.rows });
@@ -512,6 +525,8 @@ app.post("/api/equip", requireDatabase, requireAccount, async (req, res) => {
     const expectedType = slot === "weapon" ? "weapon" : slot === "armor" ? "armor" : "rune";
     if (item.item_type !== expectedType)
       return res.status(400).json({ ok: false, error: "해당 슬롯에 장착할 수 없는 아이템이에요." });
+    if (expectedType === "rune" && item.item_key !== "slime-rune")
+      return res.status(400).json({ ok: false, error: "현재 사용할 수 있는 룬이 아니에요." });
     if (slot === "weapon" && !WEAPONS[item.item_key])
       return res.status(400).json({ ok: false, error: "아직 사용할 수 없는 무기예요." });
     if (slot === "weapon") {
@@ -642,6 +657,11 @@ io.use(async (socket, next) => {
   } catch (err) { next(new Error("AUTH_FAILED")); }
 });
 
+const isSlimePuddleSlow = (r, enemy, now = Date.now()) =>
+  (r.slimePuddles || []).some(puddle =>
+    puddle.expiresAt > now && Math.hypot(enemy.x - puddle.x, enemy.y - puddle.y) <= puddle.radius
+  );
+
 const publicRoom = r => ({
   code: r.code, hostId: r.hostId, started: r.started,
   mode: r.mode || "coop", map: r.map || "forest",
@@ -657,7 +677,9 @@ const publicRoom = r => ({
   bossSpawned: !!r.bossSpawned, bossDefeated: !!r.bossDefeated,
   bossIntro: !!r.bossIntroUntil && Date.now() < r.bossIntroUntil,
   runElapsedSeconds: r.runStartedAt ? Math.max(0, Math.floor((Date.now() - r.runStartedAt) / 1000)) : 0,
-  enemies: r.enemies.map(e => ({ id: e.id, type: e.type || "slime", x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now(), slowed: false }))
+  slimePuddles: (r.slimePuddles || []).filter(puddle => puddle.expiresAt > Date.now())
+    .map(puddle => ({ id: puddle.id, x: puddle.x, y: puddle.y, radius: puddle.radius, expiresAt: puddle.expiresAt })),
+  enemies: r.enemies.map(e => ({ id: e.id, type: e.type || "slime", x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp, attacking: e.attackingUntil > Date.now(), slowed: isSlimePuddleSlow(r, e) }))
 });
 
 async function loadPlayer(socket) {
@@ -681,7 +703,7 @@ async function loadPlayer(socket) {
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
-    runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.slice(0, 2) : [],
+    runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.filter(rune => rune === "slime-rune").slice(0, 2) : [],
     weaponProgress: normalizeWeaponProgress(row.weapon_effects),
     lastAttack: 0
   };
@@ -747,6 +769,7 @@ function startSpawning(r) {
   r.enemyTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started || !r.players.size) return;
     const now = Date.now();
+    r.slimePuddles = (r.slimePuddles || []).filter(puddle => puddle.expiresAt > now);
     if (!r.bossSpawned && now - r.startedAt >= 60000) {
       r.bossSpawned = true;
       r.bossIntroUntil = Date.now() + 3000;
@@ -767,7 +790,7 @@ function startSpawning(r) {
       const dx = target.x - enemy.x, dy = target.y - enemy.y;
       const distance = Math.hypot(dx, dy) || 1;
       const isBoss = enemy.type === "boss";
-      const speed = isBoss ? 2.5 : 3.4;
+      const speed = (isBoss ? 2.5 : 3.4) * (isSlimePuddleSlow(r, enemy, now) ? 0.55 : 1);
       if (distance > (isBoss ? 54 : 28)) {
         moveEnemyAroundObstacles(r.map, enemy, target, speed, isBoss ? 34 : 14);
       } else {
@@ -828,7 +851,7 @@ io.on("connection", socket => {
         player.x = point.x; player.y = point.y;
       }
       const roomCode = code();
-      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, bossCount: 0, bossIntroUntil: 0, cycleResetting: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null, enemyTimer: null, stateTimer: null };
+      const room = { code: roomCode, hostId: socket.id, players: new Map([[socket.id, player]]), enemies: [], slimePuddles: [], started: false, startedAt: null, bossSpawned: false, bossDefeated: false, bossCount: 0, bossIntroUntil: 0, cycleResetting: false, mode: mode === "solo" ? "solo" : "coop", map: selectedMap, mapVotes: new Map(), spawnTimer: null, enemyTimer: null, stateTimer: null };
       rooms.set(roomCode, room); socket.join(roomCode); socket.data.room = roomCode;
       cb({ ok: true, code: roomCode, playerId: socket.id, isHost: true, mode: room.mode, player });
       emitRoom(room);
@@ -914,7 +937,7 @@ io.on("connection", socket => {
     moveWithCollision(r.map, p, x, y, 18);
     emitRoom(r);
   });
-  socket.on("attack", ({ targetId } = {}, acknowledge = () => {}) => {
+  socket.on("attack", async ({ targetId } = {}, acknowledge = () => {}) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     const reject = reason => acknowledge({ ok: false, reason });
     const now = Date.now();
@@ -956,7 +979,24 @@ io.on("connection", socket => {
           Math.hypot(e.x - target.x, e.y - target.y) <= splashRadius &&
           Math.hypot(p.x - e.x, p.y - e.y) <= hitRange)
       : [target];
+    const hasSlimeRune = Array.isArray(p.runes) && p.runes.includes("slime-rune");
     for (const enemy of hits) {
+      if (hasSlimeRune) {
+        const existingPuddle = (r.slimePuddles || []).find(puddle =>
+          Math.hypot(enemy.x - puddle.x, enemy.y - puddle.y) <= 24
+        );
+        if (existingPuddle) {
+          existingPuddle.x = enemy.x;
+          existingPuddle.y = enemy.y;
+          existingPuddle.expiresAt = now + 3500;
+        } else {
+          r.slimePuddles.push({
+            id: crypto.randomUUID(), x: enemy.x, y: enemy.y,
+            radius: 52, expiresAt: now + 3500
+          });
+        }
+        if (r.slimePuddles.length > 24) r.slimePuddles = r.slimePuddles.slice(-24);
+      }
       enemy.hp = Math.max(0, enemy.hp - weapon.damage);
       io.to(r.code).emit("damageNumber", { targetId: enemy.id, x: enemy.x, y: enemy.y, damage: weapon.damage });
     }
@@ -987,7 +1027,19 @@ io.on("connection", socket => {
         entry.materials += materialReward;
         player.weaponProgress = progress;
         savePlayer(player);
-        io.to(player.id).emit("bossChestReward", {weapon:player.weapon,tier,level:entry.level,gold:goldReward,gems:100,gemBalance:player.gems,materials:materialReward,materialCount:entry.materials,weaponProgress:progress});
+        let slimeRuneDrop = null;
+        if (player.accountId && Math.random() < 0.25) {
+          try {
+            const insertedRune = await pool.query(
+              "INSERT INTO account_inventory(account_id,item_type,item_key,rarity) VALUES($1,'rune','slime-rune','rare') RETURNING id",
+              [player.accountId]
+            );
+            slimeRuneDrop = { id: String(insertedRune.rows[0].id), key: "slime-rune", name: "점액 룬", rarity: "rare" };
+          } catch (dropError) {
+            console.error("Slime rune chest drop error:", dropError.message);
+          }
+        }
+        io.to(player.id).emit("bossChestReward", {weapon:player.weapon,tier,level:entry.level,gold:goldReward,gems:100,gemBalance:player.gems,materials:materialReward,materialCount:entry.materials,weaponProgress:progress,slimeRuneDrop});
       }
       io.to(r.code).emit("bossDefeated", { x: target.x, y: target.y });
     }
