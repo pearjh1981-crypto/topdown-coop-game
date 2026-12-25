@@ -181,7 +181,7 @@ async function initDatabase() {
       expires_at TIMESTAMPTZ
     );
     ALTER TABLE redeem_codes ADD COLUMN IF NOT EXISTS reward_gems INTEGER NOT NULL DEFAULT 0 CHECK (reward_gems >= 0);
-    INSERT INTO redeem_codes(code,reward_coins,reward_gems,max_uses,used_count) VALUES ($COUPONTESTBETA1$,0,1000,100000,0) ON CONFLICT(code) DO NOTHING;
+    INSERT INTO redeem_codes(code,reward_coins,reward_gems,max_uses,used_count) VALUES ('COUPONTESTBETA1',0,1000,100000,0) ON CONFLICT(code) DO NOTHING;
     CREATE TABLE IF NOT EXISTS account_redeemed_codes (
       account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
       code TEXT NOT NULL REFERENCES redeem_codes(code) ON DELETE CASCADE,
