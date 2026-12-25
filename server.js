@@ -215,7 +215,7 @@ async function initDatabase() {
     );
     -- Ensure every existing account owns all three starter weapons.
     INSERT INTO account_inventory(account_id,item_type,item_key,rarity)
-    SELECT ap.account_id, starter.weapon_key, 'common'
+    SELECT ap.account_id, 'weapon', starter.weapon_key, 'common'
     FROM account_progress ap
     CROSS JOIN (VALUES ('sword'),('staff'),('bow')) AS starter(weapon_key)
     WHERE NOT EXISTS (
