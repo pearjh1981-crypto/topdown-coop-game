@@ -290,6 +290,8 @@ app.get("/health", (_, res) => res.json({ ok: true, database: dbReady }));
 app.post("/api/register", requireDatabase, async (req, res) => {
   const username = String(req.body.username || "").trim();
   const password = String(req.body.password || "");
+  const confirmPassword = String(req.body.confirmPassword || "");
+  if (password !== confirmPassword) return res.status(400).json({ ok: false, error: "비밀번호 확인이 일치하지 않아요." });
   if (!/^[A-Za-z0-9_가-힣]{3,16}$/.test(username))
     return res.status(400).json({ ok: false, error: "아이디는 한글·영문·숫자·밑줄로 3~16자여야 해요." });
   if (password.length < 8 || password.length > 72)
