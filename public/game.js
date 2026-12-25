@@ -2,7 +2,7 @@ const socket = io({ autoConnect: false });
 let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
 let facing = -1, movingNow = false, lastFrameAt = 0;
-const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 360, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "해진 활 · 장거리" } };
+const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 300, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "해진 활 · 장거리" } };
 // Four supplied character poses form a 4-frame walk cycle; weapons are separate transparent layers.
 const heroWalkAtlas = new Image();
 heroWalkAtlas.decoding = "async";
@@ -1416,11 +1416,11 @@ function draw() {
   // 해진 활 = handmade wooden arrow with worn feathers and flax string.
   for (let i = attackEffects.length - 1; i >= 0; i--) {
     const a = attackEffects[i], age = now - a.born;
-    const duration = a.weapon === "sword" ? 285 : a.weapon === "staff" ? 430 : 340;
+    const duration = a.weapon === "sword" ? 285 : a.weapon === "staff" ? 560 : 340;
     if (age > duration) { attackEffects.splice(i, 1); continue; }
     const from = pos({ x: a.x, y: a.y + 16 });
     const to = pos({ x: a.tx, y: a.ty + 8 });
-    const travelDuration = a.weapon === "staff" ? 355 : a.weapon === "bow" ? 275 : duration;
+    const travelDuration = a.weapon === "staff" ? 500 : a.weapon === "bow" ? 275 : duration;
     const progress = Math.max(0, Math.min(1, age / travelDuration));
     ctx.save();
 
