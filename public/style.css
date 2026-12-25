@@ -1525,3 +1525,69 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   #equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemName{font-size:10px}
   #equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemRarity{font-size:8px}
 }
+
+
+/* Compact gear art and clean equipped slots (only item image + name). */
+#equipmentScreen .inventoryItem.weaponInventoryItem{
+  min-height:88px;
+  padding:5px 4px!important;
+  gap:3px;
+}
+#equipmentScreen .weaponCardArt{
+  height:39px;
+  flex-basis:39px;
+}
+#equipmentScreen .weaponCardArt img{
+  max-width:49px;
+}
+#equipmentScreen .detailWeaponArt{
+  width:34px;
+  height:34px;
+  flex-basis:34px;
+}
+#equipmentScreen .equipSlot[data-slot="weapon"]>span,
+#equipmentScreen .equipSlot[data-slot="weapon"]>b,
+#equipmentScreen .equipSlot[data-slot="weapon"]>small,
+#equipmentScreen .equipSlot[data-slot="armor"]>span,
+#equipmentScreen .equipSlot[data-slot="armor"]>b,
+#equipmentScreen .equipSlot[data-slot="armor"]>small{
+  display:none!important;
+}
+#equipmentScreen .equipSlot[data-slot="weapon"]>strong,
+#equipmentScreen .equipSlot[data-slot="armor"]>strong{
+  grid-column:1/-1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  margin:auto;
+  font-size:9px;
+  line-height:1.1;
+  overflow-wrap:anywhere;
+}
+#equipmentScreen .equipSlot .gearSlotValue img{
+  display:block;
+  width:27px;
+  height:27px;
+  object-fit:contain;
+  filter:drop-shadow(0 2px 2px #0008);
+}
+#equipmentScreen .equipSlot .gearSlotValue span{
+  display:block;
+  max-width:100%;
+  color:#ffdf70;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+@media(max-width:650px){
+  #equipmentScreen .inventoryItem.weaponInventoryItem{min-height:78px;padding:4px 3px!important}
+  #equipmentScreen .weaponCardArt{height:34px;flex-basis:34px}
+  #equipmentScreen .weaponCardArt img{max-width:42px}
+  #equipmentScreen .equipSlot .gearSlotValue img{width:23px;height:23px}
+  #equipmentScreen .equipSlot[data-slot="weapon"]>strong,
+  #equipmentScreen .equipSlot[data-slot="armor"]>strong{font-size:8px}
+}
