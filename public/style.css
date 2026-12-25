@@ -1811,3 +1811,14 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
     max-width:19px!important;
   }
 }
+
+
+/* Loot summary added to the run settlement. */
+#game .defeatOverlay{overflow-y:auto}
+#game .defeatResult{max-height:min(68dvh,580px);overflow-y:auto;overscroll-behavior:contain}
+#game .defeatLoot{display:grid;gap:6px;margin-top:3px}
+#game .defeatLootTitle{margin:4px 2px 2px;color:#ffe5a6;font-size:clamp(13px,3.6vw,17px);font-weight:1000}
+#game .defeatLootRow{min-height:36px;padding:7px 12px;background:#3f4654;border:1px solid #737d8d;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:clamp(13px,3.5vw,16px);font-weight:900}
+#game .defeatLootRow b{color:#ffe58a;font-variant-numeric:tabular-nums}
+#game .defeatLootEmpty{margin:0;padding:8px 12px;background:#4c515f;color:#e3e7ef;font-size:12px}
+@media(max-height:700px){#game .defeatResult{max-height:62dvh}}
