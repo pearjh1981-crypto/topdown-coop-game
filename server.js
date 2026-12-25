@@ -570,7 +570,7 @@ async function savePlayer(p) {
 
 function emitRoom(r) { io.to(r.code).emit("state", publicRoom(r)); }
 function spawnEnemy(r) {
-  if (!r.started || r.enemies.length >= 35) return;
+  if (!r.started || r.enemies.length >= 60) return;
   const livingPlayers = [...r.players.values()].filter(player => player.hp > 0);
   let point = randomOpenPoint(r.map);
 
@@ -604,14 +604,14 @@ function startSpawning(r) {
     emitRoom(r);
   }, 100);
 
-  // Start with a manageable pair; the early waves build gradually.
-  for (let i = 0; i < 2; i++) spawnEnemy(r);
+  // A larger opening group makes the forest feel populated immediately.
+  for (let i = 0; i < 6; i++) spawnEnemy(r);
   r.spawnTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started || r.bossSpawned || (r.transitionUntil && Date.now() < r.transitionUntil)) return;
     const elapsed = Math.floor((Date.now() - r.startedAt) / 1000);
     if (elapsed < 30 && elapsed % 2 === 1) return;
     spawnEnemy(r); emitRoom(r);
-  }, 1300);
+  }, 850);
   // Enemies actively chase the closest living player.
   r.enemyTimer = setInterval(() => {
     if (!rooms.has(r.code) || !r.started || !r.players.size) return;
