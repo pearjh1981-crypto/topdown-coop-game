@@ -2118,8 +2118,8 @@ $("shopItems").addEventListener("click",async e=>{
 });
 function renderShop(){
   const progress=clientWeaponProgress(),names={sword:"검 강화 재료",staff:"마법지팡이 강화 재료",bow:"활 강화 재료"},icons={sword:"⚔️",staff:"🪄",bow:"🏹"};
-  const materials=["sword","staff","bow"].map(key=>'<article class="stallProduct"><div class="stallProductIcon">'+icons[key]+'</div><div class="stallProductInfo"><b>'+names[key]+'</b><small>보유 '+(betaUnlimited?"∞":(Number(progress?.[key]?.materials)||0))+'개 · 3개 묶음</small></div><button type="button" data-buy-material="'+key+'">🪙 200</button></article>').join("");
-  const gacha='<article class="stallProduct gachaProduct"><div class="gachaProductArt" aria-hidden="true"><span>🎁</span><b>💎</b></div><div class="stallProductInfo"><b>보석 뽑기</b><small>무기 강화 재료 획득 · 1회 100개 / 10회 1,000개</small><div class="gachaInlineActions"><button id="gachaOne" type="button">1회 뽑기</button><button id="gachaTen" type="button">10회 뽑기</button></div></div></article>';
+  const materials=["sword","staff","bow"].map(key=>'<article class="stallProduct"><div class="stallProductIcon">'+icons[key]+'</div><div class="stallProductInfo"><b>'+names[key]+'</b><small>보유 '+(betaUnlimited?"∞":(Number(progress?.[key]?.materials)||0))+'개 · 3개 묶음</small></div><button type="button" data-buy-material="'+key+'">'+(betaUnlimited?"무료":"🪙 200")+'</button></article>').join("");
+  const gacha='<article class="stallProduct gachaProduct"><div class="gachaProductArt" aria-hidden="true"><span>🎁</span><b>💎</b></div><div class="stallProductInfo"><b>보석 뽑기</b><small>무기 강화 재료 획득 · 1회 100개 / 10회 1,000개'+(betaUnlimited?' · 무료':'')+'</small><div class="gachaInlineActions"><button id="gachaOne" type="button">1회 뽑기</button><button id="gachaTen" type="button">10회 뽑기</button></div></div></article>';
   $("shopItems").innerHTML=materials+gacha;
   $("gachaOne").onclick=()=>performGachaDraw(1);$("gachaTen").onclick=()=>performGachaDraw(10);
   $("shopCoins").textContent=betaUnlimited?"∞":Number($("homeCoins").textContent||0).toLocaleString("ko-KR");
@@ -2176,8 +2176,8 @@ function renderWeaponUpgradeModal(){
   $("upgradeLevelText").textContent="무기 강화 레벨 "+level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":mats)+"개";
   const goldCost=60+level*15,materialCost=1+Math.floor(level/5);
   $("upgradeChoices").innerHTML=level>=30?'<p class="upgradeMaxNotice">강화 최대 레벨 달성! 초월할 수 있어.</p>':
-    upgradeStatOptions[reward.weapon].map(([stat,title,detail])=>'<button type="button" class="upgradeChoice" data-upgrade-stat="'+stat+'"><b>'+title+'</b><small>'+detail+'</small><span>🪙 '+goldCost+' · 재료 '+materialCost+'개</span></button>').join("");
-  $("transcendButton").hidden=level<30||Boolean(progress.transcended);$("transcendButton").disabled=false;$("transcendButton").textContent="초월하기 · 재료 30개";
+    upgradeStatOptions[reward.weapon].map(([stat,title,detail])=>'<button type="button" class="upgradeChoice" data-upgrade-stat="'+stat+'"><b>'+title+'</b><small>'+detail+'</small><span>'+(betaUnlimited?"무료 · 자원 무제한":"🪙 "+goldCost+" · 재료 "+materialCost+"개")+'</span></button>').join("");
+  $("transcendButton").hidden=level<30||Boolean(progress.transcended);$("transcendButton").disabled=false;$("transcendButton").textContent=betaUnlimited?"초월하기 · 재료 ∞":"초월하기 · 재료 30개";
   $("upgradeChoices").querySelectorAll("[data-upgrade-stat]").forEach(button=>button.onclick=()=>{
     button.disabled=true;socket.emit("upgradeWeapon",{stat:button.dataset.upgradeStat},response=>{
       if(!response?.ok){$("upgradeActionMessage").textContent=response?.error||"강화에 실패했어.";button.disabled=false;return;}
