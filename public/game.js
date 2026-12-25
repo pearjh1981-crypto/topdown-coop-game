@@ -708,6 +708,8 @@ function updateMovementDiagnostics() {
     "\\nack: " + lastMoveAck + " (" + age + ")" +
     "\\nserver: " + serverPosition +
     " | state pos: " + (player ? Math.round(player.x) + "," + Math.round(player.y) : "none") +
+    "\\nrender pos: " + (renderPositions.get("player:" + me) ? Math.round(renderPositions.get("player:" + me).x) + "," + Math.round(renderPositions.get("player:" + me).y) : "none") +
+    "\\ncamera: " + Math.round(cameraState.x) + "," + Math.round(cameraState.y) +
     "\\nenemies: " + (state?.enemies?.length ?? "none");
 }
 function stickMove(e) {
@@ -869,14 +871,13 @@ function draw() {
   ctx.clearRect(0, 0, viewW, viewH);
   if (!state) return;
   const meP = state.players.find(p => p.id === me);
-  if (meP && !localPrediction) localPrediction = { x: meP.x, y: meP.y };
-  const meVisual = meP && localPrediction
-    ? { x: localPrediction.x, y: localPrediction.y, moving: movingNow, facing, walkDistance: localWalkDistance }
-    : null;
-  if (meVisual && meP) {
-    // Smooth server position updates for the local player to avoid frame-to-frame snapping.
-    // Joystick release still snaps to the authoritative position in release().
-    meVisual.moving = movingNow;
+  // Render the local player from the same authoritative coordinates used by
+  // the server for collision, monster targeting, damage and defeat.
+  // smoothEntity interpolates each incoming server state for a stable camera.
+  const meVisual = meP ? smoothEntity("player", meP) : null;
+  if (meVisual && Math.abs(meP.x - meVisual.x) > 0.12) {
+    const dx = meP.x - meVisual.x;
+    if (Math.abs(dx) > 0.12) meVisual.facing = dx < 0 ? -1 : 1;
   }
   const focusActive = cameraFocus && Date.now() < cameraFocus.until;
   if (!focusActive) cameraFocus = null;
@@ -1072,8 +1073,8 @@ function draw() {
       return d < best.d ? { d, e } : best;
     }, { d: Infinity, e: null }).e;
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
-    const walking = isMe ? movingNow : visual.moving;
-    const walkDistance = isMe ? localWalkDistance : (visual.walkDistance || 0);
+    const walking = Boolean(visual?.moving);
+    const walkDistance = visual?.walkDistance || 0;
     const walkFrame = walking ? (performance.now() / 145) % HERO_WALK_FRAME_COUNT : 0;
     const heroWidth = Math.min(58, Math.max(48, viewW * 0.082));
     const heldWeapon = ["sword", "staff", "bow"].includes(p.weapon)
