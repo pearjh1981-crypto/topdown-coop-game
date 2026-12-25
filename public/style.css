@@ -784,10 +784,10 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   box-shadow:0 8px 0 #57371f,0 18px 35px #102b1d88;
 }
 #modeSelect .modeDialog h2{margin:0 0 14px;text-align:center;color:#57351f}
-.popupMapPicker{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:8px;margin:0 0 14px;padding:10px;border:2px solid #bd9258;border-radius:14px;background:#fff5dc;text-align:center}
-.popupMapPicker div{display:grid;gap:3px;min-width:0}
-.popupMapPicker b{font-size:17px;color:#57351f}
-.popupMapPicker small{font-size:11px;color:#795b3b}
+.popupMapPicker{display:flex;align-items:center;justify-content:center;width:max-content;min-width:260px;max-width:calc(100vw - 28px);margin:0 auto 14px;padding:10px 18px;border:2px solid #bd9258;border-radius:14px;background:#fff5dc;text-align:center;white-space:nowrap}
+.popupMapPicker>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:max-content;max-width:100%}
+.popupMapPicker b{display:block;font-size:17px;color:#57351f;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;line-height:1.35}
+.popupMapPicker small{display:block;font-size:11px;color:#795b3b;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;line-height:1.35}
 .popupMapPicker button{padding:8px 4px}
 #modeSelect .modeCard{margin:9px 0}
 #modeSelect .joinByCode{margin-top:12px}
@@ -1358,5 +1358,5 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
 /* Red result banner for every run ending, whether defeat or voluntary leave. */
 #game .defeatBanner{background:linear-gradient(180deg,#ff6258 0%,#df302b 55%,#a91620 100%);border:4px solid #5a1518;box-shadow:0 5px 0 #64151b,0 0 0 2px #ffb0a6;color:#fff;text-shadow:0 2px 0 #8d171c;letter-spacing:2px}
 
-/* Keep Korean map labels legible across mobile system-font fallbacks. */
-#homeMapName,#homeMapDesc{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:0;word-break:keep-all;overflow-wrap:normal;text-rendering:optimizeLegibility}
+/* Keep Korean map labels on one line on narrow screens. */
+#homeMapName,#homeMapDesc{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-synthesis:none;letter-spacing:0;white-space:nowrap;word-break:keep-all;overflow-wrap:normal;text-rendering:optimizeLegibility}
