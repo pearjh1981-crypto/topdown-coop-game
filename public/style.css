@@ -1639,3 +1639,54 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
     max-width:31px;
   }
 }
+
+
+/* Equipment inventory typography and spacing refinement. */
+#equipmentScreen .inventoryItem.weaponInventoryItem{
+  row-gap:9px!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemName{
+  font-family:'Noto Sans KR',sans-serif!important;
+  font-size:10px!important;
+  font-weight:700!important;
+  letter-spacing:-.35px;
+  line-height:1.25!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemRarity{
+  font-family:'Noto Sans KR',sans-serif!important;
+  font-size:8px!important;
+  font-weight:600!important;
+  letter-spacing:-.2px;
+}
+#equipmentScreen .equipSlot[data-slot="weapon"]>strong,
+#equipmentScreen .equipSlot[data-slot="armor"]>strong{
+  font-family:'Noto Sans KR',sans-serif!important;
+  font-size:9px!important;
+  font-weight:700!important;
+  color:#ffdf70!important;
+  letter-spacing:normal!important;
+  text-shadow:none!important;
+}
+#equipmentScreen .equipSlot .gearSlotValue span{
+  display:block;
+  width:100%;
+  max-width:100%;
+  color:#ffdf70!important;
+  font-family:'Noto Sans KR',sans-serif!important;
+  font-size:inherit!important;
+  font-weight:inherit!important;
+  letter-spacing:normal!important;
+  line-height:inherit!important;
+  text-shadow:none!important;
+}
+#equipmentScreen .equipSlot .gearSlotValue img{
+  width:16px!important;
+  height:16px!important;
+}
+@media(max-width:650px){
+  #equipmentScreen .inventoryItem.weaponInventoryItem{row-gap:8px!important}
+  #equipmentScreen .inventoryItem.weaponInventoryItem .weaponItemName{font-size:9px!important}
+  #equipmentScreen .equipSlot[data-slot="weapon"]>strong,
+  #equipmentScreen .equipSlot[data-slot="armor"]>strong{font-size:8px!important}
+  #equipmentScreen .equipSlot .gearSlotValue img{width:14px!important;height:14px!important}
+}
