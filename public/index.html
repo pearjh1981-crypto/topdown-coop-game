@@ -68,12 +68,11 @@
 
 <section id="shopScreen" class="panel featureScreen shopScreen" hidden>
   <div class="screenTop"><h2>떠돌이 노점</h2><span class="shopWallet">🪙 <b id="shopCoins">0</b></span></div>
-  <div class="travelerStall"><div class="stallAwning">WANDERING MERCHANT</div><div class="stallSign">오늘의 여행자 물품</div><p>모험에서 모은 골드로 무기 강화 재료를 구할 수 있어.</p></div>
+  <div class="travelerStall"><div class="stallAwning">WANDERING MERCHANT</div><div class="stallSign">오늘의 여행자 물품</div><p>골드로 강화 재료를 사고, 보석으로 특별 뽑기를 할 수 있어.</p></div>
   <div id="shopItems" class="shopItems"></div>
-  <div class="shopExtraActions"><button id="openGacha" type="button">💎 보석 뽑기</button><button id="openCode" type="button">🏷 코드 입력</button><button id="openCouponAdmin" type="button">🔐 쿠폰 등록</button></div><p id="shopMessage" class="message"></p>
+  <p id="gachaMessage" class="message"></p><div id="gachaResults" class="gachaResults"></div>
+  <div class="shopExtraActions"><button id="openCode" type="button">🏷 코드 입력</button></div><p id="shopMessage" class="message"></p>
 </section>
-<div id="gachaModal" class="smallModal" hidden><div class="smallModalCard"><button id="closeGacha" class="modalClose" type="button">×</button><div class="modalIcon">💎</div><h3>보석 뽑기</h3><p>보유 보석 <b id="gachaGemBalance">0</b>개</p><div class="gachaActions"><button id="gachaOne" class="primaryButton" type="button">1회 뽑기 · 💎 100</button><button id="gachaTen" class="secondaryButton" type="button">10회 뽑기 · 💎 1,000</button></div><p id="gachaMessage" class="message"></p><div id="gachaResults" class="gachaResults"></div></div></div>
-<div id="couponAdminModal" class="smallModal" hidden><div class="smallModalCard couponAdminCard"><button id="closeCouponAdmin" class="modalClose" type="button">×</button><div class="modalIcon">🔐</div><h3>관리자 쿠폰 등록</h3><p>관리자 키가 있어야 등록할 수 있어.</p><input id="couponAdminKey" type="password" autocomplete="off" placeholder="관리자 키"><input id="couponAdminCode" maxlength="24" placeholder="쿠폰 코드"><label>보석 보상<input id="couponRewardGems" type="number" min="0" value="100"></label><label>골드 보상<input id="couponRewardCoins" type="number" min="0" value="0"></label><label>강화 재료 종류<select id="couponRewardWeapon"><option value="">없음</option><option value="sword">검</option><option value="staff">마법 지팡이</option><option value="bow">활</option></select></label><label>강화 재료 수량<input id="couponRewardMaterials" type="number" min="0" value="0"></label><label>최대 사용 인원<input id="couponMaxUses" type="number" min="1" value="1000"></label><button id="saveCouponButton" class="primaryButton" type="button">쿠폰 등록 / 수정</button><p id="couponAdminMessage" class="message"></p></div></div>
 <div id="codeModal" class="smallModal" hidden><div class="smallModalCard"><button id="closeCode" class="modalClose" type="button">×</button><div class="modalIcon">🏷</div><h3>코드 입력</h3><p>이벤트 코드를 입력해 보상을 받을 수 있어.</p><input id="redeemCodeInput" maxlength="24" placeholder="코드 입력"><button id="redeemCodeButton" class="primaryButton" type="button">보상 받기</button><p id="redeemCodeMessage" class="message"></p></div></div>
 <section id="menuScreen" class="panel featureScreen" hidden>
   <div class="screenTop"><h2>소셜</h2></div>
