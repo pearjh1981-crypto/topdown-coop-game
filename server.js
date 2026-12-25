@@ -268,6 +268,10 @@ async function initDatabase() {
 
     CREATE INDEX IF NOT EXISTS game_sessions_expiry_idx ON game_sessions(expires_at);
   `);
+  const guestCleanup = await pool.query("DELETE FROM game_accounts WHERE username LIKE 'guest\\_%' ESCAPE '\\' RETURNING id");
+  if (guestCleanup.rowCount > 0) {
+    console.log("Removed " + guestCleanup.rowCount + " legacy guest accounts and their dependent records");
+  }
   dbReady = true;
   console.log("Game account database ready");
 }
