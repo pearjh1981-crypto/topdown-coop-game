@@ -29,6 +29,7 @@
 <div class="homeScene"><div class="homeCloud cloudOne"></div><div class="homeCloud cloudTwo"></div><div class="homePath"></div><div class="homeHero">🧙</div></div>
 <div class="homeStartArea"><button id="homeStart" class="homeStart"><b>모험 시작!</b><small>선택한 맵으로 출발</small></button></div>
 
+<button id="shopQuickButton" class="shopQuickButton" type="button">떠돌이 상점</button>
 </section>
 <section id="modeSelect" class="modeSelectOverlay" hidden>
   <div class="modeDialog">
@@ -65,6 +66,14 @@
   <p class="message">아이템을 선택한 뒤 장착하기를 눌러 줘.</p>
 </section>
 
+<section id="shopScreen" class="panel featureScreen shopScreen" hidden>
+  <div class="screenTop"><h2>떠돌이 노점</h2><span class="shopWallet">🪙 <b id="shopCoins">0</b></span></div>
+  <div class="travelerStall"><div class="stallAwning">WANDERING MERCHANT</div><div class="stallSign">오늘의 여행자 물품</div><p>모험에서 모은 골드로 무기 강화 재료를 구할 수 있어.</p></div>
+  <div id="shopItems" class="shopItems"></div>
+  <div class="shopExtraActions"><button id="openGacha" type="button">🎁 뽑기</button><button id="openCode" type="button">🏷 코드 입력</button></div><p id="shopMessage" class="message"></p>
+</section>
+<div id="gachaModal" class="smallModal" hidden><div class="smallModalCard"><button id="closeGacha" class="modalClose" type="button">×</button><div class="modalIcon">🎁</div><h3>뽑기</h3><p>아직 준비 중이야.</p><div class="gachaEmptySpace"></div></div></div>
+<div id="codeModal" class="smallModal" hidden><div class="smallModalCard"><button id="closeCode" class="modalClose" type="button">×</button><div class="modalIcon">🏷</div><h3>코드 입력</h3><p>이벤트 코드를 입력해 보상을 받을 수 있어.</p><input id="redeemCodeInput" maxlength="24" placeholder="코드 입력"><button id="redeemCodeButton" class="primaryButton" type="button">보상 받기</button><p id="redeemCodeMessage" class="message"></p></div></div>
 <section id="menuScreen" class="panel featureScreen" hidden>
   <div class="screenTop"><h2>소셜</h2></div>
   <div id="menuDetail" class="menuDetail"><p>친구 목록과 거래를 관리할 수 있어.</p></div>
@@ -88,6 +97,7 @@
 <nav id="bottomNav" class="bottomNav" hidden>
   <button id="navEquipment"><span>⚔</span>장비</button>
   <button id="navPlay" class="navPlay"><span>⌂</span>홈</button>
+  <button id="navShop"><span>🏕</span>상점</button>
   <button id="navCodex"><span>📖</span>도감</button>
   <button id="navFriends"><span>🧑‍🤝‍🧑</span>친구</button>
 </nav>
@@ -146,10 +156,18 @@
     <div id="runWeaponIcon" class="weaponHudIcon">✦</div>
     <div><small>AUTO ATTACK</small><b id="runWeaponName">낡은 마법 지팡이</b></div>
   </div>
+  <section id="weaponUpgradeModal" class="upgradeModal" hidden>
+    <div class="upgradeModalCard">
+      <div class="upgradeModalTop"><span>👑 BOSS TREASURE</span><button id="upgradeModalClose" type="button" aria-label="닫기">×</button></div>
+      <h2 id="upgradeWeaponTitle">무기 강화</h2><p id="upgradeRewardSummary"></p><b id="upgradeLevelText" class="upgradeLevelText">무기 강화 레벨 0 / 30</b>
+      <div id="upgradeChoices" class="upgradeChoices"></div><button id="transcendButton" class="transcendButton" type="button" hidden>초월하기</button>
+      <p id="upgradeActionMessage" class="message"></p><button id="upgradeLater" class="upgradeLater" type="button">나중에</button>
+    </div>
+  </section>
 </section>
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/hero-sprite-assets.js?v=90"></script>
-<script src="/game.js?v=122"></script>
+<script src="/game.js?v=123"></script>
 </body>
 </html>
