@@ -172,7 +172,6 @@ async function initDatabase() {
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS weapon_effects JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS gems INTEGER NOT NULL DEFAULT 0 CHECK (gems >= 0);
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS beta_unlimited BOOLEAN NOT NULL DEFAULT FALSE;
-    INSERT INTO redeem_codes(code,reward_coins,reward_gems,reward_materials,max_uses,used_count) VALUES ('ADMIN.BETATEST',0,0,0,100000,0) ON CONFLICT(code) DO NOTHING;
     CREATE TABLE IF NOT EXISTS redeem_codes (
       code TEXT PRIMARY KEY,
       reward_coins INTEGER NOT NULL DEFAULT 0 CHECK (reward_coins >= 0),
@@ -184,6 +183,7 @@ async function initDatabase() {
       expires_at TIMESTAMPTZ
     );
     ALTER TABLE redeem_codes ADD COLUMN IF NOT EXISTS reward_gems INTEGER NOT NULL DEFAULT 0 CHECK (reward_gems >= 0);
+    INSERT INTO redeem_codes(code,reward_coins,reward_gems,reward_materials,max_uses,used_count) VALUES ('ADMIN.BETATEST',0,0,0,100000,0) ON CONFLICT(code) DO NOTHING;
     INSERT INTO redeem_codes(code,reward_coins,reward_gems,max_uses,used_count) VALUES ('COUPONTESTBETA1',0,1000,100000,0) ON CONFLICT(code) DO NOTHING;
     CREATE TABLE IF NOT EXISTS account_redeemed_codes (
       account_id BIGINT NOT NULL REFERENCES game_accounts(id) ON DELETE CASCADE,
