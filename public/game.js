@@ -756,25 +756,41 @@ window.addEventListener("pointercancel", () => release(true));
 
 // Explicit Touch Events fallback for Android webviews that fail to forward
 // pointer movement reliably. Prevent scrolling while the joystick is held.
+let activeTouchIdentifier = null;
 stick.addEventListener("touchstart", e => {
   const t = e.changedTouches[0];
-  if (t) beginStickInput(touchPoint(t, e));
+  if (t) {
+    activeTouchIdentifier = t.identifier;
+    beginStickInput(touchPoint(t, e));
+  }
 }, { passive: false });
-stick.addEventListener("touchmove", e => {
-  const t = e.changedTouches[0];
-  if (t) moveStickInput(touchPoint(t, e));
-}, { passive: false });
+function moveTouchInput(e) {
+  if (!dragging || activeTouchIdentifier === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === activeTouchIdentifier) {
+      if (e.cancelable) e.preventDefault();
+      moveStickInput(touchPoint(t, e));
+      break;
+    }
+  }
+}
+function endTouchInput(e) {
+  if (activeTouchIdentifier === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === activeTouchIdentifier) {
+      if (e.cancelable) e.preventDefault();
+      activeTouchIdentifier = null;
+      release(true);
+      break;
+    }
+  }
+}
 function touchPoint(t, event) {
   return { clientX: t.clientX, clientY: t.clientY, cancelable: event.cancelable, preventDefault: () => event.preventDefault() };
 }
-function endTouchInput(e) {
-  if (dragging) {
-    if (e.cancelable) e.preventDefault();
-    release(true);
-  }
-}
-stick.addEventListener("touchend", endTouchInput, { passive: false });
-stick.addEventListener("touchcancel", endTouchInput, { passive: false });
+window.addEventListener("touchmove", moveTouchInput, { passive: false });
+window.addEventListener("touchend", endTouchInput, { passive: false });
+window.addEventListener("touchcancel", endTouchInput, { passive: false });
 window.addEventListener("blur", () => { keys = {}; release(true); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { keys = {}; release(true); } });
 
