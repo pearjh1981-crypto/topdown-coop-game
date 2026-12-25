@@ -1053,8 +1053,17 @@ function draw() {
   const meP = state.players.find(p => p.id === me);
   // Use the latest server snapshot directly for the world and camera, matching
   // the authoritative coordinates already used by the minimap and combat.
+  // Render the local player from the per-frame client prediction, not the
+  // 20 Hz server snapshots. Server state remains authoritative for gameplay;
+  // state packets reconcile prediction only when a large correction is needed.
   const meVisual = meP
-    ? { x: Number(meP.x) || 0, y: Number(meP.y) || 0, moving: movingNow, facing, walkDistance: localWalkDistance }
+    ? {
+        x: Number(localPrediction?.x ?? meP.x) || 0,
+        y: Number(localPrediction?.y ?? meP.y) || 0,
+        moving: movingNow,
+        facing,
+        walkDistance: localWalkDistance
+      }
     : null;
   const focusActive = cameraFocus && Date.now() < cameraFocus.until;
   if (!focusActive) cameraFocus = null;
