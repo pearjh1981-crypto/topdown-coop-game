@@ -1,7 +1,7 @@
 const socket = io({ autoConnect: false });
 let authToken = localStorage.getItem("starlightToken") || "";
 let currentWeapon = "staff";
-let facing = 1, movingNow = false, lastFrameAt = 0;
+let facing = -1, movingNow = false, lastFrameAt = 0;
 const weaponStats = { sword: { range: 105, cooldown: 650, label: "닳은 검 · 근거리" }, staff: { range: 310, cooldown: 950, label: "낡은 마법 지팡이 · 범위 공격" }, bow: { range: 500, cooldown: 800, label: "해진 활 · 장거리" } };
 // Four supplied character poses form a 4-frame walk cycle; weapons are separate transparent layers.
 const heroWalkAtlas = new Image();
@@ -301,7 +301,7 @@ const fieldDecorations = Array.from({ length: 520 }, (_, i) => {
   const roll = rand(1);
   return {
     x: 12 + rand(2) * 1776, y: 12 + rand(3) * 1176,
-    type: roll < .56 ? "grass" : roll < .79 ? "stone" : roll < .94 ? "flower" : "rune",
+    type: roll < .68 ? "grass" : roll < .88 ? "stone" : roll < .995 ? "flower" : "rune",
     size: 2 + rand(4) * 5, tint: Math.floor(rand(5) * 3),
     turn: rand(6) * Math.PI * 2
   };
@@ -319,7 +319,7 @@ const RUINS_WALLS = [[680,390,390,34],[680,780,390,34],[350,430,34,170],[1415,43
 const canvas = $("arena"), ctx = canvas.getContext("2d");
 const mapCanvas = $("minimap"), mapCtx = mapCanvas.getContext("2d");
 const renderPositions = new Map();
-const LOCAL_MOVE_SPEED = 230;       // slower, readable player movement (world units per second)
+const LOCAL_MOVE_SPEED = 175;       // measured, deliberate movement (world units per second)
 const LOCAL_MOVE_SEND_MS = 50;      // 20 position updates per second
 let localPrediction = null;
 let localWalkDistance = 0;
@@ -392,7 +392,7 @@ function smoothEntity(kind, entity) {
   if (!point) { point = { x: entity.x, y: entity.y, moving: false, facing: 1, walkDistance: 0 }; renderPositions.set(key, point); return point; }
   const dx = entity.x - point.x, dy = entity.y - point.y;
   point.moving = Math.hypot(dx, dy) > 0.12;
-  if (Math.abs(dx) > 0.12) point.facing = dx < 0 ? -1 : 1;
+  if (Math.abs(dx) > 0.12) point.facing = dx > 0 ? -1 : 1;
   const blend = 1 - Math.exp(-14 * Math.min(40, frameDelta) / 1000);
   const oldX = point.x, oldY = point.y;
   point.x += dx * blend; point.y += dy * blend;
@@ -914,7 +914,7 @@ function autoAttack() {
     const dx = target.x - p.x, dy = target.y - p.y;
     const angle = Math.atan2(dy, dx);
     lastAttack = born;
-    facing = dx < 0 ? -1 : 1;
+    facing = dx > 0 ? -1 : 1;
     heroAttackPose = { weapon: currentWeapon, born, angle };
     attackEffects.push({ x: p.x, y: p.y, tx: target.x, ty: target.y, born, angle, weapon: currentWeapon });
     socket.emit("attack", { targetId: target.id });
@@ -946,8 +946,8 @@ function loop() {
   if (p) {
     if (!localPrediction) localPrediction = { x: p.x, y: p.y };
     if (hasInput && dt > 0) {
-      if (dx < -0.001) facing = -1;
-      else if (dx > 0.001) facing = 1;
+      if (dx < -0.001) facing = 1;
+      else if (dx > 0.001) facing = -1;
       const travelled = advanceLocalPrediction(state.map, dx * LOCAL_MOVE_SPEED * dt, dy * LOCAL_MOVE_SPEED * dt);
       movingNow = hasInput;
       localWalkDistance += travelled;
@@ -1082,18 +1082,13 @@ function draw() {
     // Dark emerald pixel-meadow inspired by the reference: open play space,
     // layered grass texture, scattered stones and restrained magical light.
     ctx.fillStyle = "#123d32"; ctx.fillRect(0, 0, viewW, viewH);
-    const tile = 12;
-    const startX = -((camX % tile) + tile), startY = -((camY % tile) + tile);
-    for (let y = startY; y < viewH + tile; y += tile) {
-      for (let x = startX; x < viewW + tile; x += tile) {
-        const wx = Math.floor((x + camX) / tile), wy = Math.floor((y + camY) / tile);
-        const n = Math.abs((wx * 37 + wy * 19 + wx * wy * 3) % 13);
-        ctx.fillStyle = n < 3 ? "#174638" : n < 6 ? "#194b3b" : n < 9 ? "#153f34" : "#1b4a3b";
-        ctx.globalAlpha = .58;
-        ctx.fillRect(x, y, tile - 1, tile - 1);
-      }
-    }
-    ctx.globalAlpha = 1;
+    // Smooth, uninterrupted grass floor. No repeating tile edges or runic grid.
+    // Sparse world-space foliage below supplies natural detail without visual chatter.
+    const meadowShade = ctx.createRadialGradient(viewW * .5, viewH * .48, 40, viewW * .5, viewH * .48, Math.max(viewW, viewH) * .8);
+    meadowShade.addColorStop(0, "rgba(44,103,70,.16)");
+    meadowShade.addColorStop(1, "rgba(4,25,22,.10)");
+    ctx.fillStyle = meadowShade;
+    ctx.fillRect(0, 0, viewW, viewH);
     // Soft pools of green light are fixed to world coordinates, not screen space.
     for (const w of forestWisps) {
       const q = pos(w);
@@ -1291,7 +1286,7 @@ function draw() {
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
     const walking = isMe ? movingNow : false;
     const walkDistance = isMe ? localWalkDistance : 0;
-    const walkFrame = walking ? (performance.now() / 145) % HERO_WALK_FRAME_COUNT : 0;
+    const walkFrame = walking ? (performance.now() / 190) % HERO_WALK_FRAME_COUNT : 0;
     // Keep the mascot compact relative to enemies and scale it gently with the viewport.
     const heroWidth = Math.max(24, Math.min(30, viewW * 0.04));
     const heroDrawWidth = heroWidth * 1.08;
@@ -1309,7 +1304,7 @@ function draw() {
       heroWidth,
       walkFrame,
       heldWeapon,
-      isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? -1 : 1) : (visual.facing || 1)),
+      isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? 1 : -1) : (visual.facing || 1)),
       isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null
     );
 
