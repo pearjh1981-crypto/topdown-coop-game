@@ -1216,3 +1216,125 @@ body.map-ruins{background:#514b58!important;background-image:radial-gradient(ell
   #lobby #authPanel .authButtons{gap:8px;margin-top:17px}
   #lobby #authPanel .authButtons button{min-height:46px;font-size:13px}
 }
+
+
+/* Pixel-inspired ENDLESS HUNTER combat HUD (compact for 5-player co-op). */
+#game .bossHud{
+  z-index:14;top:calc(9px + env(safe-area-inset-top));left:50%;
+  transform:translateX(-50%);width:min(470px,calc(100% - 158px));
+  display:grid;gap:4px;pointer-events:none;
+}
+#game .runTopPlate{
+  min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;gap:8px;padding:6px 9px;
+  border:2px solid #8d7bd8;border-radius:10px;
+  background:linear-gradient(180deg,#253043f2,#111a2af2);
+  box-shadow:0 3px 0 #080d18,0 5px 14px #0008;
+  color:#f5f0ff;font-family:ui-monospace,Consolas,monospace;
+}
+#game .runMapBadge,#game .runClockBadge,#game .runPartyBadge{min-width:0;display:grid;gap:1px}
+#game .runMapBadge small,#game .runClockBadge small,#game .runPartyBadge small{
+  color:#b8a9f3;font-size:8px;letter-spacing:1.1px;font-weight:900;line-height:1.1
+}
+#game .runMapBadge b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dcf3ce;font-size:12px}
+#game .runClockBadge{padding:0 9px;border-left:1px solid #c0b6e955;border-right:1px solid #c0b6e955;text-align:center}
+#game .runClockBadge b{font-size:17px;line-height:1.05;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#fff}
+#game .runPartyBadge{text-align:center}
+#game .runPartyBadge b{font-size:12px;color:#ffe39a;white-space:nowrap}
+#game .survivalTimer{
+  display:flex;align-items:center;gap:9px;min-width:0;padding:4px 8px;
+  border:1px solid #a38ce0;border-radius:7px;background:#101a2be8;color:#e9e4ff;
+  box-shadow:0 3px 8px #0007;text-align:left;
+}
+#game .survivalTimer span{flex:0 0 auto;margin:0;font:800 9px ui-monospace,Consolas,monospace;color:#d9ccff;white-space:nowrap}
+#game .survivalTimerTrack{flex:1;min-width:18px;height:5px;border:0;border-radius:5px;background:#3c3652}
+#game #survivalTimerFill{background:linear-gradient(90deg,#7c69d8,#c8b2ff)}
+#game .bossHealthPanel{padding:5px 9px;border:1px solid #e26b78;border-radius:7px;background:#291820f2}
+#game .bossHealthPanel>div:first-child{font:800 10px ui-monospace,Consolas,monospace}
+#game .bossHealthTrack{height:7px;border:0}
+#game .runCurrencyHud{
+  position:absolute;z-index:16;top:calc(10px + env(safe-area-inset-top));right:62px;
+  display:grid;gap:1px;min-width:62px;padding:5px 8px;
+  border:1px solid #b49a5d;border-radius:8px;background:#121b26eF;
+  color:#ffe39a;box-shadow:0 3px 10px #0007;font-family:ui-monospace,Consolas,monospace;
+  pointer-events:none;text-align:right;
+}
+#game .runCurrencyHud small{font-size:7px;letter-spacing:1px;color:#d5c18e;font-weight:900}
+#game .runCurrencyHud b{font-size:12px;white-space:nowrap}
+#game .gameMenuButton{left:10px;right:auto;top:10px;width:40px;height:40px;border:1px solid #9a8bd4;border-radius:8px;background:#121b29ed}
+#game .gameMenuPanel{left:10px;right:auto;top:58px}
+#game .playerHealthHud{
+  left:14px;right:auto;top:auto;bottom:132px;width:clamp(150px,23vw,218px);
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;
+  padding:7px 9px;border:1px solid #85bba0;border-radius:8px;
+  background:linear-gradient(180deg,#142b2beF,#0c191feF);color:#f1ffe9;
+  box-shadow:0 3px 0 #071014,0 4px 12px #0008;font:800 10px ui-monospace,Consolas,monospace;
+}
+#game .playerHealthHeading{display:flex;align-items:center;gap:6px;min-width:0}
+#game .playerHealthHeading span{padding:2px 4px;border-radius:3px;background:#315c55;color:#baf4d8;font-size:8px}
+#game .playerHealthHeading b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e8f8e9;font-size:10px}
+#game .playerHealthHud>b{color:#fff;font-size:10px;font-variant-numeric:tabular-nums}
+#game .playerHealthHud i{grid-column:1/-1;height:7px;border:1px solid #8d9f8d;background:#3a2528}
+#game .playerHealthHud em{background:linear-gradient(90deg,#3caf8b,#a3f17b)}
+#game .teamHealthHud{
+  left:14px;right:auto;top:auto;bottom:190px;width:clamp(150px,27vw,254px);
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+}
+#game .teamHpRow{
+  min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:2px 5px;
+  padding:4px 6px;border:1px solid #668d9b;border-radius:5px;
+  background:#101e2ceF;color:#e3f1ff;font:800 8px ui-monospace,Consolas,monospace;
+}
+#game .teamHpRow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#game .teamHpRow b{font-size:8px;font-variant-numeric:tabular-nums;color:#c9e5ff}
+#game .teamHpRow i{height:4px;border:0;background:#283e50}
+#game .teamHpRow em{background:linear-gradient(90deg,#438cd5,#9bd5ff)}
+#game .weaponHud{
+  position:absolute;z-index:12;right:16px;bottom:20px;
+  display:flex;align-items:center;gap:8px;min-width:116px;max-width:190px;
+  padding:7px 10px;border:1px solid #8a7be0;border-radius:9px;
+  background:linear-gradient(180deg,#202844ed,#101827ed);color:#f7f1ff;
+  box-shadow:0 3px 0 #080d18,0 5px 12px #0008;pointer-events:none;
+}
+#game .weaponHudIcon{
+  flex:0 0 35px;width:35px;height:35px;display:grid;place-items:center;
+  border:1px solid #ab9af3;border-radius:50%;background:#34275d;color:#e4d9ff;
+  font-size:21px;text-shadow:0 0 10px #a99aff;
+}
+#game .weaponHud>div:last-child{min-width:0;display:grid;gap:2px}
+#game .weaponHud small{color:#b7a5f3;font:900 7px ui-monospace,Consolas,monospace;letter-spacing:.7px;white-space:nowrap}
+#game .weaponHud b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:10px}
+#game .mobileControls{z-index:8}
+#game .stick{border:2px solid #93c1a8;background:#132a2bcc;box-shadow:0 3px 12px #0008}
+#game .stick #knob{background:linear-gradient(145deg,#d8f3c3,#81bd8c);border:1px solid #e9ffdf}
+#game .miniMapWrap{display:none!important}
+@media(max-width:650px){
+  #game .bossHud{top:calc(7px + env(safe-area-inset-top));width:calc(100% - 150px);gap:3px}
+  #game .runTopPlate{gap:5px;padding:5px 6px;border-radius:8px}
+  #game .runMapBadge small,#game .runClockBadge small,#game .runPartyBadge small{font-size:6px}
+  #game .runMapBadge b{font-size:9px}
+  #game .runClockBadge{padding:0 6px}
+  #game .runClockBadge b{font-size:14px}
+  #game .runPartyBadge b{font-size:9px}
+  #game .survivalTimer{gap:5px;padding:3px 6px}
+  #game .survivalTimer span{font-size:7px}
+  #game .runCurrencyHud{top:calc(8px + env(safe-area-inset-top));right:54px;min-width:52px;padding:4px 6px}
+  #game .runCurrencyHud small{font-size:6px}
+  #game .runCurrencyHud b{font-size:10px}
+  #game .gameMenuButton{left:7px;right:auto;top:7px;width:38px;height:38px;min-width:38px;min-height:38px}
+  #game .gameMenuPanel{left:7px;right:auto;top:51px}
+  #game .teamHealthHud{left:8px;bottom:184px;width:clamp(140px,46vw,205px);gap:3px}
+  #game .playerHealthHud{left:8px;bottom:128px;width:clamp(140px,43vw,188px);padding:6px 7px}
+  #game .weaponHud{right:10px;bottom:16px;min-width:104px;max-width:150px;padding:6px 8px;gap:6px}
+  #game .weaponHudIcon{width:31px;height:31px;flex-basis:31px;font-size:18px}
+  #game .weaponHud b{font-size:9px}
+  #game .mobileControls{left:8px;bottom:calc(10px + env(safe-area-inset-bottom));width:108px;height:108px}
+  #game .mobileControls .stick{width:100px;height:100px}
+}
+@media(max-width:370px){
+  #game .bossHud{width:calc(100% - 138px)}
+  #game .runPartyBadge{display:none}
+  #game .teamHealthHud{grid-template-columns:minmax(0,1fr);bottom:178px;width:142px}
+  #game .teamHpRow{grid-template-columns:minmax(0,1fr) auto}
+  #game .weaponHud{right:7px;min-width:98px}
+}
