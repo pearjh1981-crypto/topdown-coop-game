@@ -227,9 +227,9 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   // Hand/weapon held at a stable local anchor; weapon and hero mirror together.
   const selectedWeaponArt = getFlatWeaponArt(weapon);
   if (selectedWeaponArt && selectedWeaponArt.width > 0 && selectedWeaponArt.height > 0) {
-    const weaponSize = weapon === "bow" ? { x: 12, y: 19, w: 36, h: 52 }
-      : weapon === "sword" ? { x: 9, y: 13, w: 48, h: 52 }
-      : { x: 10, y: 12, w: 44, h: 56 };
+    const weaponSize = weapon === "bow" ? { x: 12, y: 19, w: 61.2, h: 88.4 }
+      : weapon === "sword" ? { x: 9, y: 13, w: 81.6, h: 88.4 }
+      : { x: 10, y: 12, w: 74.8, h: 95.2 };
     if (weapon === "bow") {
       ctx.drawImage(getTransparentBowArt(selectedWeaponArt), weaponSize.x - weaponSize.w * 0.1, weaponSize.y - weaponSize.h * 0.1, weaponSize.w * 1.2, weaponSize.h * 1.2);
     } else {
@@ -313,9 +313,9 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   const held = getFlatWeaponArt(weapon);
   if (held && held.width > 0 && held.height > 0) {
     const layouts = {
-      sword: { w: drawWidth * 0.60, h: drawHeight * 0.84, anchorY: 0.84, angle: -0.10 },
-      staff: { w: drawWidth * 0.456, h: drawHeight * 0.984, anchorY: 0.88, angle: -0.035 },
-      bow: { w: drawWidth * 0.48, h: drawHeight * 0.72, anchorY: 0.52, angle: 0.08 }
+      sword: { w: drawWidth * 1.02, h: drawHeight * 1.428, anchorY: 0.84, angle: -0.10 },
+      staff: { w: drawWidth * 0.7752, h: drawHeight * 1.6728, anchorY: 0.88, angle: -0.035 },
+      bow: { w: drawWidth * 0.816, h: drawHeight * 1.224, anchorY: 0.52, angle: 0.08 }
     };
     const layout = layouts[weapon] || layouts.staff;
     const image = held;
