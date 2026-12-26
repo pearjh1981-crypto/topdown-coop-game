@@ -555,30 +555,37 @@ app.post("/api/redeem", requireDatabase, requireAccount, async (req,res)=>{
   finally{client.release();}
 });
 
-app.post("/api/gacha/draw", requireDatabase, requireAccount, async (req,res) => {
-  const count=Number(req.body.count);
-  if (![1,10].includes(count)) return res.status(400).json({ok:false,error:"1회 또는 10회 뽑기만 할 수 있어요."});
-  const cost=count*100, client=await pool.connect();
-  try {
+app.post("/api/gacha/draw", requireDatabase, requireAccount, async (_req,res) => {
+  return res.status(400).json({ok:false,error:"기존 무작위 뽑기는 종료됐어요. 신화 무기는 원하는 종류를 선택해 구매해 주세요."});
+});
+app.post("/api/gacha/mythic", requireDatabase, requireAccount, async (req,res) => {
+  const itemKey=String(req.body.itemKey||"");
+  const mythics={
+    mythic_bow:{name:"신의 은총",description:"리볼버 외형 · 기존 활 공격 방식"},
+    mythic_sword:{name:"신의 심판",description:"검 · 성스러운 기둥"},
+    mythic_staff:{name:"신의 가호",description:"지팡이 · 생명의 빛"}
+  };
+  const item=mythics[itemKey];
+  if(!item) return res.status(400).json({ok:false,error:"신화 무기를 선택해 주세요."});
+  const cost=1000,client=await pool.connect();
+  try{
     await client.query("BEGIN");
-    const found=await client.query("SELECT gems,weapon_effects,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const found=await client.query("SELECT gems,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
     const row=found.rows[0];
     if(!row){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"캐릭터 정보를 찾지 못했어요."});}
+    const owned=await client.query("SELECT id FROM account_inventory WHERE account_id=$1 AND item_type='weapon' AND item_key=$2 LIMIT 1",[req.account.id,itemKey]);
+    if(owned.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"이미 보유한 신화 무기예요."});}
     const betaUnlimited=Boolean(row.beta_unlimited);
     if(!betaUnlimited&&Number(row.gems)<cost){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"보석이 부족해요."});}
-    const progress=normalizeWeaponProgress(row.weapon_effects),rewards=[];
-    for(let i=0;i<count;i++){
-      const roll=Math.random(),rarity=roll<.05?"rare":roll<.25?"uncommon":"common";
-      const weapon=STARTER_WEAPONS[Math.floor(Math.random()*STARTER_WEAPONS.length)];
-      const amount=rarity==="rare"?10:rarity==="uncommon"?5:3;
-      progress[weapon].materials=betaUnlimited?MAX_RESOURCE_BALANCE:progress[weapon].materials+amount;
-      rewards.push({rarity,weapon,materials:amount,label:({sword:"검",staff:"마법 지팡이",bow:"활"})[weapon]+" 강화 재료 "+amount+"개"});
-    }
     const gems=betaUnlimited?MAX_RESOURCE_BALANCE:Number(row.gems)-cost;
-    await client.query("UPDATE account_progress SET gems=$1,weapon_effects=$2::jsonb,updated_at=NOW() WHERE account_id=$3",[gems,JSON.stringify(progress),req.account.id]);
+    await client.query("UPDATE account_progress SET gems=$1,updated_at=NOW() WHERE account_id=$2",[gems,req.account.id]);
+    const inserted=await client.query(
+      "INSERT INTO account_inventory(account_id,item_type,item_key,rarity,item_data) VALUES($1,'weapon',$2,'mythic',$3::jsonb) RETURNING id",
+      [req.account.id,itemKey,JSON.stringify({name:item.name,description:item.description,source:"mythic_choice"})]
+    );
     await client.query("COMMIT");
-    res.json({ok:true,count,cost,gems,rewards,weaponProgress:progress,betaUnlimited});
-  }catch(err){await client.query("ROLLBACK");console.error("Gacha error:",err.message);res.status(500).json({ok:false,error:"뽑기를 완료하지 못했어요."});}
+    res.json({ok:true,cost,gems,item:{id:String(inserted.rows[0].id),key:itemKey,name:item.name,description:item.description,rarity:"mythic"},betaUnlimited});
+  }catch(err){await client.query("ROLLBACK");console.error("Mythic purchase error:",err.message);res.status(500).json({ok:false,error:"신화 무기를 지급하지 못했어요."});}
   finally{client.release();}
 });
 app.post("/api/admin/coupons", requireDatabase, async (req,res) => {
