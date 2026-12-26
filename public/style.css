@@ -2271,3 +2271,22 @@ body.itemPopupOpen{overflow:hidden}
   border-color:var(--popup-line)!important;
   color:var(--popup-ink)!important;
 }
+
+
+/* Final override: force the equipment weapon detail modal and its footer to the warm skin palette. */
+#equipmentScreen #itemDetail .itemDetailDialog{
+  background:linear-gradient(155deg,#f5d8c5 0%,#e8bda3 58%,#d9a88b 100%)!important;
+  border:2px solid #a97559!important;
+  color:#4b3026!important;
+}
+#equipmentScreen #itemDetail .itemDetailDialog .itemDetailActions{
+  background:linear-gradient(180deg,transparent 0%,rgba(217,168,139,.98) 35%)!important;
+}
+
+/* One typeface across every HTML interface element, including older screen-specific overrides. */
+#app#app *{
+  font-family:Nunito,'Noto Sans KR',sans-serif!important;
+}
+#app#app *::placeholder{
+  font-family:Nunito,'Noto Sans KR',sans-serif!important;
+}
