@@ -2601,6 +2601,8 @@ function renderMythicWeaponPicker(){
   const owned=inventoryItems.weapon.filter(item=>MYTHIC_WEAPON_INFO[item.key]);
   const openButton=$("openMythicWeaponPicker");
   if(openButton)openButton.hidden=owned.length===0;
+  const toolbar=document.querySelector("#equipmentScreen .mythicPickerToolbar");
+  if(toolbar)toolbar.hidden=owned.length===0;
   const options=$("mythicWeaponPickerOptions");
   if(!options)return;
   options.innerHTML=owned.map(item=>{
