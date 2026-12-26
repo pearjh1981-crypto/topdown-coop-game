@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Noto+Sans+KR:wght@400;600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap');
 *{box-sizing:border-box}
 body{margin:0;background:#10172b;color:#f5f7ff;font-family:Nunito,'Noto Sans KR',sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 50% 0%,#29365c 0,transparent 55%)}
 #app{max-width:1050px;margin:auto;padding:22px}
@@ -6529,3 +6529,275 @@ body{
   #app .forgeActions .forgeResetButton,
   #app .forgeActions .forgeTranscendButton{min-width:0}
 }
+
+
+/* Unified Noto Sans KR typography across every screen, popup and control. */
+html,body,body *,#app,#app *,#modeSelect,#modeSelect *{
+  font-family:"Noto Sans KR",sans-serif!important;
+}
+
+/* Warm, moderately bright adventurer palette: keep the forest artwork untouched. */
+body{
+  background-color:#c9957d!important;
+  background-image:
+    radial-gradient(ellipse at 50% 0%,rgba(255,234,218,.38),transparent 54%),
+    linear-gradient(145deg,#d5a58d 0%,#c28d76 58%,#ad7765 100%)!important;
+}
+
+/* Home profile/name plate, map plaque and play button. */
+#homeScreen .homeTop{
+  background:linear-gradient(145deg,#f0d5c5,#e0b9a2)!important;
+  border:2px solid #ae795f!important;
+  box-shadow:0 4px 0 #98644f,0 8px 18px rgba(65,34,24,.16),inset 0 1px #fff8f0!important;
+}
+#homeScreen .homeAvatar{
+  background:linear-gradient(145deg,#f3dfd3,#d5a58b)!important;
+  border-color:#ad795e!important;
+}
+#homeScreen .homeProfile small{color:#895b47!important}
+#homeScreen .homeProfile b,#homeScreen #homeUsername{color:#56372c!important}
+#homeScreen .homeResources span{
+  background:linear-gradient(145deg,#f3dfd2,#dfb99f)!important;
+  border:1px solid #b7856b!important;
+  color:#58392c!important;
+  box-shadow:inset 0 1px #fff8f1,0 2px 4px rgba(70,37,27,.1)!important;
+}
+#homeScreen .homeResources b{color:#56372c!important}
+#homeScreen .homeTopSettings{
+  background:linear-gradient(145deg,#efd5c4,#d9ad94)!important;
+  border:1px solid #ae795f!important;color:#56372c!important;
+}
+#homeScreen>.popupMapPicker{
+  background:
+    repeating-linear-gradient(0deg,rgba(154,98,68,.035) 0 2px,transparent 2px 9px),
+    linear-gradient(145deg,#f3dfd2,#e3bda5)!important;
+  border:2px solid #ad795e!important;
+  box-shadow:0 4px 0 #946049,0 8px 16px rgba(68,35,26,.15),inset 0 1px #fff8f0!important;
+}
+#homeScreen>.popupMapPicker :where(b,strong){color:#56372c!important}
+#homeScreen>.popupMapPicker :where(small,p){color:#805943!important}
+#homeScreen .homeStart{
+  background:linear-gradient(145deg,#d18b70,#b96654)!important;
+  border:3px solid #965741!important;
+  box-shadow:inset 0 2px rgba(255,242,226,.4),0 4px 0 #7f4438!important;
+  color:#fff2e8!important;text-shadow:0 1px 2px rgba(77,36,28,.28)!important;
+}
+#homeScreen .homeStart b,#homeScreen .homeStart small{color:#fff2e8!important}
+
+/* The forge stat sheet and choice tiles use the same muted peach parchment. */
+#forgeScreen .forgeWeaponCard,#forgeScreen .forgeChoicePanel{
+  background:linear-gradient(145deg,#f0d8ca,#dfb7a0)!important;
+  border:1px solid #ae795f!important;
+  color:#55372b!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.58),0 4px 10px rgba(78,42,30,.13)!important;
+}
+#forgeScreen .forgeWeaponCard :is(b,small,strong,span),
+#forgeScreen .forgeChoicePanel h3{color:#55372b!important}
+#forgeScreen .forgeWeaponStats>div{
+  background:linear-gradient(145deg,#f6e5da,#e7c5b1)!important;
+  border:1px solid #c18d72!important;
+  color:#58392e!important;
+}
+#forgeScreen .forgeWeaponStats>div :is(small,b){color:#58392e!important}
+#forgeScreen .forgeResourceLine{
+  background:rgba(157,94,68,.10)!important;
+  border:1px solid rgba(158,98,71,.32)!important;
+  border-radius:9px;padding:8px;
+}
+#forgeScreen .forgeResourceLine :is(b,small){color:#624031!important}
+#forgeScreen .forgeStatChoice{
+  background:linear-gradient(145deg,#f4e1d5,#e2b99f)!important;
+  border:1px solid #b98265!important;
+  color:#56372b!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.65),0 2px 4px rgba(81,42,29,.1)!important;
+}
+#forgeScreen .forgeStatChoice :is(b,small){color:#56372b!important}
+#forgeScreen .forgeStatChoice.selected{
+  background:linear-gradient(145deg,#c9876c,#ae6653)!important;
+  border-color:#8e4e3d!important;color:#fff1e6!important;
+  box-shadow:0 3px 0 #834538,inset 0 1px rgba(255,255,255,.25)!important;
+}
+#forgeScreen .forgeStatChoice.selected :is(b,small){color:#fff1e6!important}
+#forgeScreen .forgeNotice,#forgeScreen .forgeMessage{
+  background:linear-gradient(145deg,#f1d9cb,#dfb69f)!important;
+  border:1px solid #b78064!important;color:#56372b!important;
+}
+#forgeScreen .forgeIntro{color:#76513f!important}
+
+/* In-game menu popup: muted skin leather, cream sections and dark readable type. */
+#game #gameMenuPanel{
+  background:
+    repeating-linear-gradient(115deg,rgba(151,91,64,.035) 0 2px,transparent 2px 10px),
+    linear-gradient(145deg,#edcfbf,#d8ac95 72%,#c9947b)!important;
+  border:2px solid #9c654e!important;
+  color:#54362b!important;
+  box-shadow:0 12px 28px rgba(36,18,14,.32),inset 0 1px rgba(255,248,240,.55)!important;
+}
+#game .gameMenuHeader{
+  color:#56382d!important;
+  border-bottom:1px solid rgba(119,69,49,.28);
+  padding-bottom:8px;
+}
+#game .gameMenuHeader>b{color:#56382d!important}
+#game .gameMenuHeader button{
+  background:linear-gradient(145deg,#f3ded2,#dcb29a)!important;
+  border:1px solid #ad795f!important;color:#57382d!important;
+}
+#game .gameMenuSection{border-top:1px solid rgba(124,72,52,.28)!important}
+#game .gameMenuSection h3{color:#764a37!important}
+#game .menuEquipItem,#game .menuPartyPlayer{
+  background:linear-gradient(145deg,#f4e0d4,#e2bfaa)!important;
+  border:1px solid #bd8b70!important;
+  color:#55372b!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.5)!important;
+}
+#game .menuEquipItem :is(span,b),#game .menuPartyPlayer :is(span,b,small){
+  color:#55372b!important;text-shadow:none!important;
+}
+#game .menuLeaveButton{
+  background:linear-gradient(145deg,#c8836a,#ad594c)!important;
+  border:1px solid #8d493d!important;color:#fff1e7!important;
+  box-shadow:0 3px 0 #7d4036,inset 0 1px rgba(255,255,255,.25)!important;
+}
+
+/* Game mode popup is lighter without becoming pale or losing contrast. */
+#modeSelect.modeSelectOverlay:before{background:rgba(45,25,20,.68)!important}
+#modeSelect .modeDialog{
+  background:
+    repeating-linear-gradient(115deg,rgba(138,78,55,.04) 0 2px,transparent 2px 10px),
+    linear-gradient(145deg,#e4bda8,#d19a80 62%,#c08770)!important;
+  border:3px solid #895640!important;
+  color:#56372b!important;
+  box-shadow:0 7px 0 #754633,0 18px 34px rgba(35,17,13,.34),inset 0 1px rgba(255,249,241,.42)!important;
+}
+#modeSelect .modeDialog :is(h2,p,small,b,strong,span,label){
+  color:#56372b!important;text-shadow:none!important;
+}
+#modeSelect .modeDialog button{
+  background:linear-gradient(145deg,#f1ded3,#dfb9a3)!important;
+  border:1px solid #a87158!important;color:#59392d!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.6),0 2px 0 rgba(112,65,45,.42)!important;
+}
+#modeSelect .modeDialog .modeCard{
+  background:linear-gradient(145deg,#f3e0d5,#e0bda7)!important;
+  border:1px solid #a96f57!important;color:#59392d!important;
+}
+#modeSelect .modeDialog .modeCard small{color:#80543f!important}
+#modeSelect .modeDialog input{
+  background:linear-gradient(145deg,#f8e9e0,#e8c9b8)!important;
+  color:#56372b!important;border:1px solid #b47c63!important;
+}
+
+/* Rarity tint is applied only to the artwork holder inside the inventory list.
+   Equipped slots deliberately retain their existing neutral backpack color. */
+#equipmentScreen .inventoryItem.weaponInventoryItem{
+  background:linear-gradient(145deg,#f0d8ca,#e3bfaa)!important;
+  border-color:#bc8a70!important;color:#56382d!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem :is(.weaponItemName,.weaponItemRarity){
+  color:#56382d!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt{
+  border:1px solid #aab0b9!important;
+  background:linear-gradient(145deg,#9299a2,#6d7580)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.44),0 2px 4px rgba(45,48,54,.18)!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-mythic .weaponCardArt{
+  border:1px solid #e6a0a1!important;
+  background:linear-gradient(145deg,#c96a70,#923d49)!important;
+  box-shadow:inset 0 1px rgba(255,239,231,.42),0 2px 5px rgba(91,30,38,.2)!important;
+}
+#equipmentScreen .equipSlot.weaponInventoryItem,
+#equipmentScreen .equipSlot.weaponInventoryItem[class*="rarity-"]{
+  background:linear-gradient(145deg,#e7bfaa,#d4a58c)!important;
+  border-color:#ad775e!important;color:#56382d!important;
+}
+#equipmentScreen .equipSlot .weaponCardArt{
+  background:linear-gradient(145deg,#e9c8b5,#d8ae95)!important;
+  border-color:#b8866d!important;
+}
+
+/* Dedicated owned-mythic picker, separate from the equipment slots. */
+#equipmentScreen .mythicPickerToolbar[hidden]{display:none!important}
+#equipmentScreen .mythicPickerToolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:9px;
+  margin:10px 0;padding:8px 10px;
+  border:1px solid #bd8c72;border-radius:11px;
+  background:linear-gradient(145deg,#f0d8ca,#dfb7a0);
+}
+#equipmentScreen .mythicPickerToolbar small{color:#77513e!important;font-size:10px}
+#equipmentScreen #openMythicWeaponPicker{
+  flex:0 0 auto;padding:9px 12px;
+  border:1px solid #924c45!important;border-radius:9px;
+  background:linear-gradient(145deg,#c96b70,#993d4a)!important;
+  color:#fff2e9!important;font-size:11px;font-weight:800;
+  box-shadow:0 2px 0 #71353c,inset 0 1px rgba(255,255,255,.3)!important;
+}
+#equipmentScreen #openMythicWeaponPicker[hidden]{display:none!important}
+#equipmentScreen .mythicWeaponPicker[hidden]{display:none!important}
+#equipmentScreen .mythicWeaponPicker{
+  position:fixed;z-index:1600;inset:0;
+  display:grid;place-items:center;padding:16px;
+  background:rgba(42,24,19,.72);backdrop-filter:blur(4px);
+}
+#equipmentScreen .mythicWeaponPickerDialog{
+  width:min(100%,440px);max-height:min(78dvh,620px);overflow:auto;
+  padding:16px;border:2px solid #9e654e;border-radius:18px;
+  background:linear-gradient(145deg,#f1d9cc,#dfb69f);
+  color:#55372b;
+  box-shadow:0 12px 34px rgba(33,16,12,.38),inset 0 1px rgba(255,255,255,.6);
+}
+#equipmentScreen .mythicWeaponPickerHeader{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-bottom:10px;border-bottom:1px solid rgba(133,78,57,.3);
+}
+#equipmentScreen .mythicWeaponPickerHeader small{
+  color:#95644e!important;font-size:9px;font-weight:800;letter-spacing:1.4px;
+}
+#equipmentScreen .mythicWeaponPickerHeader h3{
+  margin:3px 0 0;color:#55372b!important;font-size:18px;
+}
+#equipmentScreen #closeMythicWeaponPicker{
+  width:34px;height:34px;padding:0;border-radius:9px;
+  background:linear-gradient(145deg,#f1ded3,#dcb29a)!important;
+  color:#56382d!important;border:1px solid #b27b61!important;font-size:20px;
+}
+#equipmentScreen .mythicWeaponPickerDialog>p{
+  color:#76513f!important;font-size:11px;
+}
+#equipmentScreen .mythicWeaponPickerOptions{display:grid;gap:8px}
+#equipmentScreen .mythicWeaponOption{
+  display:flex;align-items:center;gap:10px;width:100%;min-width:0;
+  padding:9px;border:1px solid #bb856b!important;border-radius:12px;
+  background:linear-gradient(145deg,#f5e3d8,#e4c1ac)!important;
+  color:#56382d!important;text-align:left;
+}
+#equipmentScreen .mythicWeaponOption .weaponCardArt{
+  flex:0 0 48px;width:48px;height:48px;
+  border:1px solid #df9b9e!important;border-radius:9px;
+  background:linear-gradient(145deg,#c96a70,#923d49)!important;
+}
+#equipmentScreen .mythicWeaponOption .weaponCardArt img{max-width:42px;max-height:42px;object-fit:contain}
+#equipmentScreen .mythicWeaponOptionInfo{display:grid;gap:3px;flex:1;min-width:0}
+#equipmentScreen .mythicWeaponOptionInfo b{color:#56382d!important;font-size:12px}
+#equipmentScreen .mythicWeaponOptionInfo small{color:#815741!important;font-size:9px}
+#equipmentScreen .mythicWeaponOption>strong{color:#7a4939!important;font-size:10px;white-space:nowrap}
+#equipmentScreen .mythicWeaponOption.selected{
+  border-color:#8d4a43!important;box-shadow:0 0 0 2px rgba(163,70,72,.18)!important;
+  background:linear-gradient(145deg,#efd0c1,#d9a58e)!important;
+}
+#equipmentScreen .mythicWeaponOption:disabled{opacity:.68}
+#equipmentScreen .mythicWeaponPickerMessage{
+  padding:9px;border:1px solid #b47b62;border-radius:9px;
+  background:#eed2c2;color:#593a2e!important;font-size:11px;
+}
+@media(max-width:420px){
+  #equipmentScreen .mythicPickerToolbar{align-items:flex-start;flex-direction:column}
+  #equipmentScreen #openMythicWeaponPicker{width:100%}
+}
+
+/* Keep item labels and all other app copy on the same font. */
+#equipmentScreen .inventoryItem,#equipmentScreen .equipSlot,
+#game .gameMenuPanel,#modeSelect .modeDialog,
+#forgeScreen .forgeWeaponCard,#forgeScreen .forgeChoicePanel,
+button,input,select,textarea{font-family:"Noto Sans KR",sans-serif!important;}

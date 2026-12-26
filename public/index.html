@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ENDLESS HUNTER</title>
-<link rel="stylesheet" href="/style.css?v=141">
+<link rel="stylesheet" href="/style.css?v=142">
 </head>
 <body>
 <div id="app">
@@ -60,7 +60,16 @@
   </div>
   <div class="inventoryHead"><h3>보유 아이템</h3><span id="inventoryCategory">장비</span></div>
   <div class="inventoryTabs"><button class="inventoryTab active" data-category="weapon">장비</button><button class="inventoryTab" data-category="armor">갑옷</button><button class="inventoryTab" data-category="rune">룬</button></div>
+  <div class="mythicPickerToolbar"><button id="openMythicWeaponPicker" type="button" hidden>신화 무기 선택</button><small>보유한 신화 무기 중 이번 모험에 사용할 무기를 고를 수 있어.</small></div>
   <div id="inventoryList" class="inventoryList"></div>
+  <div id="mythicWeaponPicker" class="mythicWeaponPicker" hidden>
+    <div class="mythicWeaponPickerDialog" role="dialog" aria-modal="true" aria-labelledby="mythicWeaponPickerTitle">
+      <div class="mythicWeaponPickerHeader"><div><small>DIVINE ARMORY</small><h3 id="mythicWeaponPickerTitle">신화 무기 선택</h3></div><button id="closeMythicWeaponPicker" type="button" aria-label="닫기">×</button></div>
+      <p>이번 모험에서 사용할 신화 무기를 선택해 줘.</p>
+      <div id="mythicWeaponPickerOptions" class="mythicWeaponPickerOptions"></div>
+      <p id="mythicWeaponPickerMessage" class="mythicWeaponPickerMessage" role="status" hidden></p>
+    </div>
+  </div>
   <section id="itemDetail" class="itemDetail" aria-live="polite" hidden>
     <div class="itemDetailDialog" role="dialog" aria-modal="true" aria-labelledby="itemDetailName">
       <button id="itemDetailClose" class="itemDetailClose" type="button" aria-label="닫기">×</button>
@@ -201,6 +210,6 @@
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/hero-sprite-assets.js?v=90"></script>
-<script src="/game.js?v=141"></script>
+<script src="/game.js?v=142"></script>
 </body>
 </html>
