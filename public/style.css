@@ -5913,3 +5913,94 @@ body{background-color:#f0d0ba;color:var(--ui-ink);background-image:radial-gradie
   background:rgba(230,185,156,.86)!important;
 }
 #game .defeatBanner{color:#4b3024!important;text-shadow:none!important}
+
+
+/* Skin-tone pass for remaining compact HUD plates, alerts and modal backdrops. */
+#app .online,
+#game .stat,
+#game .member,
+#game .bossAnnouncement,
+#game .bossLootNotice,
+#game .gameMenuButton,
+#game .gameMenuHeader button,
+#game .gameExitButton,
+#game .teamHpRow i,
+#equipmentScreen .weaponUpgradeInline,
+#equipmentScreen .upgradeInlineChoice,
+#equipmentScreen .itemDetail,
+#shopScreen .shopExtraActions button,
+#shopScreen .smallModalCard,
+#shopScreen .smallModalCard input,
+#modeSelect .modeSelectOverlay:before,
+#app .smallModal,
+#app .upgradeModal{
+  background:linear-gradient(145deg,#f8e5d7,#e6b997)!important;
+  border-color:#c38e6e!important;
+  color:#4b3024!important;
+}
+#game .stat :is(b,small,span),
+#game .member :is(b,small,span),
+#game .bossAnnouncement,
+#game .bossLootNotice,
+#game .gameMenuButton,
+#game .gameMenuHeader button,
+#game .gameExitButton,
+#equipmentScreen .weaponUpgradeInline :is(b,small,p,span),
+#equipmentScreen .upgradeInlineChoice :is(b,small),
+#shopScreen .shopExtraActions button,
+#shopScreen .smallModalCard :is(h3,p,small,b,label){
+  color:#4b3024!important;
+  text-shadow:none!important;
+}
+#equipmentScreen .itemDetail{
+  background:rgba(239,201,173,.72)!important;
+}
+#modeSelect .modeSelectOverlay:before,
+#app .smallModal,
+#app .upgradeModal{
+  background:rgba(220,174,145,.58)!important;
+}
+#game .bossAnnouncement,
+#game .bossLootNotice,
+#game .gameExitButton,
+#game .gameMenuButton,
+#game .gameMenuHeader button{
+  border:1px solid #b98262!important;
+  box-shadow:0 2px 7px rgba(89,53,34,.16)!important;
+}
+#game .teamHpRow i{
+  border:1px solid #bd8d70!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-common,
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-uncommon,
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-rare,
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-epic,
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-legendary,
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-mythic,
+#equipmentScreen .equipSlot.weaponInventoryItem.rarity-common,
+#equipmentScreen .equipSlot.weaponInventoryItem.rarity-uncommon,
+#equipmentScreen .equipSlot.weaponInventoryItem.rarity-rare,
+#equipmentScreen .equipSlot.weaponInventoryItem.rarity-epic,
+#equipmentScreen .equipSlot.weaponInventoryItem.rarity-legendary,
+#equipmentScreen .equipSlot.weaponInventoryItem.rarity-mythic{
+  background:linear-gradient(145deg,#fff0e5,#e7bda1)!important;
+  border-color:#c38e6e!important;
+  color:#4b3024!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem :is(.weaponItemName,.weaponItemRarity),
+#equipmentScreen .equipSlot.weaponInventoryItem :is(.weaponItemName,.weaponItemRarity){
+  color:#4b3024!important;
+  text-shadow:none!important;
+}
+#shopScreen .gachaProduct .gachaProductArt{
+  background:radial-gradient(circle at 50% 40%,#f9e7a9,#e6b991 75%)!important;
+  border:1px solid #c38e6e!important;
+}
+#shopScreen .gachaProduct .gachaProductArt :is(span,b){color:#76502e!important;text-shadow:none!important}
+#homeScreen .homeSideCard,
+#homeScreen .homeSide button,
+#homeScreen .homeBottom button,
+#homeScreen .homeTopSettings{
+  border:1px solid #c38e6e!important;
+  box-shadow:0 2px 8px rgba(89,53,34,.14)!important;
+}
