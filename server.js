@@ -1155,7 +1155,7 @@ io.on("connection", socket => {
           hp: ally.hp, maxHp: ally.maxHp || 10, reviverName: p.name
         });
         message = ally.name + " 부활! (HP " + ally.hp + ")";
-        io.to(r.code).emit("mythicSkillEffect", { kind:"revive", x:ally.x, y:ally.y, targets:[{x:ally.x,y:ally.y}], duration:900 });
+        io.to(r.code).emit("mythicSkillEffect", { kind:"revive", x:ally.x, y:ally.y, targets:[{x:ally.x,y:ally.y}], duration:900, mythicWeapon:"mythic_staff" });
       } else {
         const targets = [];
         for (const ally of r.players.values()) {
