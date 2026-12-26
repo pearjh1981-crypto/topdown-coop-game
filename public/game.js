@@ -850,6 +850,7 @@ function showDefeatScreen() {
   const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
   const seconds = String(elapsed % 60).padStart(2, "0");
   const mePlayer = state.players.find(p => p.id === me);
+  setRarityTheme($("defeatOverlay").querySelector(".defeatResult"),weaponRarityForKey(mePlayer?.weapon));
   $("defeatTime").textContent = minutes + ":" + seconds;
   $("defeatTimeStat").textContent = minutes + ":" + seconds;
   const mapId = state.map === "ruins" ? "ruins" : "forest";
@@ -1839,6 +1840,7 @@ function closeGameMenu() {
 function renderGameMenu() {
   if (!state) return;
   const mePlayer = state.players.find(p => p.id === me);
+  setRarityTheme($("gameMenuPanel"),weaponRarityForKey(mePlayer?.weapon));
   const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활", "starter-armor":"헌 옷",
     "slime-rune":"점액 룬" };
   const label = key => key ? (names[key] || key) : "없음";
@@ -2039,6 +2041,15 @@ function getInventoryItem(id){return Object.values(inventoryItems).flat().find(i
 function slimeRuneArt(){return '<span class="slimeRuneMark" aria-hidden="true"><i></i></span>';}
 function inventoryCardArt(item){return '<span class="weaponCardArt">'+(item.type==="rune"?slimeRuneArt():weaponInventoryImage(item.key))+'</span>';}
 function inventoryRarityClass(value){return ({common:"common",uncommon:"uncommon",rare:"rare",epic:"epic",legendary:"legendary",mythic:"mythic"}[String(value||"common").toLowerCase()]||"common");}
+const rarityThemeClasses=["rarity-common","rarity-uncommon","rarity-rare","rarity-epic","rarity-legendary","rarity-mythic"];
+function setRarityTheme(element,value){
+  if(!element)return;
+  element.classList.remove(...rarityThemeClasses);
+  element.classList.add("rarity-"+inventoryRarityClass(value));
+}
+function weaponRarityForKey(key){
+  return inventoryItems.weapon.find(item=>item.key===key)?.rarity||"common";
+}
 function weaponDetailStats(key){
   const p=clientWeaponProgress()?.[key]||{};
   const base={sword:{damage:2,range:105,cooldown:650},staff:{damage:1,range:260,cooldown:950,area:55},bow:{damage:1,range:500,cooldown:800}}[key];
@@ -2055,6 +2066,7 @@ function renderItemDetail(){
   if(!item){panel.hidden=true;equipButton.disabled=true;upgradeButton.hidden=true;$("weaponUpgradeInline").hidden=true;return;}
   const info=itemDetails[item.key]||{stats:"희귀도: "+(item.rarity||"일반"),skill:item.itemData?.skill||"등록된 스킬 설명이 없어."};
   const isWeapon=item.type==="weapon",rarity=inventoryRarityClass(item.rarity);
+  setRarityTheme($("itemDetail").querySelector(".itemDetailDialog"),item.rarity);
   $("itemDetailArt").innerHTML=inventoryCardArt(item);
   $("itemDetailName").textContent=item.name;
   $("itemDetailRarity").textContent=inventoryRarityLabel(item.rarity);
@@ -2226,6 +2238,7 @@ let activeChestReward=null;
 function openWeaponUpgradeModal(reward){activeChestReward=reward;renderWeaponUpgradeModal();$("weaponUpgradeModal").hidden=false;}
 function renderWeaponUpgradeModal(){
   const reward=activeChestReward;if(!reward)return;
+  setRarityTheme($("weaponUpgradeModal").querySelector(".upgradeModalCard"),weaponRarityForKey(reward.weapon));
   const progress=clientWeaponProgress()?.[reward.weapon]||{level:reward.level||0,materials:reward.materialCount||0};
   const level=Number(progress.level)||0,mats=Number(progress.materials)||0;
   $("upgradeWeaponTitle").textContent=displayWeaponName(reward.weapon)||weaponDisplayNames[reward.weapon];

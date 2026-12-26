@@ -1994,3 +1994,91 @@ body.itemPopupOpen{overflow:hidden}
   #equipmentScreen .itemDetailIdentity b{font-size:15px!important}
   #equipmentScreen .itemDetailActions button{min-height:42px;padding:8px 6px}
 }
+
+
+/* Match all equipment/gameplay popups to the selected weapon's inventory rarity card. */
+#equipmentScreen .itemDetailDialog.rarity-common,
+#game .upgradeModalCard.rarity-common,
+#game .gameMenuPanel.rarity-common,
+#game .defeatResult.rarity-common{
+  background:linear-gradient(155deg,#68717f 0%,#3f4754 100%)!important;
+  border-color:#b2bdca!important;color:#f2f5fa!important;
+}
+#equipmentScreen .itemDetailDialog.rarity-uncommon,
+#game .upgradeModalCard.rarity-uncommon,
+#game .gameMenuPanel.rarity-uncommon,
+#game .defeatResult.rarity-uncommon{
+  background:linear-gradient(155deg,#247d50 0%,#145536 100%)!important;
+  border-color:#68df9b!important;color:#e4ffed!important;
+}
+#equipmentScreen .itemDetailDialog.rarity-rare,
+#game .upgradeModalCard.rarity-rare,
+#game .gameMenuPanel.rarity-rare,
+#game .defeatResult.rarity-rare{
+  background:linear-gradient(155deg,#286fc1 0%,#174178 100%)!important;
+  border-color:#78baff!important;color:#e4f3ff!important;
+}
+#equipmentScreen .itemDetailDialog.rarity-epic,
+#game .upgradeModalCard.rarity-epic,
+#game .gameMenuPanel.rarity-epic,
+#game .defeatResult.rarity-epic{
+  background:linear-gradient(155deg,#8050b7 0%,#4c2b79 100%)!important;
+  border-color:#c49aff!important;color:#f4e8ff!important;
+}
+#equipmentScreen .itemDetailDialog.rarity-legendary,
+#game .upgradeModalCard.rarity-legendary,
+#game .gameMenuPanel.rarity-legendary,
+#game .defeatResult.rarity-legendary{
+  background:linear-gradient(155deg,#b67822 0%,#70420f 100%)!important;
+  border-color:#ffcf67!important;color:#fff2cb!important;
+}
+#equipmentScreen .itemDetailDialog.rarity-mythic,
+#game .upgradeModalCard.rarity-mythic,
+#game .gameMenuPanel.rarity-mythic,
+#game .defeatResult.rarity-mythic{
+  background:linear-gradient(155deg,#b83d57 0%,#6e1f39 100%)!important;
+  border-color:#ff91a7!important;color:#ffe8ed!important;
+}
+
+/* Give the in-game treasure upgrade popup the same polished item-dialog frame. */
+#game .upgradeModalCard{
+  border-width:2px;border-radius:18px;padding:20px;
+  box-shadow:0 22px 70px #000b,inset 0 1px #ffffff24;
+  animation:itemPopupIn .18s ease-out;
+}
+#game .upgradeModalTop button,
+#game .upgradeLater{
+  border:1px solid #ffffff55;border-radius:9px;
+  background:#0003;color:inherit;
+}
+#game .upgradeModalCard h2,
+#game .upgradeModalCard>p,
+#game .upgradeLevelText,
+#game .upgradeModalTop{color:inherit}
+#game .upgradeChoice{
+  padding:12px;border:1px solid #ffffff75;border-radius:11px;
+  background:#0003;color:inherit;
+}
+#game .upgradeChoice b,
+#game .upgradeChoice small,
+#game .upgradeChoice span{color:inherit}
+#game .upgradeMaxNotice{background:#0003;border-color:#ffffff80;color:inherit}
+
+/* The pause/menu and run-result popups follow the active weapon's rarity color too. */
+#game .gameMenuPanel{
+  border-width:2px;border-radius:16px;
+  box-shadow:0 18px 55px #000b,inset 0 1px #ffffff20;
+}
+#game .gameMenuSection h3{color:inherit;opacity:.92}
+#game .menuEquipItem,#game .menuPartyPlayer{
+  border:1px solid #ffffff45;border-radius:9px;background:#0002;color:inherit;
+}
+#game .menuEquipItem b,#game .menuPartyPlayer b,#game .menuPartyPlayer small{color:inherit}
+#game .defeatResult{
+  border-width:2px;border-radius:16px;
+  box-shadow:0 22px 70px #000b,inset 0 1px #ffffff20;
+}
+#game .defeatStat,#game .defeatWeaponGroup,#game .defeatLootRow{
+  border:1px solid #ffffff50;border-radius:9px;background:#0002;color:inherit;
+}
+#game .defeatStat b,#game .defeatWeapons b,#game .defeatLootRow b{color:inherit}
