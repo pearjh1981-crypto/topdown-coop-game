@@ -4184,3 +4184,227 @@ html,body{
   #shopScreen .shopItems{padding:7px!important}
   #codexScreen.featureScreen{padding:9px 9px 8px 17px!important}
 }
+
+
+/* FINAL UI DENSITY + FOREST RESTORE — 2026-12-26 */
+
+/* HOME: bring back the original forest clearing, with wood/leaf UI instead of pale paper panels. */
+#homeScreen.homeScreen,
+#homeScreen.map-forest{
+  position:fixed!important;inset:0!important;z-index:8!important;isolation:isolate!important;
+  overflow:hidden!important;
+  background:
+    linear-gradient(90deg,#285b35 0%,#3f7840 7%,#6f9b4b 16%,#c5a85c 17%,#ead17b 50%,#c5a85c 83%,#6f9b4b 84%,#3f7840 93%,#285b35 100%)!important;
+  color:#fff4d2!important;
+}
+#homeScreen.map-forest:before,#homeScreen.map-forest:after{
+  content:""!important;position:absolute!important;z-index:0!important;top:0!important;bottom:0!important;
+  width:17%!important;pointer-events:none!important;opacity:1!important;border:0!important;box-shadow:none!important;
+  background:
+    radial-gradient(ellipse at 50% 15%,#9bc66a 0 13%,transparent 14%),
+    radial-gradient(ellipse at 28% 35%,#346b3a 0 25%,transparent 26%),
+    radial-gradient(ellipse at 72% 53%,#4e8747 0 28%,transparent 29%),
+    radial-gradient(ellipse at 40% 79%,#2f6438 0 28%,transparent 29%),
+    radial-gradient(ellipse at 75% 96%,#548b43 0 24%,transparent 25%)!important;
+}
+#homeScreen.map-forest:before{left:0!important;right:auto!important;transform:none!important}
+#homeScreen.map-forest:after{right:0!important;left:auto!important;transform:scaleX(-1)!important}
+#homeScreen .homeScene{z-index:1!important}
+#homeScreen .homePath{
+  top:14%!important;bottom:0!important;left:18%!important;right:18%!important;
+  background:
+    linear-gradient(90deg,#b99a4f 0%,#d7bb69 8%,#f0d77d 22%,#f4df8c 50%,#f0d77d 78%,#d7bb69 92%,#b99a4f 100%)!important;
+  border:0!important;
+  box-shadow:inset 12px 0 17px -16px #6b542d,inset -12px 0 17px -16px #6b542d,
+    inset 0 0 24px #8e753c55!important;
+}
+#homeScreen .homeCloud{background:#fff0ce!important;filter:drop-shadow(0 5px 0 #ad985d55)!important;opacity:.72!important}
+#homeScreen .homeTop{
+  position:relative!important;z-index:4!important;
+  background:linear-gradient(180deg,#754a2a,#4e321f)!important;
+  border:3px solid #b9854d!important;border-radius:14px!important;
+  color:#fff4d2!important;box-shadow:0 4px 0 #392517,0 8px 20px #1d2d1d77!important;
+}
+#homeScreen .homeProfile small{color:#f8dca1!important;font-weight:900!important;opacity:1!important}
+#homeScreen .homeProfile b{color:#fff4d2!important;font-weight:900!important;opacity:1!important}
+#homeScreen .homeAvatar{background:#a85d3b!important;border:3px solid #e8bd58!important;color:#fff4d2!important}
+#homeScreen .homeResources span{
+  background:linear-gradient(180deg,#384d32,#263b29)!important;
+  border:1px solid #caa45b!important;color:#fff0bc!important;
+  box-shadow:inset 0 1px #ffffff22,0 2px 0 #17291d!important;
+}
+#homeScreen .homeResources span b{color:#fff6d6!important}
+#homeScreen .homeTopSettings{
+  background:linear-gradient(180deg,#8a5a32,#5b3925)!important;
+  border:2px solid #e4b96b!important;color:#fff4d2!important;
+}
+#homeScreen>.popupMapPicker{
+  position:relative!important;z-index:4!important;
+  background:linear-gradient(180deg,#496e3d,#294c32)!important;
+  border:3px solid #c99d55!important;border-radius:12px!important;
+  box-shadow:inset 0 1px #ffffff33,0 4px 0 #203d29,0 8px 16px #1f321f66!important;
+  color:#fff4d2!important;text-shadow:none!important;
+}
+#homeScreen>.popupMapPicker :where(b,strong){color:#fff4d2!important;font-weight:900!important}
+#homeScreen>.popupMapPicker :where(small,p){color:#e6edc8!important;font-weight:700!important}
+#homeScreen .homeStart{
+  z-index:5!important;
+  background:linear-gradient(180deg,#ffe27b,#e6a83e)!important;
+  border:3px solid #fff0bb!important;color:#3f2919!important;
+  box-shadow:inset 0 2px #fff9d8,0 5px 0 #75431f,0 12px 24px #172a1d88!important;
+  text-shadow:none!important;
+}
+#homeScreen .homeStart :where(b,small){color:#3f2919!important;text-shadow:none!important;font-weight:900!important}
+#homeScreen .homeSceneCaption{color:#fff4d2!important;text-shadow:0 2px 3px #1f361f!important}
+
+/* SHOP + CODEX: use almost the entire viewport above the common bottom navigation. */
+#shopScreen.featureScreen,#codexScreen.featureScreen{
+  position:fixed!important;top:max(4px,env(safe-area-inset-top))!important;
+  bottom:calc(72px + env(safe-area-inset-bottom))!important;
+  left:4px!important;right:4px!important;width:auto!important;max-width:none!important;
+  height:auto!important;max-height:none!important;margin:0!important;
+  display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#shopScreen.featureScreen{padding:8px!important}
+#codexScreen.featureScreen{padding:8px 8px 8px 19px!important}
+
+/* Shop booth remains textured, but the product shelf receives the remaining screen height. */
+#shopScreen .screenTop{flex:0 0 auto!important;min-height:25px!important;margin:0 0 4px!important;padding:1px 6px 5px!important}
+#shopScreen .screenTop h2{font-size:17px!important;line-height:1.2!important}
+#shopScreen .shopWallet{padding:4px 7px!important;font-size:10px!important}
+#shopScreen .travelerStall{
+  flex:0 0 auto!important;margin:0 0 5px!important;padding:5px 8px 6px!important;
+  border-radius:8px!important;
+}
+#shopScreen .stallAwning{margin:-5px -8px 4px!important;padding:3px 5px!important;font-size:8px!important;line-height:1.2!important}
+#shopScreen .stallSign{margin:0 auto 2px!important;padding:3px 8px!important;font-size:11px!important}
+#shopScreen .travelerStall p{margin:2px 0 0!important;font-size:9px!important;line-height:1.25!important}
+#shopScreen .shopItems{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:min-content!important;
+  align-content:start!important;gap:6px!important;margin:0!important;padding:6px!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;scrollbar-width:none!important;
+}
+#shopScreen .shopItems::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#shopScreen .stallProduct{min-height:58px!important;padding:7px!important;gap:7px!important;border-radius:8px!important}
+#shopScreen .stallProductIcon{width:34px!important;height:34px!important;flex:0 0 34px!important;font-size:20px!important}
+#shopScreen .stallProductInfo{gap:2px!important}
+#shopScreen .stallProductInfo b{font-size:11px!important;line-height:1.25!important}
+#shopScreen .stallProductInfo small{font-size:9px!important;line-height:1.3!important}
+#shopScreen .stallProduct button{padding:7px 8px!important;font-size:10px!important}
+#shopScreen .gachaProduct{gap:8px!important;min-height:80px!important}
+#shopScreen .gachaProduct .gachaProductArt{width:52px!important;height:52px!important;flex:0 0 52px!important}
+#shopScreen .gachaProduct .gachaProductArt span{font-size:28px!important}
+#shopScreen .gachaProduct .stallProductInfo b{font-size:12px!important}
+#shopScreen .gachaProduct .stallProductInfo small{font-size:9px!important;line-height:1.3!important}
+#shopScreen .gachaProduct .gachaInlineActions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;margin-top:4px!important}
+#shopScreen .gachaProduct .gachaInlineActions button{min-height:27px!important;padding:5px 3px!important;font-size:10px!important}
+#shopScreen #gachaMessage,#shopScreen #shopMessage{
+  flex:0 0 auto!important;margin:3px 0 0!important;padding:5px 7px!important;
+  font-size:10px!important;line-height:1.25!important;
+}
+#shopScreen #gachaMessage:empty,#shopScreen #shopMessage:empty,#shopScreen #gachaResults:empty{display:none!important}
+#shopScreen .gachaResults{flex:0 0 auto!important;max-height:10dvh!important;overflow-y:auto!important;margin:2px 0 0!important}
+
+/* Codex: denser field-guide cards and smaller tabs, while retaining the book/paper texture. */
+#codexScreen .screenTop{flex:0 0 auto!important;margin:0 0 3px!important;padding:0 5px 4px 8px!important}
+#codexScreen .screenTop h2{font-size:19px!important;line-height:1.2!important}
+#codexScreen .codexTabs{
+  flex:0 0 auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:4px!important;margin:3px 2px 5px!important;padding:3px!important;
+}
+#codexScreen .codexTabs button{min-height:29px!important;padding:5px 3px!important;font-size:10px!important}
+#codexScreen .codexList{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(78px,auto)!important;align-content:start!important;align-items:stretch!important;
+  gap:5px!important;margin:0 2px!important;padding:6px!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;scrollbar-width:none!important;
+}
+#codexScreen .codexList::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#codexScreen .codexEntry{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  min-width:0!important;min-height:78px!important;height:auto!important;margin:0!important;padding:6px!important;
+  gap:6px!important;overflow:hidden!important;border-radius:6px 10px 10px 6px!important;
+}
+#codexScreen .codexIcon{
+  width:38px!important;height:38px!important;min-width:38px!important;flex:0 0 38px!important;
+  font-size:20px!important;border-radius:6px!important;
+}
+#codexScreen .codexEntryInfo{min-width:0!important;gap:2px!important}
+#codexScreen .codexEntryInfo b{font-size:10px!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+#codexScreen .codexEntryInfo small{font-size:8px!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+#codexScreen .codexEntryInfo p{
+  margin:0!important;font-size:8px!important;line-height:1.25!important;
+  display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;
+}
+#codexScreen .codexEntryInfo strong{
+  font-size:8px!important;line-height:1.2!important;
+  display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:1!important;overflow:hidden!important;
+}
+@media(min-width:760px){
+  #codexScreen .codexList{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:1120px){
+  #codexScreen .codexList{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+
+/* Equipment: shrink the four equipped-slot tiles so the owned-item shelf gets more height. */
+#equipmentScreen .equipmentStats>div{min-height:27px!important;padding:3px 5px!important}
+#equipmentScreen .equipmentStats{margin-bottom:3px!important;gap:4px!important}
+#equipmentScreen .equipSlots{
+  margin:0 0 4px!important;padding:3px!important;gap:4px!important;
+}
+#equipmentScreen .equipSlot,
+#equipmentScreen .equipSlot:nth-child(1),
+#equipmentScreen .equipSlot:nth-child(2),
+#equipmentScreen .equipSlot.runeSlot,
+#equipmentScreen .equipSlot.weaponInventoryItem{
+  min-height:38px!important;height:38px!important;max-height:38px!important;
+  padding:1px!important;border-radius:7px!important;gap:1px!important;
+}
+#equipmentScreen .equipSlot>strong{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+  min-height:0!important;gap:3px!important;line-height:1!important;
+}
+#equipmentScreen .equipSlot .weaponCardArt,
+#equipmentScreen .equipSlot .weaponCardArt img{
+  width:16px!important;height:16px!important;max-width:16px!important;flex:0 0 16px!important;
+  object-fit:contain!important;
+}
+#equipmentScreen .equipSlot .weaponItemName{font-size:8px!important;line-height:1.1!important;white-space:nowrap!important}
+#equipmentScreen .equipSlot .weaponItemRarity{display:none!important}
+#equipmentScreen .equipSlot .emptyGearIcon{font-size:11px!important;line-height:1!important}
+#equipmentScreen .inventoryHead{margin-bottom:2px!important}
+#equipmentScreen .inventoryTabs{margin:1px 0 4px!important}
+#equipmentScreen .inventoryList{
+  flex:1 1 0!important;min-height:0!important;max-height:none!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:minmax(60px,auto)!important;
+  gap:5px!important;padding:5px!important;
+}
+#equipmentScreen .inventoryItem{min-height:58px!important;padding:5px 3px!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt{height:34px!important;flex-basis:34px!important}
+@media(max-width:650px){
+  #shopScreen.featureScreen{padding:7px!important}
+  #codexScreen.featureScreen{padding:7px 7px 7px 17px!important}
+  #shopScreen .travelerStall{padding:4px 7px 5px!important}
+  #shopScreen .stallAwning{margin:-4px -7px 4px!important}
+  #shopScreen .shopItems{padding:5px!important}
+  #codexScreen .codexList{gap:4px!important;grid-auto-rows:minmax(72px,auto)!important}
+  #codexScreen .codexEntry{min-height:72px!important;padding:5px!important;gap:4px!important}
+  #codexScreen .codexIcon{width:32px!important;height:32px!important;min-width:32px!important;flex-basis:32px!important;font-size:17px!important}
+  #codexScreen .codexEntryInfo b{font-size:9px!important}
+  #codexScreen .codexEntryInfo small,
+  #codexScreen .codexEntryInfo p,
+  #codexScreen .codexEntryInfo strong{font-size:7px!important}
+  #equipmentScreen .equipSlot,
+  #equipmentScreen .equipSlot:nth-child(1),
+  #equipmentScreen .equipSlot:nth-child(2),
+  #equipmentScreen .equipSlot.runeSlot,
+  #equipmentScreen .equipSlot.weaponInventoryItem{min-height:36px!important;height:36px!important;max-height:36px!important}
+  #equipmentScreen .equipSlot .weaponCardArt,
+  #equipmentScreen .equipSlot .weaponCardArt img{width:14px!important;height:14px!important;max-width:14px!important;flex-basis:14px!important}
+}
