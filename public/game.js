@@ -2376,7 +2376,7 @@ let inlineWeaponUpgradeOpen = false;
 let itemActionMessage = "";
 const itemDetails = {
   sword:{stats:"공격력 2 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나를 공격해."},
-  staff:{stats:"공격력 1 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
+  staff:{stats:"공격력 1 · 사거리 260 · 공격 간격 0.95초 · 폭발 범위 45",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
   bow:{stats:"공격력 1 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적을 공격해."},
   mythic_bow:{stats:"공격력 10 · 사거리 500 · 공격 간격 0.8초 · 기본 활 대비 10배",skill:MYTHIC_WEAPON_INFO.mythic_bow.skill},
   mythic_sword:{stats:"공격력 20 · 사거리 105 · 공격 간격 0.65초 · 기본 검 대비 10배",skill:MYTHIC_WEAPON_INFO.mythic_sword.skill},
@@ -2592,6 +2592,7 @@ document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()
   if(selectedInventoryItemId)openItemDetailPopup();
 }));
 let mythicWeaponPickerMessage="";
+let mythicWeaponPickerBusy=false;
 function renderMythicWeaponPicker(){
   const owned=inventoryItems.weapon.filter(item=>MYTHIC_WEAPON_INFO[item.key]);
   const openButton=$("openMythicWeaponPicker");
@@ -2600,7 +2601,7 @@ function renderMythicWeaponPicker(){
   if(!options)return;
   options.innerHTML=owned.map(item=>{
     const info=MYTHIC_WEAPON_INFO[item.key],selected=equippedItems.weapon===item.key;
-    return '<button type="button" class="mythicWeaponOption'+(selected?' selected':'')+'" data-mythic-item="'+esc(item.id)+'">'+
+    return '<button type="button" class="mythicWeaponOption'+(selected?' selected':'')+'" data-mythic-item="'+esc(item.id)+'"'+(mythicWeaponPickerBusy?' disabled':'')+'>'+
       inventoryCardArt(item)+'<span class="mythicWeaponOptionInfo"><b>'+esc(item.name)+'</b><small>'+esc(info.skillName)+' · '+info.cooldown+'초</small></span>'+
       '<strong>'+(selected?'장착 중':'선택')+'</strong></button>';
   }).join("");
@@ -2609,13 +2610,12 @@ function renderMythicWeaponPicker(){
 }
 function closeMythicWeaponPicker(){$("mythicWeaponPicker").hidden=true;}
 async function equipMythicWeaponFromPicker(itemId){
+  if(mythicWeaponPickerBusy)return;
   const item=inventoryItems.weapon.find(entry=>entry.id===String(itemId)&&MYTHIC_WEAPON_INFO[entry.key]);
   if(!item)return;
-  const options=$("mythicWeaponPickerOptions").querySelectorAll("button");
-  options.forEach(button=>button.disabled=true);
+  mythicWeaponPickerBusy=true;
   mythicWeaponPickerMessage="신화 무기를 장착하는 중...";
   renderMythicWeaponPicker();
-  options.forEach(button=>button.disabled=true);
   try{
     await api("/api/equip",{method:"POST",body:JSON.stringify({slot:"weapon",itemId:Number(item.id)})});
     equippedItems.weapon=item.key;
@@ -2623,6 +2623,8 @@ async function equipMythicWeaponFromPicker(itemId){
     renderInventory();
   }catch(error){
     mythicWeaponPickerMessage=error.message||"신화 무기 장착에 실패했어.";
+  }finally{
+    mythicWeaponPickerBusy=false;
     renderMythicWeaponPicker();
   }
 }
