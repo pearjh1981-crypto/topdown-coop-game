@@ -2129,7 +2129,7 @@ function renderInventory(){
   document.querySelectorAll(".equipSlot").forEach(b=>b.classList.toggle("selectedSlot",b.dataset.slot===selectedEquipSlot));
   renderItemDetail();renderRunLoadout();
 }
-function setInventoryCategory(category){inventoryCategory=category;selectedInventoryItemId=null;inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();}
+function setInventoryCategory(category){closeItemDetailPopup();inventoryCategory=category;selectedInventoryItemId=null;inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();}
 async function equipSelectedItem(){
   const item=getInventoryItem(selectedInventoryItemId);if(!item)return;
   const slot=item.type==="weapon"?"weapon":item.type==="armor"?"armor":item.type==="rune"?(selectedEquipSlot.startsWith("rune")?selectedEquipSlot:(!equippedItems.rune1?"rune1":"rune2")):null;
@@ -2138,7 +2138,7 @@ async function equipSelectedItem(){
   try{
     await api("/api/equip",{method:"POST",body:JSON.stringify({slot,itemId:Number(item.id)})});
     if(slot==="weapon")equippedItems.weapon=item.key;else if(slot==="armor")equippedItems.armor=item.key;else equippedItems[slot]=item.key;
-    itemActionMessage="장착 완료! "+item.name+" 장착했어.";renderInventory();
+    itemActionMessage="장착 완료! "+item.name+" 장착했어.";renderInventory();closeItemDetailPopup();
   }catch(error){
     itemActionMessage=error.message||"장착에 실패했어요.";
     $("itemActionMessage").textContent=itemActionMessage;$("itemActionMessage").hidden=false;
@@ -2195,14 +2195,21 @@ function renderHomeMap(){const m=homeMaps.find(x=>x.id===selectedMap)||homeMaps[
 renderHomeMap();
 $("homeSettingsCard").onclick=()=>showMainView("settings");
 document.querySelectorAll(".inventoryTab").forEach(b=>b.addEventListener("click",()=>setInventoryCategory(b.dataset.category)));
-$("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();});
+$("inventoryList").addEventListener("click",e=>{const b=e.target.closest("[data-item]");if(!b)return;selectedInventoryItemId=b.dataset.item;inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();openItemDetailPopup();});
 document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()=>{
   selectedEquipSlot=b.dataset.slot;
   inventoryCategory=selectedEquipSlot==="weapon"?"weapon":selectedEquipSlot==="armor"?"armor":"rune";
   const currentKey=equippedItems[selectedEquipSlot];
   selectedInventoryItemId=inventoryItems[inventoryCategory].find(item=>item.key===currentKey)?.id||null;
   inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();
+  if(selectedInventoryItemId)openItemDetailPopup();
 }));
+function openItemDetailPopup(){const item=getInventoryItem(selectedInventoryItemId);if(!item)return;renderItemDetail();$("itemDetail").hidden=false;document.body.classList.add("itemPopupOpen");}
+function closeItemDetailPopup(){ $("itemDetail").hidden=true;document.body.classList.remove("itemPopupOpen"); }
+$("itemDetailClose").addEventListener("click",closeItemDetailPopup);
+$("itemDetail").addEventListener("click",e=>{if(e.target===$("itemDetail"))closeItemDetailPopup();});
+$("itemDetail").querySelector(".itemDetailDialog").addEventListener("click",e=>e.stopPropagation());
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("itemDetail").hidden)closeItemDetailPopup();});
 $("equipSelected").addEventListener("click",equipSelectedItem);
 $("upgradeSelected").addEventListener("click",()=>{
   const item=getInventoryItem(selectedInventoryItemId);if(!item||item.type!=="weapon")return;
