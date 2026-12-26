@@ -164,7 +164,7 @@ function getTransparentBowArt(image) {
   return canvas;
 }
 
-function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1) {
+function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, deathProgress = 0) {
   // Procedural low-detail hero: always renders even if an image asset fails to load.
   // Local canvas coordinates are 64x72; all body parts share one transform.
   const scale = targetWidth / 64;
@@ -172,10 +172,15 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   const walking = walkFrame > 0;
   const step = walking ? [0, 1, 0, -1][phase] : 0;
   const top = footY - 72 * scale;
+  const death = Math.max(0, Math.min(1, Number(deathProgress) || 0));
+  const fallSide = direction < 0 ? -1 : 1;
 
   ctx.save();
-  ctx.translate(centerX, top);
-  ctx.scale(scale * (direction < 0 ? -1 : 1), scale);
+  ctx.translate(centerX + fallSide * targetWidth * .15 * death, footY);
+  ctx.rotate(fallSide * death * Math.PI * .43);
+  ctx.scale(scale * (direction < 0 ? -1 : 1), scale * (1 - death * .18));
+  ctx.translate(0, -72);
+  ctx.globalAlpha = 1 - death * .14;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
@@ -244,10 +249,10 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   return { top, height: 72 * scale, width: 64 * scale };
 }
 
-function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, attackPose = null) {
+function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, attackPose = null, deathProgress = 0) {
   // The supplied hooded mascot is the shared player model for local and remote players.
   if (!heroWalkAtlas.complete || !heroWalkAtlas.naturalWidth) {
-    return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction);
+    return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction, deathProgress);
   }
 
   const moving = walkFrame > 0;
@@ -257,6 +262,8 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   const frame = moving ? Math.floor(phase) : 0;
   const drawWidth = targetWidth * 1.08;
   const drawHeight = drawWidth * (HERO_FRAME_HEIGHT / HERO_FRAME_WIDTH);
+  const death = Math.max(0, Math.min(1, Number(deathProgress) || 0));
+  const fallSide = direction < 0 ? -1 : 1;
 
   // A full rise-and-land hop repeats once per four-frame walk cycle.
   const hop = moving ? Math.sin((phase / HERO_WALK_FRAME_COUNT) * Math.PI) : 0;
@@ -270,17 +277,19 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   ctx.ellipse(
     centerX,
     footY - 1,
-    drawWidth * (0.28 - hop * 0.055),
-    drawWidth * (0.075 - hop * 0.012),
+    drawWidth * (0.28 - hop * 0.055 + death * .22),
+    drawWidth * (0.075 - hop * 0.012 + death * .025),
     0, 0, Math.PI * 2
   );
   ctx.fill();
   ctx.restore();
 
   ctx.save();
-  ctx.translate(centerX, top + drawHeight / 2);
-  ctx.scale(direction < 0 ? -1 : 1, 1);
-  ctx.translate(0, -drawHeight / 2);
+  ctx.translate(centerX + fallSide * drawWidth * .15 * death, footY);
+  ctx.rotate(fallSide * death * Math.PI * .43);
+  ctx.scale(direction < 0 ? -1 : 1, 1 - death * .18);
+  ctx.translate(0, -drawHeight);
+  ctx.globalAlpha = 1 - death * .14;
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(
     heroWalkAtlas,
@@ -401,6 +410,7 @@ const damageTexts = [];
 const remoteAttackPoses = new Map();
 let heroAttackPose = null, bossArrivalEffect = null;
 let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
+let localDeathAnimationStartedAt = 0, deathScreenTimer = null;
 let betaUnlimited = false, runLoot = [], chestLootPopup = null, pendingChestLootLines = [];
 const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
@@ -685,6 +695,12 @@ socket.on("bossChestReward",reward=>{
   setTimeout(()=>{if(state&&!defeatShown)openWeaponUpgradeModal(rewardForUpgrade);},2550);
 });
 
+socket.on("monsterDiscovered", payload => {
+  const keys = Array.isArray(payload?.monsterCodex) ? payload.monsterCodex : [payload?.key];
+  for (const key of keys) if (["slime","king-slime"].includes(key)) discoveredMonsterKeys.add(key);
+  if (activeMainView === "codex") renderCodex();
+});
+
 socket.on("playerAttack", shot => {
   if (!shot || !shot.playerId || shot.playerId === me ||
       !Number.isFinite(shot.x) || !Number.isFinite(shot.y) ||
@@ -718,6 +734,9 @@ $("startGame").onclick = () => startRoomWithTransition($("waitingMsg"));
 function result(r) {
   if (!r.ok) { $("lobbyMsg").textContent = r.error; return; }
   defeatShown = false;
+  localDeathAnimationStartedAt = 0;
+  if (deathScreenTimer) clearTimeout(deathScreenTimer);
+  deathScreenTimer = null;
   $("defeatOverlay").hidden = true;
   me = r.playerId;
   currentRoomMode = r.mode || "coop";
@@ -737,7 +756,7 @@ function result(r) {
 socket.on("playerDefeated", result => {
   if (!state) state = { started: true, players: [], enemies: [], map: result?.map || "forest", runElapsedSeconds: result?.elapsedSeconds || 0 };
   const local = state.players?.find(p => p.id === me);
-  if (local) { local.hp = 0; local.defeated = true; }
+  if (local) { local.hp = 0; local.defeated = true; local.defeatedAt = local.defeatedAt || Number(result?.defeatedAt) || Date.now(); }
   if (result) {
     state.map = result.map || state.map;
     state.runElapsedSeconds = result.elapsedSeconds || state.runElapsedSeconds || 0;
@@ -747,7 +766,7 @@ socket.on("playerDefeated", result => {
       local.ownedWeapons = result.ownedWeapons || local.ownedWeapons;
     }
   }
-  showDefeatScreen();
+  beginDeathSequence(local?.defeatedAt || result?.defeatedAt);
 });
 socket.on("state", s => {
   const wasStarted = Boolean(state?.started);
@@ -758,6 +777,10 @@ socket.on("state", s => {
   }
   state = s;
   const localPlayer = s.players.find(p => p.id === me);
+  if (Array.isArray(localPlayer?.monsterCodex)) {
+    for (const key of localPlayer.monsterCodex) if (["slime","king-slime"].includes(key)) discoveredMonsterKeys.add(key);
+    if (activeMainView === "codex") renderCodex();
+  }
   betaUnlimited=Boolean(localPlayer?.betaUnlimited);
   if(localPlayer?.weaponProgress)persistentWeaponProgress=localPlayer.weaponProgress;
   if(localPlayer && Number.isFinite(Number(localPlayer.gems))) $("homeGems").textContent=betaUnlimited?"∞":Number(localPlayer.gems).toLocaleString("ko-KR");
@@ -775,7 +798,7 @@ socket.on("state", s => {
     }
   }
   if (localPlayer && (localPlayer.defeated === true || Number(localPlayer.hp) <= 0) && !defeatShown) {
-    showDefeatScreen();
+    beginDeathSequence(localPlayer.defeatedAt);
   }
   if (!s.started) document.body.classList.remove("in-game");
   renderHud();
@@ -837,6 +860,20 @@ function playStartTransition(onCovered) {
   };
   void overlay.offsetWidth;
   overlay.classList.add("closing");
+}
+
+function beginDeathSequence(serverStartedAt = 0) {
+  const timestamp = Number(serverStartedAt) || Date.now();
+  if (!localDeathAnimationStartedAt) localDeathAnimationStartedAt = timestamp;
+  stickVec = { x: 0, y: 0 };
+  keys = {};
+  movingNow = false;
+  if (deathScreenTimer) return;
+  const elapsed = Math.max(0, Date.now() - localDeathAnimationStartedAt);
+  deathScreenTimer = setTimeout(() => {
+    deathScreenTimer = null;
+    showDefeatScreen();
+  }, Math.max(140, 900 - elapsed));
 }
 
 function showDefeatScreen() {
@@ -1561,7 +1598,10 @@ function draw() {
       return d < best.d ? { d, e } : best;
     }, { d: Infinity, e: null }).e;
     const angle = nearby ? Math.atan2(nearby.y - p.y, nearby.x - p.x) : 0;
-    const walking = isMe ? movingNow : false;
+    const isDefeated = p.defeated === true || Number(p.hp) <= 0;
+    const deathStartedAt = Number(p.defeatedAt) || (isMe ? localDeathAnimationStartedAt : 0);
+    const deathProgress = isDefeated && deathStartedAt ? Math.max(0, Math.min(1, (now - deathStartedAt) / 900)) : 0;
+    const walking = !isDefeated && (isMe ? movingNow : false);
     const walkDistance = isMe ? localWalkDistance : 0;
     const walkFrame = walking ? (performance.now() / 190) % HERO_WALK_FRAME_COUNT : 0;
     // Keep the mascot compact relative to enemies and scale it gently with the viewport.
@@ -1582,8 +1622,10 @@ function draw() {
       walkFrame,
       heldWeapon,
       isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? 1 : -1) : (visual.facing || -1)),
-      isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null
+      isDefeated ? null : (isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null),
+      deathProgress
     );
+    if (deathProgress > 0.08) continue;
 
     // Nameplate sits above a clearly visible HP bar, both anchored to the
     // actual rendered sprite bounds (including the current hop height).
@@ -1921,11 +1963,14 @@ const inventoryRarityLabels = {
 function inventoryRarityLabel(value) {
   return inventoryRarityLabels[String(value || "common").toLowerCase()] || "일반";
 }
+const weaponInventoryDataUris = {};
 function weaponInventoryImage(key) {
+  if (["sword","staff","bow"].includes(key)) {
+    if (!weaponInventoryDataUris[key]) weaponInventoryDataUris[key] = getFlatWeaponArt(key).toDataURL("image/png");
+    return '<img src="' + weaponInventoryDataUris[key] + '" alt="" draggable="false">';
+  }
   const src = weaponInventoryArt[key];
-  return src
-    ? '<img src="' + src + '" alt="" draggable="false">'
-    : '<span class="weaponArtFallback">⚔</span>';
+  return src ? '<img src="' + src + '" alt="" draggable="false">' : '<span class="weaponArtFallback">⚔</span>';
 }
 const itemNames = {
   sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활",
@@ -1941,6 +1986,9 @@ async function loadPersistentInventory() {
     ]);
     const inventoryData = await inventoryResponse.json();
     const profileData = await profileResponse.json();
+    if (profileData.ok && Array.isArray(profileData.progress?.monster_codex)) {
+      for (const key of profileData.progress.monster_codex) if (["slime","king-slime"].includes(key)) discoveredMonsterKeys.add(key);
+    }
     if (!inventoryResponse.ok || !inventoryData.ok) throw new Error(inventoryData.error || "인벤토리 조회 실패");
     inventoryItems = { weapon: [], armor: [], rune: [] };
     for (const row of inventoryData.items || []) {
@@ -2002,9 +2050,11 @@ function renderRunLoadout() {
 }
 
 let activeCodex = "monsters";
+const discoveredMonsterKeys = new Set();
 const codexEntries = {
   monsters: [
-    {key:"slime",icon:"🟢",name:"슬라임",rarity:"일반 몬스터",detail:"숲에서 만나는 기본 몬스터. 플레이어를 따라오며 가까워지면 공격해.",stats:"체력 2 · 공격력 4"}
+    {key:"slime",icon:"🟢",name:"슬라임",rarity:"일반 몬스터",detail:"숲과 유적에 등장하는 기본 몬스터. 플레이어를 따라오며 가까워지면 공격해.",stats:"체력 2 · 공격력 2"},
+    {key:"king-slime",icon:"👑",name:"킹 슬라임",rarity:"보스 몬스터",detail:"모험 시작 후 1분이 지나면 보스 구역에 등장하는 거대한 슬라임. 처치하면 보물 상자를 남겨.",stats:"체력 50 · 공격력 8"}
   ],
   equipment: [
     {key:"sword",icon:"⚔️",name:"검",rarity:"기본 장비",detail:"가까운 적을 빠르게 베는 근접 무기.",stats:"공격력 2 · 사거리 105"},
@@ -2021,7 +2071,7 @@ function renderCodex() {
   const ownedKeys = new Set(Object.values(inventoryItems).flat().map(item=>item.key));
   const entries = codexEntries[activeCodex] || [];
   $("codexList").innerHTML = entries.map(entry => {
-    const owned = activeCodex === "monsters" ? Boolean(state?.enemies?.length || state?.started) : ownedKeys.has(entry.key);
+    const owned = activeCodex === "monsters" ? discoveredMonsterKeys.has(entry.key) : ownedKeys.has(entry.key);
     return '<article class="codexEntry'+(owned?'':' undiscovered')+'"><div class="codexIcon">'+(owned?entry.icon:'❔')+'</div><div class="codexEntryInfo"><b>'+(owned?esc(entry.name):'미발견')+'</b><small>'+esc(owned?entry.rarity:'아직 발견하지 못했어')+'</small><p>'+esc(owned?entry.detail:'모험을 진행하며 정보를 모아 보자.')+'</p><strong>'+esc(owned?entry.stats:'정보 미등록')+'</strong></div></article>';
   }).join("");
 }

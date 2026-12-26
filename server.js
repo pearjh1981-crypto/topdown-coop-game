@@ -175,6 +175,7 @@ async function initDatabase() {
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS weapon_effects JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS gems INTEGER NOT NULL DEFAULT 0 CHECK (gems >= 0);
     ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS beta_unlimited BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE account_progress ADD COLUMN IF NOT EXISTS monster_codex JSONB NOT NULL DEFAULT '[]'::jsonb;
     CREATE TABLE IF NOT EXISTS redeem_codes (
       code TEXT PRIMARY KEY,
       reward_coins INTEGER NOT NULL DEFAULT 0 CHECK (reward_coins >= 0),
@@ -407,7 +408,7 @@ async function requireAccount(req, res, next) {
 app.get("/api/me", requireDatabase, requireAccount, async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT player_name, xp, coins, gems, equipped_weapon, equipped_armor, equipped_runes, weapon_effects, beta_unlimited FROM account_progress WHERE account_id=$1",
+      "SELECT player_name, xp, coins, gems, equipped_weapon, equipped_armor, equipped_runes, weapon_effects, beta_unlimited, monster_codex FROM account_progress WHERE account_id=$1",
       [req.account.id]
     );
     res.json({ ok: true, username: req.account.username, progress: result.rows[0] || null });
@@ -761,7 +762,9 @@ const publicRoom = r => ({
     maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, gems: p.gems || 0, betaUnlimited: !!p.betaUnlimited, weapon: p.weapon,
     weaponProgress: normalizeWeaponProgress(p.weaponProgress), weaponStats: getPlayerWeaponStats(p),
     ownedWeapons: Array.isArray(p.ownedWeapons) ? p.ownedWeapons : [],
-    armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [], 
+    armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [],
+    defeatedAt: Number(p.defeatedAt) || 0,
+    monsterCodex: Array.isArray(p.monsterCodex) ? p.monsterCodex : [],
   })),
   elapsedSeconds: r.startedAt ? Math.min(60, Math.floor((Date.now() - r.startedAt) / 1000)) : 0,
   bossSpawned: !!r.bossSpawned, bossDefeated: !!r.bossDefeated,
@@ -803,6 +806,7 @@ async function loadPlayer(socket) {
     armor: row.equipped_armor || null,
     runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.filter(rune => rune === "slime-rune").slice(0, 2) : [],
     weaponProgress,
+    monsterCodex: Array.isArray(row.monster_codex) ? row.monster_codex.filter(key => ["slime","king-slime"].includes(key)) : [],
     slimeRuneHitCount: 0,
     lastAttack: 0
   };
@@ -818,14 +822,31 @@ async function savePlayer(p) {
     p.weaponProgress = weaponProgress;
   }
   await pool.query(`
-    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,weapon_effects,gems,beta_unlimited,updated_at)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11,$12,NOW())
+    INSERT INTO account_progress(account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,weapon_effects,gems,beta_unlimited,monster_codex,updated_at)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::jsonb,$11,$12,$13::jsonb,NOW())
     ON CONFLICT(account_id) DO UPDATE SET player_name=EXCLUDED.player_name,x=EXCLUDED.x,y=EXCLUDED.y,
       hp=EXCLUDED.hp,coins=EXCLUDED.coins,xp=EXCLUDED.xp,equipped_weapon=EXCLUDED.equipped_weapon,
       owned_weapons=EXCLUDED.owned_weapons,weapon_effects=EXCLUDED.weapon_effects,gems=EXCLUDED.gems,
-      beta_unlimited=EXCLUDED.beta_unlimited,updated_at=NOW()
-  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(weaponProgress),p.gems||0,Boolean(p.betaUnlimited)])
+      beta_unlimited=EXCLUDED.beta_unlimited,monster_codex=EXCLUDED.monster_codex,updated_at=NOW()
+  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(weaponProgress),p.gems||0,Boolean(p.betaUnlimited),JSON.stringify(p.monsterCodex||[])])
     .catch(err => console.error("Save error:", err.message));
+}
+
+const VALID_MONSTER_CODEX_KEYS = new Set(["slime","king-slime"]);
+function registerPlayerMonsterDiscovery(player, key) {
+  if (!player || !VALID_MONSTER_CODEX_KEYS.has(key)) return;
+  const known = Array.isArray(player.monsterCodex) ? player.monsterCodex : [];
+  if (known.includes(key)) return;
+  player.monsterCodex = [...known, key];
+  if (player.accountId) {
+    pool.query("UPDATE account_progress SET monster_codex=$1::jsonb,updated_at=NOW() WHERE account_id=$2",
+      [JSON.stringify(player.monsterCodex), player.accountId])
+      .catch(err => console.error("Codex save error:", err.message));
+  }
+  if (player.id) io.to(player.id).emit("monsterDiscovered", { key, monsterCodex: player.monsterCodex });
+}
+function registerRoomMonsterDiscovery(room, key) {
+  for (const player of room.players.values()) registerPlayerMonsterDiscovery(player, key);
 }
 
 function emitRoom(r) { io.to(r.code).emit("state", publicRoom(r)); }
@@ -852,7 +873,8 @@ function spawnEnemy(r) {
 
   const {x,y} = point;
   const hp = 2;
-  r.enemies.push({ id: crypto.randomUUID(), x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {}, navSide: Math.random() < .5 ? -1 : 1, navStuck: 0 });
+  r.enemies.push({ id: crypto.randomUUID(), type: "slime", x, y, hp, maxHp: hp, attackingUntil: 0, lastHitBy: {}, navSide: Math.random() < .5 ? -1 : 1, navStuck: 0 });
+  registerRoomMonsterDiscovery(r, "slime");
 }
 function startSpawning(r) {
   // Keep simulation responsive at 20 Hz, but send complete room snapshots at 10 Hz.
@@ -881,6 +903,7 @@ function startSpawning(r) {
       r.bossSpawned = true;
       r.bossIntroUntil = Date.now() + 3000;
       r.enemies.push({ id: "king-slime-" + crypto.randomUUID(), type: "boss", x: BOSS_ARENA.x, y: BOSS_ARENA.y, hp: 50, maxHp: 50, attackingUntil: 0, lastHitBy: {}, navSide: 1, navStuck: 0 });
+      registerRoomMonsterDiscovery(r, "king-slime");
       if (r.spawnTimer) { clearInterval(r.spawnTimer); r.spawnTimer = null; }
       io.to(r.code).emit("bossSpawned", { x: BOSS_ARENA.x, y: BOSS_ARENA.y });
       emitRoom(r);
@@ -911,7 +934,9 @@ function startSpawning(r) {
           const previousHp = target.hp;
           target.hp = Math.max(0, target.hp - Math.max(0, monsterDamage - armorDefense));
           if (previousHp > 0 && target.hp <= 0) {
+            target.defeatedAt = Date.now();
             io.to(target.id).emit("playerDefeated", {
+              defeatedAt: target.defeatedAt,
               hp: 0, maxHp: target.maxHp || 10,
               map: r.map || "forest",
               coins: target.coins || 0,
@@ -978,6 +1003,7 @@ io.on("connection", socket => {
       p.x = ARENA.w / 2;
       p.y = ARENA.h / 2;
       r.players.set(socket.id, p); socket.join(c); socket.data.room = c;
+      for (const enemy of r.enemies) registerPlayerMonsterDiscovery(p, enemy.type === "boss" ? "king-slime" : "slime");
       cb({ ok: true, code: c, playerId: socket.id, isHost: false, mode: r.mode, player: p }); emitRoom(r);
     } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
   });
@@ -1002,6 +1028,7 @@ io.on("connection", socket => {
     for (const player of r.players.values()) {
       player.maxHp = 10;
       player.hp = 10;
+      player.defeatedAt = 0;
       player.lastAttack = 0;
       player.x = ARENA.w / 2;
       player.y = ARENA.h / 2;
