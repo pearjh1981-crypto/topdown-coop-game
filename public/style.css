@@ -3335,3 +3335,12 @@ body{
   #codexScreen .codexList{max-height:42dvh!important}
   #menuScreen .friendRow{align-items:flex-start}
 }
+
+
+/* Final readability/touch polish for the warm theme. */
+#menuScreen .friendPanel h3,
+#menuScreen .friendPanel h4,
+#menuScreen .friendPanel label{color:#50341f!important}
+#menuScreen .friendPanel h4{border-bottom-color:#c39b74!important}
+html:has(#bottomNav:not([hidden])),
+body:has(#bottomNav:not([hidden])){touch-action:pan-y!important}
