@@ -3086,3 +3086,261 @@ body{
   #shopScreen .travelerStall{padding:11px 9px}
   #shopScreen .stallAwning{margin:-11px -9px 10px}
 }
+
+
+/* WARM SAND UI PASS — scrollable collections, readable text, unified active tab. */
+:root{
+  --ui-sand-100:#fff7e9;
+  --ui-sand-200:#f4e4cb;
+  --ui-sand-300:#e9c9a6;
+  --ui-sand-400:#d6a77c;
+  --ui-sand-700:#80563c;
+  --ui-ink:#493122;
+  --ui-muted:#755a45;
+  --ui-border:#bd916a;
+  --ui-active:#e8bf98;
+}
+#equipmentScreen.featureScreen,
+#shopScreen.featureScreen,
+#menuScreen.featureScreen,
+#settingsScreen.featureScreen,
+#codexScreen.featureScreen{
+  width:min(calc(100% - 24px),680px)!important;
+  max-height:calc(100dvh - 112px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y!important;
+  scrollbar-gutter:stable;
+}
+#equipmentScreen.featureScreen{margin:12px auto calc(88px + env(safe-area-inset-bottom))!important}
+#shopScreen.featureScreen,#menuScreen.featureScreen,#settingsScreen.featureScreen,#codexScreen.featureScreen{
+  margin:12px auto calc(88px + env(safe-area-inset-bottom))!important;
+}
+
+/* Owned inventory: independent touch scroll on desktop and mobile. */
+#equipmentScreen .inventoryList{
+  max-height:min(36dvh,340px)!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y!important;
+  align-content:start;
+  scrollbar-gutter:stable;
+  padding:9px!important;
+}
+#equipmentScreen .inventoryHead h3{color:#fff0d5!important}
+#equipmentScreen .inventoryHead span{color:#f2d1a9!important}
+#equipmentScreen .inventoryTabs .inventoryTab{
+  background:linear-gradient(180deg,#f3dfc2,#d8b38c)!important;
+  border:1px solid #a87b54!important;color:#523722!important;
+}
+#equipmentScreen .inventoryTabs .inventoryTab.active{
+  background:linear-gradient(180deg,#ffe4bf,#d9a578)!important;
+  border:1px solid #fff0d8!important;color:#432819!important;
+}
+#equipmentScreen .itemDetailDialog #equipSelected{
+  background:linear-gradient(180deg,#f3d4b1,#d7a477)!important;
+  border:1px solid #ffe7c9!important;color:#4b2e1c!important;
+}
+#equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{color:#f1d7b5!important}
+
+/* Shop: the complete page and long goods / result lists can both scroll. */
+#shopScreen .shopItems{
+  max-height:min(44dvh,440px)!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y!important;
+  scrollbar-gutter:stable;
+  background:linear-gradient(145deg,#e8c9a5,#cda47b)!important;
+  border:2px solid #a8784f!important;
+  border-radius:13px!important;
+  padding:9px!important;
+}
+#shopScreen .travelerStall{
+  background:linear-gradient(145deg,#f3dfc2,#dcb58c)!important;
+  border:2px solid #a8784f!important;color:#50341f!important;
+}
+#shopScreen .stallSign{
+  background:linear-gradient(180deg,#f6e5ca,#dcb58d)!important;
+  border:1px solid #a8784f!important;color:#4b2e1c!important;
+}
+#shopScreen .travelerStall p{color:#6c4a31!important}
+#shopScreen .stallProduct{
+  background:linear-gradient(110deg,#fff5e4,#ead2b1)!important;
+  border:1px solid #c39a70!important;color:#493122!important;
+}
+#shopScreen .stallProductInfo b{color:#493122!important}
+#shopScreen .stallProductInfo small{color:#76583e!important}
+#shopScreen .stallProductIcon{background:#d9b58b!important;color:#563820!important}
+#shopScreen .stallProduct button,
+#shopScreen .gachaInlineActions button{
+  background:linear-gradient(180deg,#f2d1ad,#d5a174)!important;
+  border:1px solid #fff0d8!important;color:#4b2e1c!important;
+}
+#shopScreen .gachaResults{
+  max-height:min(36dvh,330px);overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;touch-action:pan-y;
+}
+#shopScreen .message{color:#f7e5ce!important}
+
+/* Settings: cream cards and ink-dark text, including secondary helper copy. */
+#settingsScreen .menuDetail,
+#settingsScreen .settingsCodePanel,
+#settingsScreen .howToPlay{
+  background:linear-gradient(145deg,#fff3df,#ead2b2)!important;
+  border:1px solid #bd916a!important;border-radius:13px!important;
+  color:var(--ui-ink)!important;box-shadow:inset 0 1px #fff9ee!important;
+}
+#settingsScreen .accountSettings :where(h3,strong,.accountIdValue),
+#settingsScreen .settingsCodePanel h3,
+#settingsScreen .howToPlay h3,
+#settingsScreen .howToGroup b{color:#4b2f1d!important}
+#settingsScreen .accountSettings p,
+#settingsScreen .settingsCodePanel p,
+#settingsScreen .howToGroup p{color:#72533a!important;line-height:1.55}
+#settingsScreen .accountBadge{
+  background:#e6c39f!important;border:1px solid #bd916a!important;color:#50341f!important;
+}
+#settingsScreen .accountIdValue{
+  display:inline-block;background:#fff8eb!important;border:1px solid #c39b74!important;
+  color:#493122!important;padding:7px 10px;border-radius:8px;overflow-wrap:anywhere;
+}
+#settingsScreen .settingsCodeForm input,
+#settingsScreen .menuDetail input{
+  background:#fffaf1!important;border:1px solid #bd916a!important;
+  color:#493122!important;caret-color:#80563c;
+}
+#settingsScreen input::placeholder{color:#95775d!important}
+#settingsScreen .settingsCodeForm button,
+#settingsScreen .accountSettings button{
+  background:linear-gradient(180deg,#f1d2b1,#d4a174)!important;
+  border:1px solid #fff0d8!important;color:#4b2e1c!important;
+}
+#settingsScreen .message{color:#68482f!important}
+
+/* Codex: preserve the field-guide book concept, clarify every label and tab. */
+#codexScreen .codexTabs button{
+  background:linear-gradient(180deg,#fff3df,#e7cfaa)!important;
+  border:1px solid #b68a60!important;color:#533720!important;
+}
+#codexScreen .codexTabs button.active{
+  background:linear-gradient(180deg,#f4d4ae,#d4a477)!important;
+  border:1px solid #fff0d8!important;color:#452918!important;
+  box-shadow:inset 0 1px #fff8ec,0 2px 0 #9f714c!important;
+}
+#codexScreen .codexList{
+  max-height:min(46dvh,430px)!important;min-height:0;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y!important;scrollbar-gutter:stable;
+}
+#codexScreen .codexEntryInfo b{color:#49301e!important}
+#codexScreen .codexEntryInfo small,
+#codexScreen .codexEntryInfo p{color:#705238!important}
+#codexScreen .codexEntryInfo strong{color:#704320!important}
+#codexScreen .codexEntry.undiscovered{opacity:1!important;background:linear-gradient(105deg,#eee1c9,#dfc9a8)!important}
+#codexScreen .codexEntry.undiscovered :where(b,small,p,strong){color:#725c44!important}
+#codexScreen .screenTop h2{color:#5a3923!important;text-shadow:0 1px #fff5df!important}
+
+/* Friends: replace the cold slate board with warm pinned parchment cards. */
+#menuScreen.featureScreen{
+  background:linear-gradient(145deg,#9b704d,#725038)!important;
+  border-color:#53351f!important;
+  box-shadow:inset 0 0 0 2px #e2bd91,0 14px 38px #080e0c66!important;
+  color:#493122!important;
+}
+#menuScreen .screenTop h2{color:#fff0d5!important}
+#menuScreen .menuDetail,
+#menuScreen .friendPanel{
+  background:linear-gradient(145deg,#fff3df,#ead2b2)!important;
+  border:1px solid #bd916a!important;border-radius:12px!important;
+  color:#493122!important;
+}
+#menuScreen .friendPanel :where(h3,h4,label,b,strong){color:#50341f!important}
+#menuScreen .friendPanel h4{border-bottom:1px solid #c39b74!important;padding-bottom:6px}
+#menuScreen .friendPanel p,
+#menuScreen .friendPanel small{color:#76583e!important}
+#menuScreen .friendRow{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:linear-gradient(105deg,#fff9ef,#eedbc1)!important;
+  border:1px solid #d1ad87!important;border-radius:9px!important;
+  padding:9px 10px!important;margin:7px 0;color:#493122!important;
+}
+#menuScreen .friendRow :where(b,strong,span,small){color:#493122}
+#menuScreen .friendRow button,
+#menuScreen .friendPanel button,
+#menuScreen .menuDetail button{
+  background:linear-gradient(180deg,#f1d2b1,#d4a174)!important;
+  border:1px solid #fff0d8!important;color:#4b2e1c!important;
+  box-shadow:0 2px 0 #a87953!important;
+}
+#menuScreen .friendPanel input,
+#menuScreen .friendPanel select{
+  background:#fffaf1!important;color:#493122!important;
+  border:1px solid #bd916a!important;
+}
+#menuScreen .friendPanel input::placeholder{color:#95775d!important}
+#menuScreen .isOnline{color:#28734c!important;font-weight:900}
+#menuScreen .isOffline{color:#806b57!important}
+#menuScreen #friendMsg{color:#67482f!important}
+
+/* One shared active color for every bottom destination, regardless of tab. */
+#bottomNav button.active,
+#bottomNav #navEquipment.active,
+#bottomNav #navShop.active,
+#bottomNav #navPlay.active,
+#bottomNav #navCodex.active,
+#bottomNav #navFriends.active{
+  background:linear-gradient(180deg,#f5d9ba,#d9a87d)!important;
+  border:1px solid #fff0da!important;
+  color:#4a2d1b!important;
+  box-shadow:inset 0 1px #fff8ee,0 2px 0 #966b49!important;
+}
+#bottomNav button.active span{filter:none!important}
+#bottomNav button:focus-visible,
+#app :where(button,input,select):focus-visible{
+  outline:2px solid #9b653e!important;outline-offset:2px;
+}
+
+/* Keep page scrolling usable on mobile; warm scrollbar replaces forest green. */
+#app :where(#equipmentScreen,#shopScreen,#menuScreen,#settingsScreen,#codexScreen,
+  .inventoryList,.shopItems,.gachaResults,.codexList,.menuDetail){
+  scrollbar-color:#ba8b62 #f0dfc8;
+  scrollbar-width:thin;
+}
+#app :where(#equipmentScreen,#shopScreen,#menuScreen,#settingsScreen,#codexScreen,
+  .inventoryList,.shopItems,.gachaResults,.codexList,.menuDetail)::-webkit-scrollbar-track{
+  background:#f0dfc8!important;border-radius:8px;
+}
+#app :where(#equipmentScreen,#shopScreen,#menuScreen,#settingsScreen,#codexScreen,
+  .inventoryList,.shopItems,.gachaResults,.codexList,.menuDetail)::-webkit-scrollbar-thumb{
+  background:#ba8b62!important;border:2px solid #f0dfc8!important;border-radius:8px;
+}
+@media(max-width:650px){
+  #equipmentScreen.featureScreen,#shopScreen.featureScreen,#menuScreen.featureScreen,
+  #settingsScreen.featureScreen,#codexScreen.featureScreen{
+    max-height:calc(100dvh - 104px)!important;
+    margin:6px auto calc(82px + env(safe-area-inset-bottom))!important;
+    padding:14px!important;
+  }
+  #equipmentScreen .inventoryList{max-height:34dvh!important}
+  #shopScreen .shopItems{max-height:40dvh!important}
+  #codexScreen .codexList{max-height:42dvh!important}
+  #menuScreen .friendRow{align-items:flex-start}
+}
+
+
+/* Final readability/touch polish for the warm theme. */
+#menuScreen .friendPanel h3,
+#menuScreen .friendPanel h4,
+#menuScreen .friendPanel label{color:#50341f!important}
+#menuScreen .friendPanel h4{border-bottom-color:#c39b74!important}
+html:has(#bottomNav:not([hidden])),
+body:has(#bottomNav:not([hidden])){touch-action:pan-y!important}
