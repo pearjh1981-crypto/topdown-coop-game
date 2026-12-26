@@ -5979,3 +5979,15 @@ body{
   #modeSelect .modeDialog,#game .mythicSkillButton{animation:none!important}
   #app button{transition:none!important}
 }
+
+#game .mythicSkillButton.locked{
+  border-style:dashed!important;
+  border-color:#d7aa81!important;
+  background:
+    repeating-linear-gradient(135deg,rgba(255,237,219,.035) 0 4px,transparent 4px 9px),
+    linear-gradient(145deg,rgba(103,58,47,.98),rgba(67,37,34,.98))!important;
+  filter:saturate(.72);
+}
+#game .mythicSkillButton.locked .mythicSkillButtonText small{
+  color:#e7bc65!important;
+}
