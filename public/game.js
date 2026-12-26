@@ -1880,25 +1880,22 @@ function traceStar(ctx,x,y,outerRadius,innerRadius,points=5,rotation=-Math.PI/2)
     const progress = Math.max(0, Math.min(1, age / travelDuration));
     ctx.save();
     if (a.mythicWeapon === "mythic_sword") {
-      // Two broad black sword-energy crescents edged with bright gold.
+      // One broad forward-facing black energy crescent edged with bright gold.
       const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress;
       ctx.globalAlpha=Math.max(0,1-age/duration);
       ctx.translate(x,y);ctx.rotate(a.angle);
       ctx.shadowColor="#ffe21c";ctx.shadowBlur=25;
-      for(let k=0;k<2;k++){
-        const offset=k===0?-30:30;
-        ctx.beginPath();
-        ctx.moveTo(-68,offset+13);
-        ctx.quadraticCurveTo(-10,offset-27,76,offset-21);
-        ctx.quadraticCurveTo(31,offset+2,-58,offset+25);
-        ctx.quadraticCurveTo(-76,offset+25,-68,offset+13);
-        ctx.closePath();
-        ctx.fillStyle="#101015";ctx.strokeStyle="#ffd91a";ctx.lineWidth=4;
-        ctx.fill();ctx.stroke();
-        ctx.shadowBlur=10;ctx.strokeStyle="#fff1a0";ctx.lineWidth=1.8;
-        ctx.beginPath();ctx.moveTo(-52,offset+14);ctx.quadraticCurveTo(8,offset-13,60,offset-17);ctx.stroke();
-        ctx.shadowBlur=25;
-      }
+      ctx.beginPath();
+      ctx.moveTo(-72,19);
+      ctx.quadraticCurveTo(-18,-35,78,-13);
+      ctx.quadraticCurveTo(38,11,-60,34);
+      ctx.quadraticCurveTo(-82,32,-72,19);
+      ctx.closePath();
+      ctx.fillStyle="#101015";ctx.strokeStyle="#ffd91a";ctx.lineWidth=4;
+      ctx.fill();ctx.stroke();
+      ctx.shadowBlur=10;ctx.strokeStyle="#fff1a0";ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.moveTo(-54,18);ctx.quadraticCurveTo(8,-17,61,-10);ctx.stroke();
+      ctx.shadowBlur=25;
       ctx.fillStyle="#fff3a4";
       for(let k=0;k<7;k++){const t=k*Math.PI*2/7;ctx.beginPath();ctx.arc(Math.cos(t)*92,Math.sin(t)*54,2.5,0,Math.PI*2);ctx.fill();}
     } else if (a.mythicWeapon === "mythic_bow") {
@@ -2352,7 +2349,7 @@ const codexEntries = {
   ],
   equipment: [
     {key:"sword",icon:"⚔️",name:"검",rarity:"기본 장비",detail:"가까운 적을 빠르게 베는 근접 무기.",stats:"공격력 2 · 사거리 105"},
-    {key:"staff",icon:"🪄",name:"마법 지팡이",rarity:"기본 장비",detail:"중거리에서 공격하며 적중 지점 주변에 폭발 피해를 줘.",stats:"공격력 1 · 사거리 310 · 폭발 범위 105"},
+    {key:"staff",icon:"🪄",name:"마법 지팡이",rarity:"기본 장비",detail:"중거리에서 공격하며 적중 지점 주변에 폭발 피해를 줘.",stats:"공격력 1 · 사거리 260 · 폭발 범위 45"},
     {key:"bow",icon:"🏹",name:"활",rarity:"기본 장비",detail:"먼 거리의 적을 공격하는 원거리 무기.",stats:"공격력 1 · 사거리 500"},
     {key:"mythic_bow",icon:"🔫",name:"신의 은총",rarity:"신화 무기",detail:"리볼버 외형을 사용하지만 활의 기존 원거리 공격 시스템을 유지해.",stats:"공격력 10 · 관통 광선 · 45초 재사용"},
     {key:"mythic_sword",icon:"⚔️",name:"신의 심판",rarity:"신화 무기",detail:"성스러운 검으로 근거리의 적을 강하게 베고 성스러운 기둥을 소환해.",stats:"공격력 20 · 성스러운 기둥 · 35초 재사용"},
@@ -2379,7 +2376,7 @@ let inlineWeaponUpgradeOpen = false;
 let itemActionMessage = "";
 const itemDetails = {
   sword:{stats:"공격력 2 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나를 공격해."},
-  staff:{stats:"공격력 1 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
+  staff:{stats:"공격력 1 · 사거리 260 · 공격 간격 0.95초 · 폭발 범위 45",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
   bow:{stats:"공격력 1 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적을 공격해."},
   mythic_bow:{stats:"공격력 10 · 사거리 500 · 공격 간격 0.8초 · 기본 활 대비 10배",skill:MYTHIC_WEAPON_INFO.mythic_bow.skill},
   mythic_sword:{stats:"공격력 20 · 사거리 105 · 공격 간격 0.65초 · 기본 검 대비 10배",skill:MYTHIC_WEAPON_INFO.mythic_sword.skill},
@@ -2405,7 +2402,7 @@ function weaponDetailStats(key){
   const mythic=MYTHIC_WEAPON_INFO[key]||null;
   const baseKey=mythic?mythic.baseWeapon:key;
   const p=clientWeaponProgress()?.[baseKey]||{};
-  const base={sword:{damage:2,range:105,cooldown:650},staff:{damage:1,range:260,cooldown:950,area:55},bow:{damage:1,range:500,cooldown:800}}[baseKey];
+  const base={sword:{damage:2,range:105,cooldown:650},staff:{damage:1,range:260,cooldown:950,area:45},bow:{damage:1,range:500,cooldown:800}}[baseKey];
   if(!base)return null;
   const damage=(base.damage+(Number(p.damageLevel)||0)*.08)*(mythic?10:1);
   return {damage:Number(damage.toFixed(2)),range:base.range,
@@ -2479,8 +2476,12 @@ function renderInventory(){
   $("inventoryCategory").textContent=inventoryCategory==="weapon"?"장비":inventoryCategory==="armor"?"갑옷":"룬";
   document.querySelectorAll(".inventoryTab").forEach(b=>b.classList.toggle("active",b.dataset.category===inventoryCategory));
   $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>{
-    const rarity=inventoryRarityClass(item.rarity),isGear=["weapon","armor","rune"].includes(item.type);
-    const contents=isGear?inventoryCardArt(item)+'<b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>':'<b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small>';
+    const isGear=["weapon","armor","rune"].includes(item.type);
+    const isMythicWeapon=item.type==="weapon"&&Boolean(MYTHIC_WEAPON_INFO[item.key]);
+    // Weapon artwork follows the requested two-tone rule: divine series red, all normal weapons grey.
+    const rarity=item.type==="weapon"?(isMythicWeapon?"mythic":"common"):inventoryRarityClass(item.rarity);
+    const rarityLabel=isMythicWeapon?"신화":inventoryRarityLabel(item.rarity);
+    const contents=isGear?inventoryCardArt(item)+'<b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+rarityLabel+'</small>':'<b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small>';
     return '<button type="button" class="inventoryItem rarity-'+rarity+(isGear?' weaponInventoryItem':'')+(item.type==="rune"?' rune-item':' common-item')+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'">'+contents+'</button>';
   }).join("");
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
@@ -2489,13 +2490,15 @@ function renderInventory(){
   for(const [slot,id] of Object.entries(labels)){
     const item=Object.values(inventoryItems).flat().find(x=>x.key===equippedItems[slot]||x.id===equippedItems[slot]);
     const slotButton=document.querySelector('.equipSlot[data-slot="'+slot+'"]');
+    // Rarity tint belongs to inventory artwork only; equipped slots keep their own neutral finish.
     slotButton?.classList.remove("weaponInventoryItem",...rarityClasses);
     if(item){
-      slotButton?.classList.add("weaponInventoryItem","rarity-"+inventoryRarityClass(item.rarity));
+      slotButton?.classList.add("weaponInventoryItem");
       $(id).innerHTML=inventoryCardArt(item)+'<b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>';
     }else $(id).innerHTML='<span class="emptyGearIcon">'+emptyIcons[slot]+'</span><b class="weaponItemName">비어 있음</b>';
   }
   document.querySelectorAll(".equipSlot").forEach(b=>b.classList.toggle("selectedSlot",b.dataset.slot===selectedEquipSlot));
+  renderMythicWeaponPicker();
   renderItemDetail();renderRunLoadout();
 }
 function setInventoryCategory(category){closeItemDetailPopup();inventoryCategory=category;selectedInventoryItemId=null;inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();}
@@ -2592,6 +2595,62 @@ document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()
   inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();
   if(selectedInventoryItemId)openItemDetailPopup();
 }));
+let mythicWeaponPickerMessage="";
+let mythicWeaponPickerBusy=false;
+function renderMythicWeaponPicker(){
+  const owned=inventoryItems.weapon.filter(item=>MYTHIC_WEAPON_INFO[item.key]);
+  const openButton=$("openMythicWeaponPicker");
+  if(openButton)openButton.hidden=owned.length===0;
+  const toolbar=document.querySelector("#equipmentScreen .mythicPickerToolbar");
+  if(toolbar)toolbar.hidden=owned.length===0;
+  const options=$("mythicWeaponPickerOptions");
+  if(!options)return;
+  options.innerHTML=owned.map(item=>{
+    const info=MYTHIC_WEAPON_INFO[item.key],selected=equippedItems.weapon===item.key;
+    return '<button type="button" class="mythicWeaponOption'+(selected?' selected':'')+'" data-mythic-item="'+esc(item.id)+'"'+(mythicWeaponPickerBusy?' disabled':'')+'>'+
+      inventoryCardArt(item)+'<span class="mythicWeaponOptionInfo"><b>'+esc(item.name)+'</b><small>'+esc(info.skillName)+' · '+info.cooldown+'초</small></span>'+
+      '<strong>'+(selected?'장착 중':'선택')+'</strong></button>';
+  }).join("");
+  const message=$("mythicWeaponPickerMessage");
+  if(message){message.textContent=mythicWeaponPickerMessage;message.hidden=!mythicWeaponPickerMessage;}
+}
+function closeMythicWeaponPicker(){$("mythicWeaponPicker").hidden=true;}
+async function equipMythicWeaponFromPicker(itemId){
+  if(mythicWeaponPickerBusy)return;
+  const item=inventoryItems.weapon.find(entry=>entry.id===String(itemId)&&MYTHIC_WEAPON_INFO[entry.key]);
+  if(!item)return;
+  mythicWeaponPickerBusy=true;
+  mythicWeaponPickerMessage="신화 무기를 장착하는 중...";
+  renderMythicWeaponPicker();
+  try{
+    await api("/api/equip",{method:"POST",body:JSON.stringify({slot:"weapon",itemId:Number(item.id)})});
+    equippedItems.weapon=item.key;
+    mythicWeaponPickerMessage=item.name+" 장착 완료!";
+    renderInventory();
+  }catch(error){
+    mythicWeaponPickerMessage=error.message||"신화 무기 장착에 실패했어.";
+  }finally{
+    mythicWeaponPickerBusy=false;
+    renderMythicWeaponPicker();
+  }
+}
+$("openMythicWeaponPicker").addEventListener("click",()=>{
+  mythicWeaponPickerMessage="";
+  renderMythicWeaponPicker();
+  $("mythicWeaponPicker").hidden=false;
+});
+$("closeMythicWeaponPicker").addEventListener("click",closeMythicWeaponPicker);
+$("mythicWeaponPicker").addEventListener("click",event=>{
+  if(event.target===$("mythicWeaponPicker"))closeMythicWeaponPicker();
+});
+$("mythicWeaponPickerOptions").addEventListener("click",event=>{
+  const button=event.target.closest("[data-mythic-item]");
+  if(button&&!button.disabled)equipMythicWeaponFromPicker(button.dataset.mythicItem);
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!$("mythicWeaponPicker").hidden)closeMythicWeaponPicker();
+});
+
 function openItemDetailPopup(){const item=getInventoryItem(selectedInventoryItemId);if(!item)return;renderItemDetail();$("itemDetail").hidden=false;document.body.classList.add("itemPopupOpen");}
 function closeItemDetailPopup(){ $("itemDetail").hidden=true;document.body.classList.remove("itemPopupOpen"); }
 $("itemDetailClose").addEventListener("click",closeItemDetailPopup);

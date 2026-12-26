@@ -101,7 +101,7 @@ const tokenHash = token => crypto.createHash("sha256").update(token).digest("hex
 const passwordHash = (password, salt) => crypto.scryptSync(password, salt, 64).toString("hex");
 const WEAPONS = {
   sword: { name: "닳은 검", transcendedName: "시작의 검", range: 105, damage: 2, cooldown: 650, area: 0 },
-  staff: { name: "낡은 마법 지팡이", transcendedName: "시작의 마법 지팡이", range: 260, damage: 1, cooldown: 950, area: 55 },
+  staff: { name: "낡은 마법 지팡이", transcendedName: "시작의 마법 지팡이", range: 260, damage: 1, cooldown: 950, area: 45 },
   bow: { name: "해진 활", transcendedName: "시작의 활", range: 500, damage: 1, cooldown: 800, area: 0 }
 };
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
@@ -148,7 +148,7 @@ function getPlayerWeaponStats(player) {
     range:base.range,
     damage:Math.round(baseDamage*(mythic?10:1)*100)/100,
     cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.994,p.speedLevel))),
-    area:player.weapon==="staff"?(mythic?.baseWeapon==="staff"?140:base.area)+p.specialLevel*1.5:base.area,
+    area:player.weapon==="staff"?(mythic?.baseWeapon==="staff"?110:base.area)+p.specialLevel*1.5:base.area,
     projectileSpeed:player.weapon==="bow"?1+p.specialLevel*.015:1,
     level:p.level, transcended:p.transcended, mythic:!!mythic
   };
