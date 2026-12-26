@@ -2389,7 +2389,7 @@ body.itemPopupOpen{overflow:hidden}
 .forgeEnhanceButton{flex:1;padding:12px;border:1px solid #f8cb7a;border-radius:11px;background:linear-gradient(180deg,#d88b43,#a85c2e);color:#fff7e9;font-size:12px;font-weight:900;box-shadow:0 4px 0 #69371e}.forgeEnhanceButton:disabled{opacity:.48;box-shadow:none}
 .forgeMessage{margin:10px 2px 0;padding:9px;border-radius:9px;background:#251b17;color:#ffdda9;text-align:center;font-size:10px}
 #equipmentScreen .anvilUpgradeButton{flex:0 0 48px!important;width:48px;height:48px;padding:4px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:1px solid #a97559;border-radius:11px;background:linear-gradient(155deg,#f5d8c5,#d9a88b)!important;color:#593729!important}
-#equipmentScreen .anvilUpgradeButton .anvilGlyph{font-size:22px;line-height:1}#equipmentScreen .anvilUpgradeButton small{font-size:8px;font-weight:900}
+#equipmentScreen .anvilUpgradeButton .anvilGlyph{position:relative;display:block;width:25px;height:17px;background:linear-gradient(180deg,#9aa0a0,#596064);clip-path:polygon(5% 0,95% 0,100% 22%,82% 45%,67% 49%,63% 100%,37% 100%,33% 49%,18% 45%,0 22%)}#equipmentScreen .anvilUpgradeButton .anvilGlyph i{position:absolute;top:0;left:5%;width:90%;height:4px;border-radius:3px;background:#d2d4cc}#equipmentScreen .anvilUpgradeButton small{font-size:8px;font-weight:900}
 #equipmentScreen .itemDetailActions{align-items:center;justify-content:flex-end}#equipmentScreen #equipSelected{flex:1}
 #equipmentScreen .inventoryList .inventoryItem.rune-item .weaponCardArt{height:25px!important;flex-basis:25px!important}
 #equipmentScreen .inventoryList .inventoryItem.rune-item .slimeRuneMark{width:14px!important;height:18px!important}
