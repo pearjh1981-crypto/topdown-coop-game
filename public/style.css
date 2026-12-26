@@ -5133,3 +5133,169 @@ html,body{
   #equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt img{max-height:19px!important}
   #equipmentScreen .inventoryItem .weaponItemName{font-size:6.5px!important}
 }
+
+
+/* EQUIPMENT PASS: larger loadout tiles and stat badges, with a smaller slime rune. */
+#equipmentScreen .equipmentStats{
+  gap:6px!important;
+  margin:0 0 7px!important;
+}
+#equipmentScreen .equipmentStats>div{
+  min-height:40px!important;
+  padding:6px 8px!important;
+  border-radius:10px!important;
+}
+#equipmentScreen .equipmentStats small{
+  font-size:9px!important;
+  line-height:1.15!important;
+}
+#equipmentScreen .equipmentStats b{
+  font-size:15px!important;
+  line-height:1.1!important;
+}
+#equipmentScreen .equipSlots{
+  gap:5px!important;
+  margin:0 0 7px!important;
+  padding:5px!important;
+}
+#equipmentScreen .equipSlot,
+#equipmentScreen .equipSlot:nth-child(1),
+#equipmentScreen .equipSlot:nth-child(2),
+#equipmentScreen .equipSlot.runeSlot,
+#equipmentScreen .equipSlot.weaponInventoryItem{
+  min-height:64px!important;
+  height:64px!important;
+  max-height:68px!important;
+  padding:4px 3px!important;
+  border-radius:9px!important;
+  gap:3px!important;
+}
+#equipmentScreen .equipSlot .weaponCardArt,
+#equipmentScreen .equipSlot .weaponCardArt img{
+  width:23px!important;
+  height:23px!important;
+  max-width:23px!important;
+  flex:0 0 23px!important;
+  object-fit:contain!important;
+}
+/* Rune artwork is decorative: keep the symbol smaller than a weapon icon. */
+#equipmentScreen .equipSlot .weaponCardArt:has(.slimeRuneMark){
+  width:15px!important;
+  height:18px!important;
+  flex:0 0 15px!important;
+  display:grid!important;
+  place-items:center!important;
+}
+#equipmentScreen .equipSlot .slimeRuneMark{
+  width:11px!important;
+  height:14px!important;
+  margin:auto!important;
+  filter:drop-shadow(0 1px 2px #0007)!important;
+}
+#equipmentScreen .equipSlot .slimeRuneMark:before{
+  left:3px!important;
+  top:3px!important;
+  width:5px!important;
+  height:8px!important;
+}
+#equipmentScreen .equipSlot .slimeRuneMark i{
+  left:4px!important;
+  top:5px!important;
+  width:3px!important;
+  height:3px!important;
+}
+#equipmentScreen .equipSlot .weaponItemName{
+  font-size:9px!important;
+  line-height:1.1!important;
+}
+#equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{
+  min-height:25px!important;
+  max-height:29px!important;
+  font-size:9px!important;
+  line-height:1.12!important;
+  gap:3px!important;
+}
+@media(max-width:650px){
+  #equipmentScreen .equipmentStats>div{
+    min-height:38px!important;
+    padding:5px 6px!important;
+  }
+  #equipmentScreen .equipmentStats small{font-size:8px!important}
+  #equipmentScreen .equipmentStats b{font-size:14px!important}
+  #equipmentScreen .equipSlot,
+  #equipmentScreen .equipSlot:nth-child(1),
+  #equipmentScreen .equipSlot:nth-child(2),
+  #equipmentScreen .equipSlot.runeSlot,
+  #equipmentScreen .equipSlot.weaponInventoryItem{
+    min-height:62px!important;
+    height:62px!important;
+    max-height:64px!important;
+    padding:3px 2px!important;
+  }
+  #equipmentScreen .equipSlot .weaponCardArt,
+  #equipmentScreen .equipSlot .weaponCardArt img{
+    width:21px!important;height:21px!important;max-width:21px!important;flex-basis:21px!important;
+  }
+  #equipmentScreen .equipSlot .weaponCardArt:has(.slimeRuneMark){
+    width:14px!important;height:17px!important;flex-basis:14px!important;
+  }
+  #equipmentScreen .equipSlot .slimeRuneMark{width:10px!important;height:13px!important}
+  #equipmentScreen .equipSlot .slimeRuneMark:before{left:3px!important;top:3px!important;width:4px!important;height:7px!important}
+  #equipmentScreen .equipSlot .slimeRuneMark i{left:4px!important;top:5px!important;width:2px!important;height:2px!important}
+  #equipmentScreen .equipSlot .weaponItemName{font-size:8px!important}
+  #equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{font-size:8px!important}
+}
+
+/* HOME REPAIR: narrower tree borders and one continuous, clearly visible forest trail. */
+#homeScreen.homeScreen.map-forest::before,
+#homeScreen.homeScreen.map-forest::after{
+  width:15%!important;
+  background:
+    radial-gradient(ellipse at 14% 10%,#759a4c 0 6%,transparent 7%),
+    radial-gradient(ellipse at 68% 22%,#527f3e 0 8%,transparent 9%),
+    radial-gradient(ellipse at 28% 43%,#426f39 0 7%,transparent 8%),
+    radial-gradient(ellipse at 72% 67%,#638e45 0 8%,transparent 9%),
+    radial-gradient(ellipse at 24% 88%,#557e3c 0 8%,transparent 9%),
+    repeating-linear-gradient(88deg,transparent 0 51px,#493523 52px 54px,#68472d 55px 57px,transparent 58px 92px),
+    linear-gradient(90deg,#183a2b 0%,#294e32 42%,#315936 75%,transparent 100%)!important;
+  clip-path:none!important;
+  opacity:.98!important;
+}
+#homeScreen.homeScreen.map-forest::before{left:0!important;right:auto!important}
+#homeScreen.homeScreen.map-forest::after{right:0!important;left:auto!important;transform:scaleX(-1)!important}
+#homeScreen .homeScene{
+  position:absolute!important;
+  z-index:2!important;
+  inset:0!important;
+  overflow:hidden!important;
+  pointer-events:none!important;
+}
+#homeScreen .homePath{
+  top:25%!important;
+  bottom:0!important;
+  left:50%!important;
+  right:auto!important;
+  width:42%!important;
+  transform:translateX(-50%)!important;
+  clip-path:polygon(
+    40% 0,60% 0,62% 15%,60% 28%,55% 40%,52% 51%,
+    55% 63%,61% 76%,65% 100%,31% 100%,35% 78%,
+    41% 64%,44% 51%,43% 40%,39% 27%,38% 14%
+  )!important;
+  border:0!important;
+  background:
+    repeating-linear-gradient(0deg,#a77b48 0 14px,#b68c56 14px 27px,#9e7444 27px 30px),
+    linear-gradient(90deg,#795535,#c29a60 50%,#805838)!important;
+  box-shadow:inset 0 0 16px #59402766!important;
+}
+#homeScreen .homeHero{
+  z-index:2!important;
+}
+#homeScreen .homeStartArea{
+  z-index:5!important;
+}
+@media(max-width:650px){
+  #homeScreen.homeScreen.map-forest::before,
+  #homeScreen.homeScreen.map-forest::after{width:17%!important}
+  #homeScreen .homePath{width:48%!important;top:25%!important}
+}
