@@ -2340,8 +2340,9 @@ async function resetForgeEnhancement(){
   if(forgeBusy||!forgeWeaponKey)return;
   const progress=clientWeaponProgress()?.[forgeWeaponKey]||{level:0,transcended:false};
   if((Number(progress.level)||0)<=0&&!progress.transcended)return;
-  const spent=Array.from({length:Number(progress.level)||0},(_,index)=>1+Math.floor(index/5)).reduce((sum,value)=>sum+value,0)+(progress.transcended?30:0);
-  if(!confirm("강화를 초기화할까? 사용한 강화 재료 "+spent+"개를 100% 반환해. 골드는 반환되지 않아."))return;
+  const spent=betaUnlimited?0:Array.from({length:Number(progress.level)||0},(_,index)=>1+Math.floor(index/5)).reduce((sum,value)=>sum+value,0)+(progress.transcended?30:0);
+  const confirmText=betaUnlimited?"강화 능력치를 초기화할까? 무제한 강화 재료는 그대로 유지돼.":("강화를 초기화할까? 사용한 강화 재료 "+spent+"개를 100% 반환해. 골드는 반환되지 않아.");
+  if(!confirm(confirmText))return;
   forgeBusy=true;forgeMessage="강화 기록을 정리하는 중...";renderForgeScreen();
   try{
     const data=await api("/api/weapon/reset",{method:"POST",body:JSON.stringify({weapon:forgeWeaponKey})});
