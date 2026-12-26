@@ -6718,6 +6718,7 @@ body{
 }
 
 /* Dedicated owned-mythic picker, separate from the equipment slots. */
+#equipmentScreen .mythicPickerToolbar[hidden]{display:none!important}
 #equipmentScreen .mythicPickerToolbar{
   display:flex;align-items:center;justify-content:space-between;gap:9px;
   margin:10px 0;padding:8px 10px;
