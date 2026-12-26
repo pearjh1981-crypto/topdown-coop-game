@@ -438,7 +438,9 @@ app.post("/api/shop/buy", requireDatabase, requireAccount, async (req,res) => {
 });
 
 app.post("/api/weapon/upgrade", requireDatabase, requireAccount, async (req,res) => {
-  const weapon=String(req.body.weapon||"");
+  const requestedWeapon=String(req.body.weapon||"");
+  const mythic=MYTHIC_WEAPONS[requestedWeapon]||null;
+  const weapon=mythic?mythic.baseWeapon:requestedWeapon;
   const stat=String(req.body.stat||"");
   const choices={sword:["damage","speed"],staff:["damage","speed","area"],bow:["damage","speed","projectile"]};
   if(!STARTER_WEAPONS.includes(weapon)) return res.status(400).json({ok:false,error:"무기 정보가 올바르지 않아요."});
@@ -446,6 +448,10 @@ app.post("/api/weapon/upgrade", requireDatabase, requireAccount, async (req,res)
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
+    if(mythic){
+      const owned=await client.query("SELECT 1 FROM account_inventory WHERE account_id=$1 AND item_type='weapon' AND item_key=$2 LIMIT 1",[req.account.id,requestedWeapon]);
+      if(!owned.rowCount){await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"소유한 신화 무기만 강화할 수 있어요."});}
+    }
     const found=await client.query("SELECT coins,weapon_effects,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
     const row=found.rows[0];
     if(!row) throw new Error("캐릭터 정보를 찾지 못했어요.");
@@ -474,7 +480,7 @@ app.post("/api/weapon/upgrade", requireDatabase, requireAccount, async (req,res)
     else entry.specialLevel++;
     await client.query("UPDATE account_progress SET coins=$1,weapon_effects=$2::jsonb,updated_at=NOW() WHERE account_id=$3",[coins,JSON.stringify(progress),req.account.id]);
     await client.query("COMMIT");
-    res.json({ok:true,weapon,stat,coins,weaponProgress:progress,betaUnlimited,goldCost,materialCost,stats:getPlayerWeaponStats({weapon,weaponProgress:progress})});
+    res.json({ok:true,weapon:requestedWeapon,baseWeapon:weapon,stat,coins,weaponProgress:progress,betaUnlimited,goldCost,materialCost,stats:getPlayerWeaponStats({weapon,mythicWeapon:mythic?requestedWeapon:null,weaponProgress:progress})});
   }catch(err){
     await client.query("ROLLBACK");
     console.error("Weapon upgrade API error:",err.message);
@@ -483,11 +489,17 @@ app.post("/api/weapon/upgrade", requireDatabase, requireAccount, async (req,res)
 });
 
 app.post("/api/weapon/reset", requireDatabase, requireAccount, async (req,res) => {
-  const weapon=String(req.body.weapon||"");
+  const requestedWeapon=String(req.body.weapon||"");
+  const mythic=MYTHIC_WEAPONS[requestedWeapon]||null;
+  const weapon=mythic?mythic.baseWeapon:requestedWeapon;
   if(!STARTER_WEAPONS.includes(weapon)) return res.status(400).json({ok:false,error:"무기 정보가 올바르지 않아요."});
   const client=await pool.connect();
   try{
     await client.query("BEGIN");
+    if(mythic){
+      const owned=await client.query("SELECT 1 FROM account_inventory WHERE account_id=$1 AND item_type='weapon' AND item_key=$2 LIMIT 1",[req.account.id,requestedWeapon]);
+      if(!owned.rowCount){await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"소유한 신화 무기만 초기화할 수 있어요."});}
+    }
     const found=await client.query("SELECT weapon_effects,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
     const row=found.rows[0];
     if(!row) throw new Error("캐릭터 정보를 찾지 못했어요.");
@@ -501,7 +513,7 @@ app.post("/api/weapon/reset", requireDatabase, requireAccount, async (req,res) =
     entry.level=0;entry.damageLevel=0;entry.speedLevel=0;entry.specialLevel=0;entry.transcended=false;
     await client.query("UPDATE account_progress SET weapon_effects=$1::jsonb,updated_at=NOW() WHERE account_id=$2",[JSON.stringify(progress),req.account.id]);
     await client.query("COMMIT");
-    res.json({ok:true,weapon,weaponProgress:progress,refundedMaterials,betaUnlimited});
+    res.json({ok:true,weapon:requestedWeapon,baseWeapon:weapon,weaponProgress:progress,refundedMaterials,betaUnlimited});
   }catch(err){
     await client.query("ROLLBACK");console.error("Weapon reset API error:",err.message);
     res.status(500).json({ok:false,error:"강화 초기화를 완료하지 못했어요."});
