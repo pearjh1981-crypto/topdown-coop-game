@@ -5583,3 +5583,28 @@ html,body{
 #settingsScreen .accountDataReset button.accountDataResetButton{background:linear-gradient(180deg,#bd6b55,#914536)!important;border:2px solid #7e392d!important;color:#fff6ea!important;box-shadow:0 3px 0 #633027!important}
 #settingsScreen .accountDataReset button.accountDataResetButton:disabled{opacity:.6!important}
 #settingsScreen .accountDataReset .accountResetMessage{min-height:1.2em;overflow-wrap:anywhere}
+
+/* Mythic weapon active-skill control */
+#game .mythicSkillButton{
+  position:absolute;z-index:18;right:15px;bottom:84px;
+  display:flex;align-items:center;gap:8px;min-width:164px;max-width:205px;
+  padding:8px 10px;border:1px solid #edce7f;border-radius:12px;
+  color:#fff8d7;background:linear-gradient(145deg,#4b3c25ed,#1a2434f2);
+  box-shadow:0 3px 0 #181923,0 7px 18px #0009;touch-action:manipulation;
+}
+#game .mythicSkillButton[hidden]{display:none!important}
+#game .mythicSkillButton:disabled{opacity:.72;filter:saturate(.55)}
+#game .mythicSkillButton.cooling{border-color:#777c85;background:linear-gradient(145deg,#3e434bed,#202936f2)}
+#game .mythicSkillIcon{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;border-radius:50%;background:#a7823b;color:#fff3c0;font-size:20px;box-shadow:0 0 12px #e6c16b99}
+#game .mythicSkillButtonText{display:grid;gap:2px;min-width:0;text-align:left}
+#game .mythicSkillButtonText small{font:900 7px ui-monospace,monospace;letter-spacing:.8px;color:#f1d68d}
+#game .mythicSkillButtonText b{font-size:11px;white-space:nowrap}
+#game .mythicSkillButton>strong{margin-left:auto;min-width:28px;text-align:center;font-size:13px;color:#fff0ae}
+#game .mythicSkillFeedback{position:absolute;z-index:19;right:14px;bottom:136px;max-width:min(68vw,300px);margin:0;padding:7px 10px;border:1px solid #cdb36e;border-radius:8px;background:#18251eeF;color:#fff4c7;font-size:10px;font-weight:900;pointer-events:none}
+#game .mythicSkillFeedback[hidden]{display:none!important}
+@media(max-width:650px){
+  #game .mythicSkillButton{right:9px;bottom:72px;min-width:148px;padding:7px 8px;gap:6px}
+  #game .mythicSkillIcon{width:30px;height:30px;flex-basis:30px;font-size:17px}
+  #game .mythicSkillButtonText b{font-size:10px}
+  #game .mythicSkillFeedback{right:8px;bottom:124px;font-size:9px}
+}
