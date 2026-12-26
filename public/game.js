@@ -2023,7 +2023,14 @@ function hideMainScreens() {
   ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","forgeScreen","codexScreen","menuScreen","settingsScreen","shopScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
-  activeMainView = view; hideMainScreens();
+  activeMainView = view;
+  const navViews={navEquipment:"equipment",navShop:"shop",navPlay:"home",navCodex:"codex",navFriends:"menu"};
+  document.querySelectorAll("#bottomNav button").forEach(button=>{
+    const active=navViews[button.id]===view;
+    button.classList.toggle("active",active);
+    if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+  });
+  hideMainScreens();
   $("bottomNav").hidden = !["home", "equipment", "codex", "menu", "settings", "shop"].includes(view);
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }

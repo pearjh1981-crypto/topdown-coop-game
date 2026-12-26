@@ -2396,3 +2396,395 @@ body.itemPopupOpen{overflow:hidden}
 #equipmentScreen .inventoryList .inventoryItem.rune-item .slimeRuneMark:before{left:4px!important;top:4px!important;width:6px!important;height:10px!important}
 #equipmentScreen .inventoryList .inventoryItem.rune-item .slimeRuneMark i{left:6px!important;top:6px!important;width:3px!important;height:3px!important}
 @media(max-width:650px){#app .forgeScreen.featureScreen{width:calc(100% - 18px);max-height:calc(100dvh - 86px);margin:6px auto 78px;padding:12px}.forgeStage{height:164px}.forgeAnvil{width:205px;height:57px}.forgeWeaponArt{bottom:60px;width:88px;height:86px}.forgeWeaponStats{grid-template-columns:repeat(2,minmax(0,1fr))}.forgeActions{gap:6px}.forgeResetButton{padding:9px 8px;font-size:9px}}
+
+
+/* ENDLESS HUNTER UI REFRESH — one high-contrast forest-night design system.
+   Text and control colors are deliberately paired with their surface colors. */
+:root{
+  --ui-bg:#0c191c;
+  --ui-surface:#142629;
+  --ui-surface-raised:#1c3437;
+  --ui-surface-soft:#233f40;
+  --ui-line:#54716a;
+  --ui-line-soft:#38564f;
+  --ui-text:#f7f8ef;
+  --ui-muted:#c8d5cc;
+  --ui-subtle:#b4c4bb;
+  --ui-gold:#f4c66e;
+  --ui-gold-soft:#ffdfa0;
+  --ui-gold-ink:#2b2114;
+  --ui-green:#27624e;
+  --ui-green-top:#36785e;
+  --ui-danger:#743846;
+  --ui-input:#0d1b1e;
+  --ui-shadow:0 16px 38px #06101299;
+}
+html,body{color:var(--ui-text)}
+body{
+  background-color:var(--ui-bg)!important;
+  background-image:radial-gradient(ellipse at 50% 0%,#24423a 0%,#14292a 46%,#0c191c 100%)!important;
+  color:var(--ui-text)!important;
+  font-family:Nunito,'Noto Sans KR',sans-serif!important;
+}
+#app,#app *{font-family:Nunito,'Noto Sans KR',sans-serif!important}
+#app :where(p,label,small,span,strong,b,h1,h2,h3,h4){text-shadow:none}
+#app :where(p,.message,.hint,.themeHint,.hero p){color:var(--ui-muted)}
+#app :where(button,input,select,textarea){font:inherit}
+#app button{
+  color:var(--ui-text);
+  border:1px solid var(--ui-line);
+  border-radius:12px;
+  background:linear-gradient(180deg,#294448,#1b3438);
+  box-shadow:inset 0 1px #ffffff12,0 3px 0 #091618;
+  text-shadow:none;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+#app button:hover:not(:disabled){background:linear-gradient(180deg,#36575a,#244447);border-color:#87a79a}
+#app button:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 1px #ffffff10,0 1px 0 #091618}
+#app button:focus-visible,#app input:focus-visible,#app select:focus-visible,#app textarea:focus-visible{
+  outline:3px solid var(--ui-gold);outline-offset:2px;
+}
+#app button:disabled{opacity:.72;color:#d0d9d3;cursor:not-allowed;filter:saturate(.65)}
+#app button.primary,#app button.primaryButton,#app .homeStart,#app #startGame,#app #startAfterVote{
+  color:#fffdf5!important;
+  background:linear-gradient(180deg,#367b5e,#245b47)!important;
+  border:1px solid #83b99b!important;
+  box-shadow:inset 0 1px #ffffff2a,0 4px 0 #143d30!important;
+  text-shadow:0 1px 2px #102c21!important;
+}
+#app button.secondaryButton,#app .secondaryButton{
+  color:var(--ui-text)!important;background:#263f43!important;border:1px solid #718e83!important;
+}
+#app input,#app select,#app textarea{
+  background:var(--ui-input)!important;color:var(--ui-text)!important;
+  border:1px solid #668078!important;border-radius:10px!important;
+  box-shadow:inset 0 2px 7px #0005;
+}
+#app input::placeholder,#app textarea::placeholder{color:#aabbb1!important;opacity:1}
+#app label{color:var(--ui-muted)!important}
+#app option{background:#142629;color:#f7f8ef}
+
+/* Common destination panels, headers and section hierarchy. */
+#equipmentScreen.featureScreen,#shopScreen.featureScreen,#menuScreen.featureScreen,
+#settingsScreen.featureScreen,#codexScreen.featureScreen,#mapVoteScreen.featureScreen,
+#waitingRoom.panel{
+  color:var(--ui-text)!important;
+  background:linear-gradient(155deg,#1b3032 0%,#142629 64%,#102124 100%)!important;
+  border:1px solid var(--ui-line)!important;border-radius:20px!important;
+  box-shadow:var(--ui-shadow),inset 0 1px #ffffff0d!important;
+}
+#app .screenTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+#app .screenTop h2,#app .panel h2,#app .featureScreen h2{
+  color:#fff2d5!important;font-family:Nunito,'Noto Sans KR',sans-serif!important;
+  font-size:21px;line-height:1.2;letter-spacing:-.35px;
+}
+#app .screenTop h2:after{content:"";display:block;width:28px;height:3px;margin-top:7px;border-radius:3px;background:var(--ui-gold)}
+#app .featureScreen :where(h3,h4){color:#f8e7c4}
+#app .featureScreen :where(p,small,.message){color:var(--ui-muted)}
+#app .featureScreen .message{background:#0d1c1f;border:1px solid var(--ui-line-soft);border-radius:10px;padding:9px 11px}
+
+/* Home HUD and map picker: preserve the forest scene, improve text plates. */
+#homeScreen{color:var(--ui-text)!important}
+#homeScreen .homeTop{
+  background:linear-gradient(145deg,#193236f5,#102428f5)!important;
+  border:1px solid #6a897c!important;border-radius:16px!important;
+  box-shadow:0 8px 22px #07151288!important;backdrop-filter:blur(9px);
+}
+#homeScreen .homeProfile small{color:#d0dcd2!important;font-size:10px!important;letter-spacing:1px}
+#homeScreen .homeProfile b{color:#fff5df!important;font-size:14px!important}
+#homeScreen .homeAvatar{background:#284d43!important;border:1px solid #a5bd94!important;color:#fff}
+#homeScreen .homeResources span{
+  background:#0c1d20!important;border:1px solid #68877a!important;
+  color:#fff0c8!important;font-weight:800;box-shadow:inset 0 1px #fff1;
+}
+#homeScreen .homeResources b{color:#fff8e8!important}
+#homeScreen .homeTopSettings{background:#294a45!important;border:1px solid #9db8a6!important;color:#fff!important}
+#homeScreen .homeMapPicker{
+  background:linear-gradient(145deg,#18383a,#10282c)!important;
+  border:1px solid #a2b89a!important;color:#fff1d1!important;
+  box-shadow:0 7px 20px #07151299!important;border-radius:14px!important;
+}
+#homeScreen .homeMapPicker b{color:#fff3d6!important}
+#homeScreen .homeMapPicker small{color:#d1dfd4!important}
+#homeScreen .homeMapPicker button{background:#315d4d!important;color:#fff!important;border-color:#a7c5a0!important}
+#homeScreen .homeSideCard{
+  background:linear-gradient(160deg,#294d43f5,#18352ff5)!important;
+  border:1px solid #a0b98b!important;border-radius:14px!important;
+  color:#fff8e9!important;box-shadow:0 5px 0 #0c211b,0 10px 20px #07151266!important;
+}
+#homeScreen .homeSideCard b{color:#fff6df!important;font-size:11px!important}
+#homeScreen .homeSideCard small{color:#e1ebd7!important;font-size:9px!important}
+#homeScreen .homeStart{border:2px solid #f9d98b!important;background:linear-gradient(180deg,#f3c768,#d99435)!important;color:#2e2416!important;text-shadow:none!important;box-shadow:inset 0 2px #fff9d8,0 5px 0 #80501e!important}
+#homeScreen .homeStart b,#homeScreen .homeStart small{color:#302416!important;text-shadow:none!important}
+#homeScreen .homeBottom{background:linear-gradient(180deg,#193638,#0e2225)!important;border-top:1px solid #6c8d7d!important}
+#homeScreen .homeBottom button{background:#29494a!important;border:1px solid #789487!important;color:#fff4da!important}
+#homeScreen .homeBottom button.active{background:#f0c86f!important;color:#302416!important;border-color:#ffe1a0!important}
+
+/* Bottom navigation shared by all main sections. */
+#bottomNav{
+  background:linear-gradient(180deg,#1b3738f5,#102629f8)!important;
+  border-top:1px solid #688477!important;
+  box-shadow:0 -8px 28px #07131188!important;
+  backdrop-filter:blur(14px);
+}
+#bottomNav button{
+  min-height:54px!important;padding:7px 4px!important;gap:3px!important;
+  background:linear-gradient(180deg,#28494a,#1a3538)!important;
+  color:#e9f0e8!important;border:1px solid #617f74!important;
+  border-radius:12px!important;font-size:11px!important;font-weight:800;
+  box-shadow:inset 0 1px #fff1!important;
+}
+#bottomNav button span{font-size:19px!important}
+#bottomNav button.active,#bottomNav button[aria-current="page"]{
+  background:linear-gradient(180deg,#f3cc79,#dba64c)!important;
+  color:#2c2418!important;border-color:#ffdfa0!important;
+}
+#bottomNav .navPlay{
+  background:linear-gradient(180deg,#f5d17d,#dba34b)!important;
+  color:#302516!important;border-color:#ffe2a5!important;
+}
+
+/* Equipment inventory: labels are no longer allowed to inherit low-contrast rarity colors. */
+#equipmentScreen .equipmentStats>div{
+  background:linear-gradient(155deg,#294c48,#1a3838)!important;
+  color:#fff7e5!important;border:1px solid #86a995!important;border-radius:12px!important;
+}
+#equipmentScreen .equipmentStats small{color:#dce8db!important;opacity:1!important;font-size:10px!important}
+#equipmentScreen .equipmentStats b{color:#fff8e9!important;font-size:17px!important}
+#equipmentScreen .equipSlot{
+  background:linear-gradient(155deg,#2b4c45,#1a3434)!important;
+  border:1px solid #83a48f!important;box-shadow:inset 0 1px #ffffff14,0 3px 0 #0b1a19!important;
+  color:#fff4dc!important;border-radius:13px!important;
+}
+#equipmentScreen .equipSlot strong{color:#ffdfa0!important}
+#equipmentScreen .equipSlot small{color:#d3e1d7!important}
+#equipmentScreen .inventoryHead h3,#equipmentScreen .inventoryHead span{color:#fff0d0!important}
+#equipmentScreen .inventoryTabs button{
+  background:#213c3e!important;color:#eaf1e8!important;border:1px solid #66877a!important;
+  border-radius:10px!important;
+}
+#equipmentScreen .inventoryTabs button.active{
+  color:#302517!important;background:linear-gradient(180deg,#f1ce7c,#dba44b)!important;
+  border-color:#ffe2a1!important;
+}
+#equipmentScreen .inventoryList{
+  background:#0f2022!important;border:1px solid #57766c!important;
+  border-radius:14px!important;box-shadow:inset 0 2px 10px #0004;
+}
+#equipmentScreen .inventoryItem,
+#equipmentScreen .inventoryItem.weaponInventoryItem{
+  color:#f7f8ef!important;border:1px solid #71877d!important;
+  border-radius:12px!important;box-shadow:inset 0 1px #ffffff18!important;
+}
+#equipmentScreen .inventoryItem b,
+#equipmentScreen .inventoryItem .weaponItemName{color:#fff8e9!important}
+#equipmentScreen .inventoryItem small,
+#equipmentScreen .inventoryItem .weaponItemRarity{color:#e0e9df!important}
+#equipmentScreen .inventoryItem.rarity-common{background:linear-gradient(145deg,#45535b,#2c3b40)!important;border-color:#9caeb0!important}
+#equipmentScreen .inventoryItem.rarity-uncommon{background:linear-gradient(145deg,#236849,#164a39)!important;border-color:#8bc9a6!important}
+#equipmentScreen .inventoryItem.rarity-rare{background:linear-gradient(145deg,#245e91,#17416b)!important;border-color:#9bc9ee!important}
+#equipmentScreen .inventoryItem.rarity-epic{background:linear-gradient(145deg,#63418d,#42265f)!important;border-color:#c3a2eb!important}
+#equipmentScreen .inventoryItem.rarity-legendary{background:linear-gradient(145deg,#85551d,#5b3813)!important;border-color:#f3d18a!important}
+#equipmentScreen .inventoryItem.rarity-mythic{background:linear-gradient(145deg,#84364b,#572538)!important;border-color:#f2a7b7!important}
+#equipmentScreen .inventoryItem.selected{outline:3px solid var(--ui-gold)!important;outline-offset:1px}
+#equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{color:#dbe7df!important}
+#equipmentScreen .itemDetailDialog{
+  background:linear-gradient(155deg,#203a3c,#14292d)!important;
+  border:1px solid #819b8d!important;color:#f7f8ef!important;
+}
+#equipmentScreen .itemDetailDialog :where(h2,b,strong,.itemDetailIdentity b){color:#fff4dc!important}
+#equipmentScreen .itemDetailDialog :where(p,small,.itemDetailStats small,#itemDetailSkill){color:#d2dfd7!important}
+#equipmentScreen .itemDetailDialog .itemDetailProgress{color:#ffdfa0!important}
+#equipmentScreen .itemDetailDialog .itemDetailArt,
+#equipmentScreen .itemDetailDialog .itemDetailStats>div{
+  background:#0d2023!important;border:1px solid #66847a!important;color:#fff8e8!important;
+}
+#equipmentScreen .itemDetailDialog .itemDetailActions{
+  background:linear-gradient(180deg,transparent,#14292d 35%)!important;
+}
+#equipmentScreen .itemDetailDialog #equipSelected{
+  background:linear-gradient(180deg,#347d9a,#245b78)!important;border-color:#8cc4d7!important;color:#fff!important;
+}
+#equipmentScreen .itemDetailDialog #upgradeSelected{
+  background:linear-gradient(180deg,#f1cc78,#d99a40)!important;border-color:#ffe0a0!important;color:#2c2214!important;
+}
+#equipmentScreen .anvilUpgradeButton .anvilGlyph{filter:drop-shadow(0 1px 1px #0008)}
+#equipmentScreen .anvilUpgradeButton small{color:#2c2214!important}
+
+/* Shop, gacha and settings: every explanatory label uses the same readable muted tone. */
+#shopScreen .travelerStall,#shopScreen .shopItems,
+#shopScreen .stallProduct,#shopScreen .gachaResult{
+  background:linear-gradient(145deg,#1c3637,#14292c)!important;
+  border:1px solid #668479!important;border-radius:13px!important;color:#f7f8ef!important;
+}
+#shopScreen :where(.stallAwning,.stallSign,.stallProductInfo b,.gachaResult b){color:#fff1d1!important}
+#shopScreen :where(.travelerStall p,.stallProductInfo small,.gachaResult small){color:#d0ddd4!important}
+#shopScreen .stallProduct{background:#1d3738!important}
+#shopScreen .stallProduct button,#shopScreen .gachaInlineActions button{
+  background:linear-gradient(180deg,#3b785b,#24533f)!important;
+  color:#fff!important;border:1px solid #94c5a2!important;
+}
+#shopScreen .gachaProduct{background:linear-gradient(135deg,#35305a,#1e2d3b)!important;border-color:#a99be0!important}
+#shopScreen .gachaInlineActions button{background:linear-gradient(180deg,#6853a5,#473879)!important;border-color:#b9a8ef!important}
+#settingsScreen .menuDetail,#menuScreen .menuDetail{
+  background:linear-gradient(145deg,#1b3537,#12272a)!important;
+  border:1px solid #638176!important;border-radius:14px!important;color:#f3f6ee!important;
+}
+#settingsScreen .accountSettings h3,#menuScreen .friendPanel h3{color:#fff0cf!important}
+#settingsScreen .accountSettings p,#menuScreen .friendPanel p{color:#d2ded5!important}
+#settingsScreen .accountIdValue{background:#0d2023!important;border:1px solid #8ca996!important;color:#fff2d3!important}
+#settingsScreen .howToPlay{
+  background:#1b3838!important;border:1px solid #6d9381!important;border-radius:14px!important;color:#f6f7ed!important;
+}
+#settingsScreen .howToGroup b{color:#ffdfa0!important}
+#settingsScreen .howToGroup p{color:#e0e9df!important}
+#settingsScreen .settingsCodePanel{
+  background:linear-gradient(145deg,#1f3c3c,#14292c)!important;
+  border:1px solid #819c8d!important;color:#f7f8ef!important;
+}
+#settingsScreen .settingsCodePanel h3,#settingsScreen .settingsCodePanel p{color:#f7f8ef!important}
+#menuScreen .friendPanel h4{color:#ffdfa0!important}
+#menuScreen .friendRow,#menuScreen .friendPanel input,#menuScreen .friendPanel select{color:#f7f8ef!important}
+#menuScreen .isOnline{color:#9df0b9!important}
+#menuScreen .isOffline{color:#c4d0c9!important}
+
+/* Codex: strong text on dark cards, with rarity colors reserved for borders and accents. */
+#codexScreen .codexTabs button{
+  background:#203a3d!important;color:#eff4ec!important;border:1px solid #6f8c80!important;
+}
+#codexScreen .codexTabs button.active{
+  background:linear-gradient(180deg,#f0cb79,#d59a42)!important;color:#302416!important;border-color:#ffdfa0!important;
+}
+#codexScreen .codexEntry{
+  background:linear-gradient(145deg,#203a3c,#162c30)!important;
+  border:1px solid #66877a!important;border-radius:13px!important;color:#f5f7ef!important;
+  box-shadow:inset 0 1px #ffffff10!important;
+}
+#codexScreen .codexIcon{background:#0d2225!important;border:1px solid #67877a!important}
+#codexScreen .codexEntryInfo b{color:#fff1d1!important}
+#codexScreen .codexEntryInfo small,#codexScreen .codexEntryInfo p{color:#d0ddd4!important}
+#codexScreen .codexEntryInfo strong{color:#ffdfa0!important}
+#codexScreen .codexEntry.undiscovered{opacity:1!important}
+#codexScreen .codexEntry.undiscovered :where(b,small,p,strong){color:#c4d0c8!important}
+
+/* Mode selection, joining and waiting room. */
+#modeSelect .modeDialog{
+  background:linear-gradient(155deg,#1d383a,#13292d)!important;
+  border:1px solid #769184!important;border-radius:20px!important;
+  color:#f7f8ef!important;box-shadow:0 20px 65px #000b!important;
+}
+#modeSelect .modeDialog h2{color:#fff1d1!important}
+#modeSelect .modeDialog .modeCard{
+  background:linear-gradient(145deg,#32765a,#20543f)!important;
+  border:1px solid #8dc5a0!important;color:#fff!important;
+}
+#modeSelect .modeDialog .modeCard small{color:#e4f2e5!important}
+#modeSelect .modeDialog .joinByCode{color:#e3ede5!important}
+#mapVoteScreen .roomCodeBox,#waitingRoom .roomCodeBox{
+  background:#0e2023!important;border:1px solid #718d81!important;color:#dce8df!important;
+}
+#mapVoteScreen .roomCodeBox b,#waitingRoom .roomCodeBox b{color:#fff0c9!important}
+#waitingRoom .waitingPlayer{
+  background:#1b3638!important;border:1px solid #638176!important;color:#f4f6ec!important;
+}
+#waitingRoom .waitingTitle,#waitingRoom .waitingTitle span{color:#f6e2b9!important}
+
+/* Popups share the same dark surface; override older parchment and rarity text rules. */
+#equipmentScreen .itemDetailDialog,#modeSelect .modeDialog,
+#game .upgradeModalCard,#game .gameMenuPanel,#game .defeatResult,
+#app .smallModalCard,#app .modalCard,#app .popupCard,#app [role="dialog"]{
+  background:linear-gradient(155deg,#203a3d 0%,#162d31 68%,#112528 100%)!important;
+  border:1px solid #799488!important;color:#f7f8ef!important;
+  box-shadow:0 22px 70px #000b,inset 0 1px #ffffff12!important;
+}
+#equipmentScreen .itemDetailDialog *,
+#modeSelect .modeDialog *,
+#game .upgradeModalCard *,#game .gameMenuPanel *,#game .defeatResult *,
+#app .smallModalCard *,#app .modalCard *,#app .popupCard *,#app [role="dialog"] *{
+  text-shadow:none!important;
+}
+#game .upgradeModalCard :where(h2,b,strong),#game .gameMenuPanel :where(b,h3),
+#game .defeatResult :where(b,.defeatTime,.defeatChapter){color:#fff1d1!important}
+#game .upgradeModalCard :where(p,small,.upgradeLevelText),
+#game .gameMenuPanel :where(p,small),#game .defeatResult :where(span,p){color:#d1dfd6!important}
+#game .upgradeChoice,#game .upgradeMaxNotice,
+#game .menuEquipItem,#game .menuPartyPlayer,
+#game .defeatStat,#game .defeatWeaponGroup,#game .defeatLootRow{
+  background:#0f2427!important;border:1px solid #66867a!important;color:#f7f8ef!important;
+}
+#game .upgradeChoice :where(b,small,span),#game .menuEquipItem *,
+#game .menuPartyPlayer *,#game .defeatStat *,#game .defeatLootRow *{color:#f5f7ed!important}
+#game .upgradeModalTop button,#game .upgradeLater,#game .gameMenuHeader button{
+  background:#2b4a4b!important;border:1px solid #83a194!important;color:#fff!important;
+}
+#game .defeatOverlay .defeatConfirm,#game .menuLeaveButton{
+  background:linear-gradient(180deg,#397b5b,#24543f)!important;border:1px solid #96c4a2!important;color:#fff!important;
+}
+
+/* Form controls and supporting text in every dynamically generated panel. */
+#app :where(.friendPanel input,.friendPanel select,.accountSettings input,
+  .settingsCodePanel input,.couponAdminCard input,.couponAdminCard select){
+  background:#0d1c1f!important;color:#f7f8ef!important;border:1px solid #69877b!important;
+}
+#app :where(.friendPanel input,.friendPanel select,.accountSettings input)::placeholder{color:#b8c8be!important}
+#app .themeHint{color:#d0ddd4!important}
+#app ::selection{background:#f4c66e;color:#2b2114}
+
+/* Refined spacing, scrollbars and responsive layout. */
+#equipmentScreen.featureScreen,#shopScreen.featureScreen,#menuScreen.featureScreen,
+#settingsScreen.featureScreen,#codexScreen.featureScreen,#mapVoteScreen.featureScreen,
+#waitingRoom.panel{padding:20px!important}
+#equipmentScreen .equipSlots{gap:10px}
+#equipmentScreen .equipSlot{min-height:94px}
+#equipmentScreen .inventoryList{gap:10px}
+#app :where(.inventoryItem,.equipSlot,.codexEntry,.stallProduct,.friendRow){transition:transform .16s ease,border-color .16s ease}
+#app :where(.inventoryItem,.equipSlot,.codexEntry):hover{transform:translateY(-1px)}
+#app ::-webkit-scrollbar{width:8px;height:8px}
+#app ::-webkit-scrollbar-track{background:#0d1d20;border-radius:8px}
+#app ::-webkit-scrollbar-thumb{background:#58766a;border:2px solid #0d1d20;border-radius:8px}
+@media(max-width:650px){
+  #homeScreen .homeTop{padding:7px!important;gap:6px!important}
+  #homeScreen .homeProfile small{font-size:9px!important}
+  #homeScreen .homeProfile b{font-size:12px!important}
+  #homeScreen .homeResources span{font-size:9px!important;padding:5px 6px!important}
+  #homeScreen .homeMapPicker{min-width:0;width:min(88vw,300px)}
+  #homeScreen .homeSideCard{min-height:68px!important}
+  #bottomNav{gap:5px!important;padding-left:7px!important;padding-right:7px!important}
+  #bottomNav button{min-height:50px!important;font-size:10px!important}
+  #bottomNav button span{font-size:18px!important}
+  #equipmentScreen.featureScreen,#shopScreen.featureScreen,#menuScreen.featureScreen,
+  #settingsScreen.featureScreen,#codexScreen.featureScreen,#mapVoteScreen.featureScreen,
+  #waitingRoom.panel{padding:14px!important;border-radius:16px!important}
+  #app .screenTop h2,#app .panel h2,#app .featureScreen h2{font-size:19px!important}
+  #equipmentScreen .inventoryList{gap:7px!important}
+  #equipmentScreen .equipSlot{min-height:76px!important}
+  #equipmentScreen .equipmentStats>div{padding:8px 6px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #app *,#app *:before,#app *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+
+/* Final contrast corrections for the home map badge and older high-specificity item variants. */
+#homeScreen>.popupMapPicker{
+  background:linear-gradient(145deg,#18383a,#10282c)!important;
+  border:1px solid #91ad9b!important;border-radius:14px!important;
+  box-shadow:0 7px 20px #07151299!important;color:#fff1d1!important;
+}
+#homeScreen>.popupMapPicker b{color:#fff3d6!important}
+#homeScreen>.popupMapPicker small{color:#d1dfd4!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-common{background:linear-gradient(145deg,#45535b,#2c3b40)!important;color:#f7f8ef!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-uncommon{background:linear-gradient(145deg,#236849,#164a39)!important;color:#f0fff4!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-rare{background:linear-gradient(145deg,#245e91,#17416b)!important;color:#f0f7ff!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-epic{background:linear-gradient(145deg,#63418d,#42265f)!important;color:#fbf4ff!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-legendary{background:linear-gradient(145deg,#85551d,#5b3813)!important;color:#fff8e8!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-mythic{background:linear-gradient(145deg,#84364b,#572538)!important;color:#fff1f4!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem :where(.weaponItemName,.weaponItemRarity,b,small){color:inherit!important}
+#game .upgradeModalCard.rarity-common,#game .gameMenuPanel.rarity-common,#game .defeatResult.rarity-common{background:linear-gradient(155deg,#34464b,#1a2d32)!important;color:#f7f8ef!important}
+#game .upgradeModalCard.rarity-uncommon,#game .gameMenuPanel.rarity-uncommon,#game .defeatResult.rarity-uncommon{background:linear-gradient(155deg,#225b45,#14382d)!important;color:#f0fff4!important}
+#game .upgradeModalCard.rarity-rare,#game .gameMenuPanel.rarity-rare,#game .defeatResult.rarity-rare{background:linear-gradient(155deg,#245684,#173858)!important;color:#eff7ff!important}
+#game .upgradeModalCard.rarity-epic,#game .gameMenuPanel.rarity-epic,#game .defeatResult.rarity-epic{background:linear-gradient(155deg,#594079,#342449)!important;color:#fbf3ff!important}
+#game .upgradeModalCard.rarity-legendary,#game .gameMenuPanel.rarity-legendary,#game .defeatResult.rarity-legendary{background:linear-gradient(155deg,#76501f,#4d3314)!important;color:#fff8e8!important}
+#game .upgradeModalCard.rarity-mythic,#game .gameMenuPanel.rarity-mythic,#game .defeatResult.rarity-mythic{background:linear-gradient(155deg,#78364a,#4d2435)!important;color:#fff1f4!important}
+#game .upgradeModalCard :where(h2,b,strong),#game .gameMenuPanel :where(b,h3),#game .defeatResult :where(b,.defeatTime,.defeatChapter){color:#fff4df!important}
+#game .upgradeModalCard :where(p,small,.upgradeLevelText),#game .gameMenuPanel :where(p,small),#game .defeatResult :where(span,p){color:#e0e9e2!important}
