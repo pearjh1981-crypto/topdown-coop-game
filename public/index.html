@@ -62,16 +62,19 @@
   <div class="inventoryTabs"><button class="inventoryTab active" data-category="weapon">장비</button><button class="inventoryTab" data-category="armor">갑옷</button><button class="inventoryTab" data-category="rune">룬</button></div>
   <div id="inventoryList" class="inventoryList"></div>
   <section id="itemDetail" class="itemDetail" aria-live="polite" hidden>
-    <div class="itemDetailHeader"><div id="itemDetailArt" class="itemDetailArt"></div><div class="itemDetailIdentity"><b id="itemDetailName"></b><small id="itemDetailRarity"></small></div></div>
-    <div id="itemDetailStats" class="itemDetailStats"></div>
-    <div id="itemDetailProgress" class="itemDetailProgress"></div>
-    <p id="itemDetailSkill"></p>
-    <div class="itemDetailActions"><button id="equipSelected" type="button" disabled>장착</button><button id="upgradeSelected" type="button" hidden>강화</button></div>
-    <section id="weaponUpgradeInline" class="weaponUpgradeInline" hidden>
-      <div class="weaponUpgradeInlineHead"><b id="weaponUpgradeInlineLevel"></b><small id="weaponUpgradeInlineCost"></small></div>
-      <div id="weaponUpgradeInlineChoices" class="weaponUpgradeInlineChoices"></div>
-    </section>
-    <p id="itemActionMessage" class="itemActionMessage" hidden></p>
+    <div class="itemDetailDialog" role="dialog" aria-modal="true" aria-labelledby="itemDetailName">
+      <button id="itemDetailClose" class="itemDetailClose" type="button" aria-label="닫기">×</button>
+      <div class="itemDetailHeader"><div id="itemDetailArt" class="itemDetailArt"></div><div class="itemDetailIdentity"><b id="itemDetailName"></b><small id="itemDetailRarity"></small></div></div>
+      <div id="itemDetailStats" class="itemDetailStats"></div>
+      <div id="itemDetailProgress" class="itemDetailProgress"></div>
+      <p id="itemDetailSkill"></p>
+      <section id="weaponUpgradeInline" class="weaponUpgradeInline" hidden>
+        <div class="weaponUpgradeInlineHead"><b id="weaponUpgradeInlineLevel"></b><small id="weaponUpgradeInlineCost"></small></div>
+        <div id="weaponUpgradeInlineChoices" class="weaponUpgradeInlineChoices"></div>
+      </section>
+      <p id="itemActionMessage" class="itemActionMessage" hidden></p>
+      <div class="itemDetailActions"><button id="upgradeSelected" type="button" hidden>강화</button><button id="equipSelected" type="button" disabled>장착</button></div>
+    </div>
   </section>
   <p class="message">아이템을 선택한 뒤 장착하기를 눌러 줘.</p>
 </section>

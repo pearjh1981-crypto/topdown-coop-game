@@ -1905,3 +1905,92 @@ body[data-theme="light"] #equipmentScreen .itemDetailStats small{color:#65738b}
   #equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{min-height:44px;font-size:9px}
   #equipmentScreen .equipSlot .emptyGearIcon{font-size:18px}
 }
+
+
+/* Equipment detail popup: centered modal with bottom action bar. */
+#equipmentScreen .itemDetail[hidden]{display:none!important}
+#equipmentScreen .itemDetail{
+  position:fixed!important;
+  inset:0!important;
+  z-index:1200!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100vw!important;
+  height:100dvh!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:18px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:rgba(4,9,20,.76)!important;
+  backdrop-filter:blur(5px);
+  overflow-y:auto!important;
+}
+#equipmentScreen .itemDetailDialog{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+  width:min(100%,390px);
+  max-height:min(82dvh,650px);
+  overflow-y:auto;
+  padding:22px 16px 15px;
+  border:1px solid #657ba5;
+  border-radius:18px;
+  background:linear-gradient(155deg,#202e49 0%,#121d32 100%);
+  box-shadow:0 22px 70px #000b,inset 0 1px #ffffff18;
+  color:#f2f5ff;
+  animation:itemPopupIn .18s ease-out;
+}
+#equipmentScreen .itemDetailClose{
+  position:absolute;
+  top:8px;
+  right:9px;
+  width:30px;
+  height:30px;
+  padding:0;
+  border:1px solid #7183a2;
+  border-radius:50%;
+  background:#ffffff12;
+  color:#fff;
+  font-size:21px;
+  line-height:1;
+}
+#equipmentScreen .itemDetailHeader{padding:4px 25px 8px 2px;gap:14px}
+#equipmentScreen .itemDetailArt{width:76px;height:76px;flex-basis:76px;background:#314362;border-color:#8093b8}
+#equipmentScreen .itemDetailArt img{width:64px;height:64px}
+#equipmentScreen .itemDetailIdentity b{font-size:17px!important}
+#equipmentScreen .itemDetailRarity{font-size:11px}
+#equipmentScreen .itemDetailStats>div{padding:9px;background:#ffffff0a}
+#equipmentScreen .itemDetailStats small{font-size:10px}
+#equipmentScreen .itemDetailStats b{font-size:14px!important}
+#equipmentScreen #itemDetailSkill{font-size:11px;line-height:1.55}
+#equipmentScreen .itemDetailProgress{font-size:11px}
+#equipmentScreen .itemDetailActions{
+  position:sticky;
+  bottom:0;
+  display:flex;
+  gap:9px;
+  padding-top:10px;
+  margin-top:2px;
+  background:linear-gradient(180deg,transparent,#17243a 24%);
+}
+#equipmentScreen .itemDetailActions button{
+  min-height:43px;
+  border-radius:10px;
+  font-size:13px;
+  font-weight:800;
+}
+#equipmentScreen #upgradeSelected{background:linear-gradient(110deg,#886329,#c89b4d);border:1px solid #e4c37a;color:#fff8e9}
+#equipmentScreen #equipSelected{background:linear-gradient(110deg,#285c83,#347da9);border:1px solid #8ac7ed;color:#f2fbff}
+body.itemPopupOpen{overflow:hidden}
+@keyframes itemPopupIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:650px){
+  #equipmentScreen .itemDetail{padding:14px!important}
+  #equipmentScreen .itemDetailDialog{width:min(100%,360px);padding:20px 13px 12px;gap:9px;max-height:84dvh}
+  #equipmentScreen .itemDetailArt{width:64px;height:64px;flex-basis:64px}
+  #equipmentScreen .itemDetailArt img{width:54px;height:54px}
+  #equipmentScreen .itemDetailIdentity b{font-size:15px!important}
+  #equipmentScreen .itemDetailActions button{min-height:42px;padding:8px 6px}
+}
