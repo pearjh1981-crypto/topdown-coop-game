@@ -2349,7 +2349,7 @@ const codexEntries = {
   ],
   equipment: [
     {key:"sword",icon:"⚔️",name:"검",rarity:"기본 장비",detail:"가까운 적을 빠르게 베는 근접 무기.",stats:"공격력 2 · 사거리 105"},
-    {key:"staff",icon:"🪄",name:"마법 지팡이",rarity:"기본 장비",detail:"중거리에서 공격하며 적중 지점 주변에 폭발 피해를 줘.",stats:"공격력 1 · 사거리 310 · 폭발 범위 105"},
+    {key:"staff",icon:"🪄",name:"마법 지팡이",rarity:"기본 장비",detail:"중거리에서 공격하며 적중 지점 주변에 폭발 피해를 줘.",stats:"공격력 1 · 사거리 260 · 폭발 범위 45"},
     {key:"bow",icon:"🏹",name:"활",rarity:"기본 장비",detail:"먼 거리의 적을 공격하는 원거리 무기.",stats:"공격력 1 · 사거리 500"},
     {key:"mythic_bow",icon:"🔫",name:"신의 은총",rarity:"신화 무기",detail:"리볼버 외형을 사용하지만 활의 기존 원거리 공격 시스템을 유지해.",stats:"공격력 10 · 관통 광선 · 45초 재사용"},
     {key:"mythic_sword",icon:"⚔️",name:"신의 심판",rarity:"신화 무기",detail:"성스러운 검으로 근거리의 적을 강하게 베고 성스러운 기둥을 소환해.",stats:"공격력 20 · 성스러운 기둥 · 35초 재사용"},
