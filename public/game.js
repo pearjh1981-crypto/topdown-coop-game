@@ -132,6 +132,50 @@ function getFlatWeaponArt(kind) {
 }
 
 
+const mythicWeaponArtCache = {};
+function getMythicWeaponArt(key) {
+  if (mythicWeaponArtCache[key]) return mythicWeaponArtCache[key];
+  const canvas = document.createElement("canvas");
+  canvas.width = 128; canvas.height = 160;
+  const c = canvas.getContext("2d");
+  c.lineJoin = "round"; c.lineCap = "round";
+  c.shadowColor = "rgba(255,218,112,.7)"; c.shadowBlur = 8;
+  if (key === "mythic_bow") {
+    // Divine revolver silhouette: compact barrel, chamber, trigger and grip.
+    c.save(); c.translate(5, 6);
+    c.fillStyle = "#272c38"; c.strokeStyle = "#111722"; c.lineWidth = 5;
+    c.beginPath(); c.roundRect(27,56,86,31,8); c.fill(); c.stroke();
+    c.fillStyle = "#b99a54"; c.fillRect(68,61,45,7);
+    c.fillStyle = "#d9d2b5"; c.fillRect(83,53,28,5);
+    c.fillStyle = "#8f7951"; c.beginPath(); c.arc(67,91,19,0,Math.PI*2); c.fill(); c.stroke();
+    c.fillStyle = "#d8bd78"; c.beginPath(); c.arc(67,91,9,0,Math.PI*2); c.fill();
+    c.fillStyle = "#3e3a42"; c.beginPath(); c.moveTo(42,82); c.lineTo(69,88); c.lineTo(62,133); c.quadraticCurveTo(47,144,37,129); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = "#d5b96f"; c.lineWidth = 4; c.beginPath(); c.arc(51,103,11,.1,2.8); c.stroke();
+    c.fillStyle = "#f6df9a"; c.beginPath(); c.arc(33,68,4,0,Math.PI*2); c.fill();
+    c.restore();
+  } else if (key === "mythic_sword") {
+    c.fillStyle = "#c9d6d9"; c.strokeStyle = "#51452e"; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(62,5); c.lineTo(82,67); c.lineTo(71,111); c.lineTo(55,111); c.lineTo(45,67); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#fff4bc"; c.beginPath(); c.moveTo(62,10); c.lineTo(67,69); c.lineTo(59,98); c.lineTo(51,69); c.closePath(); c.fill();
+    c.fillStyle = "#d6b35b"; c.beginPath(); c.moveTo(25,101); c.quadraticCurveTo(63,85,103,101); c.lineTo(96,114); c.quadraticCurveTo(64,104,32,116); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#49372e"; c.beginPath(); c.roundRect(57,108,14,34,5); c.fill(); c.stroke();
+    c.fillStyle = "#d8b85c"; c.beginPath(); c.arc(64,147,10,0,Math.PI*2); c.fill(); c.stroke();
+    c.fillStyle = "#fff0a6"; c.beginPath(); c.arc(62,55,5,0,Math.PI*2); c.fill();
+  } else {
+    // Divine staff with a warm, faceted crystal and a halo-like crown.
+    c.strokeStyle = "#68482d"; c.lineWidth = 13; c.beginPath(); c.moveTo(66,42); c.lineTo(58,152); c.stroke();
+    c.strokeStyle = "#c8a15b"; c.lineWidth = 4; c.beginPath(); c.moveTo(69,47); c.lineTo(63,141); c.stroke();
+    c.fillStyle = "#e6c36b"; c.strokeStyle = "#71562d"; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(64,5); c.lineTo(89,28); c.lineTo(82,58); c.lineTo(64,72); c.lineTo(43,58); c.lineTo(37,28); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "#fff4c4"; c.beginPath(); c.moveTo(64,11); c.lineTo(77,31); c.lineTo(64,52); c.lineTo(51,31); c.closePath(); c.fill();
+    c.strokeStyle = "#fff0a2"; c.lineWidth = 3; c.beginPath(); c.ellipse(64,39,39,19,-.15,Math.PI*1.08,Math.PI*1.95); c.stroke();
+    c.fillStyle = "#fff7cb"; c.beginPath(); c.arc(64,31,4,0,Math.PI*2); c.fill();
+    c.fillStyle = "#c89f52"; c.fillRect(47,77,35,5);
+  }
+  mythicWeaponArtCache[key] = canvas;
+  return canvas;
+}
+
 // Four-frame walk atlas based directly on the supplied mascot artwork.
 const HERO_FRAME_WIDTH = 128;
 const HERO_FRAME_HEIGHT = 125;
@@ -164,7 +208,7 @@ function getTransparentBowArt(image) {
   return canvas;
 }
 
-function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, deathProgress = 0) {
+function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, deathProgress = 0, mythicWeapon = null) {
   // Procedural low-detail hero: always renders even if an image asset fails to load.
   // Local canvas coordinates are 64x72; all body parts share one transform.
   const scale = targetWidth / 64;
@@ -230,12 +274,15 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   ctx.beginPath(); ctx.ellipse(6, 21, 2.4, 4, 0, 0, Math.PI * 2); ctx.fill();
 
   // Hand/weapon held at a stable local anchor; weapon and hero mirror together.
-  const selectedWeaponArt = getFlatWeaponArt(weapon);
+  const selectedWeaponArt = mythicWeapon ? getMythicWeaponArt(mythicWeapon) : getFlatWeaponArt(weapon);
   if (selectedWeaponArt && selectedWeaponArt.width > 0 && selectedWeaponArt.height > 0) {
-    const weaponSize = weapon === "bow" ? { x: 12, y: 19, w: 61.2, h: 88.4 }
+    const weaponSize = mythicWeapon === "mythic_bow" ? { x: 19, y: 29, w: 76, h: 45 }
+      : mythicWeapon === "mythic_sword" ? { x: 5, y: 2, w: 79, h: 105 }
+      : mythicWeapon === "mythic_staff" ? { x: 7, y: 0, w: 75, h: 112 }
+      : weapon === "bow" ? { x: 12, y: 19, w: 61.2, h: 88.4 }
       : weapon === "sword" ? { x: 9, y: 13, w: 81.6, h: 88.4 }
       : { x: 10, y: 12, w: 74.8, h: 95.2 };
-    if (weapon === "bow") {
+    if (weapon === "bow" && !mythicWeapon) {
       ctx.drawImage(getTransparentBowArt(selectedWeaponArt), weaponSize.x - weaponSize.w * 0.1, weaponSize.y - weaponSize.h * 0.1, weaponSize.w * 1.2, weaponSize.h * 1.2);
     } else {
       ctx.drawImage(selectedWeaponArt, weaponSize.x - weaponSize.w * 0.1, weaponSize.y - weaponSize.h * 0.1, weaponSize.w * 1.2, weaponSize.h * 1.2);
@@ -249,10 +296,10 @@ function drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame = 0, weapo
   return { top, height: 72 * scale, width: 64 * scale };
 }
 
-function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, attackPose = null, deathProgress = 0) {
+function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weapon = "staff", direction = 1, attackPose = null, deathProgress = 0, mythicWeapon = null) {
   // The supplied hooded mascot is the shared player model for local and remote players.
   if (!heroWalkAtlas.complete || !heroWalkAtlas.naturalWidth) {
-    return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction, deathProgress);
+    return drawHeroFallback(ctx, centerX, footY, targetWidth, walkFrame, weapon, direction, deathProgress, mythicWeapon);
   }
 
   const moving = walkFrame > 0;
@@ -319,14 +366,17 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
   ctx.lineTo(gripX, gripY);
   ctx.stroke();
 
-  const held = getFlatWeaponArt(weapon);
+  const held = mythicWeapon ? getMythicWeaponArt(mythicWeapon) : getFlatWeaponArt(weapon);
   if (held && held.width > 0 && held.height > 0) {
     const layouts = {
       sword: { w: drawWidth * 1.02, h: drawHeight * 1.428, anchorY: 0.84, angle: -0.10 },
       staff: { w: drawWidth * 0.7752, h: drawHeight * 1.6728, anchorY: 0.88, angle: -0.035 },
-      bow: { w: drawWidth * 0.816, h: drawHeight * 1.224, anchorY: 0.52, angle: 0.08 }
+      bow: { w: drawWidth * 0.816, h: drawHeight * 1.224, anchorY: 0.52, angle: 0.08 },
+      mythic_bow: { w: drawWidth * 1.02, h: drawHeight * 0.68, anchorY: 0.6, angle: 0.04 },
+      mythic_sword: { w: drawWidth * 1.02, h: drawHeight * 1.52, anchorY: 0.83, angle: -0.08 },
+      mythic_staff: { w: drawWidth * 0.88, h: drawHeight * 1.68, anchorY: 0.88, angle: -0.02 }
     };
-    const layout = layouts[weapon] || layouts.staff;
+    const layout = layouts[mythicWeapon] || layouts[weapon] || layouts.staff;
     const image = held;
     const sway = moving ? Math.sin(phase * Math.PI / 2) * 0.055 : 0;
     const actionTilt = attacking
@@ -346,7 +396,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
     ctx.restore();
 
     // Staff cast pulse and bowstring draw are visible on the character.
-    if (attacking && weapon === "staff") {
+    if (attacking && weapon === "staff" && !mythicWeapon) {
       // A tired old wand leaks a muted, rune-like pulse instead of a pristine neon ring.
       const gx = gripX + drawWidth * .16, gy = gripY - drawHeight * .2;
       ctx.save();
@@ -362,7 +412,7 @@ function drawHeroReference(ctx, centerX, footY, targetWidth, walkFrame = 0, weap
       ctx.fillStyle = "#91c5ad";
       ctx.fillRect(gx + 1, gy + 4, 3, 2);
       ctx.restore();
-    } else if (attacking && weapon === "bow") {
+    } else if (attacking && weapon === "bow" && !mythicWeapon) {
       // Frayed flax string: a taut center strand with two loose thread ends.
       ctx.save();
       ctx.globalAlpha = .65 + attackPulse * .3;
@@ -407,6 +457,7 @@ let stickVec = { x: 0, y: 0 };
 const attackEffects = [];
 const explosionEffects = [];
 const damageTexts = [];
+const mythicSkillEffects = [];
 const remoteAttackPoses = new Map();
 let heroAttackPose = null, bossArrivalEffect = null;
 let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
@@ -718,6 +769,20 @@ socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
   explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 55, born: Date.now(), transcended: !!impact.transcended });
 });
+socket.on("mythicSkillEffect", effect => {
+  if (!effect || !effect.kind) return;
+  mythicSkillEffects.push({...effect,born:Date.now()});
+});
+socket.on("playerRevived", result => {
+  if (!result || result.playerId !== me) return;
+  localDeathAnimationStartedAt = 0;
+  if (deathScreenTimer) clearTimeout(deathScreenTimer);
+  deathScreenTimer = null;
+  defeatShown = false;
+  $("defeatOverlay").hidden = true;
+  $("mythicSkillFeedback").textContent = "신의 가호로 부활했어!";
+  $("mythicSkillFeedback").hidden = false;
+});
 socket.on("damageNumber", hit => {
   if (!hit || !Number.isFinite(hit.x) || !Number.isFinite(hit.y)) return;
   damageTexts.push({ x: hit.x, y: hit.y, damage: Number(hit.damage) || 0, born: Date.now() });
@@ -898,10 +963,11 @@ function showDefeatScreen() {
   if (resultHeading) resultHeading.textContent = "결산";
   $("defeatMap").textContent = mapId === "ruins" ? "고대 유적" : "숲";
   $("defeatGold").textContent = (mePlayer?.betaUnlimited || betaUnlimited) ? "∞" : Number(mePlayer?.coins || 0).toLocaleString("ko-KR");
-  const weaponNames = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활" };
+  const weaponNames = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"부서진 활", mythic_bow:"신의 은총", mythic_sword:"신의 심판", mythic_staff:"신의 가호" };
   const ownedWeapons = Array.isArray(mePlayer?.ownedWeapons) ? mePlayer.ownedWeapons : [];
   const weapons = [...new Set(ownedWeapons)].filter(key => weaponNames[key]);
-  const currentWeapon = mePlayer?.weapon && weaponNames[mePlayer.weapon] ? mePlayer.weapon : null;
+  const equippedWeaponKey = mePlayer?.mythicWeapon || mePlayer?.weapon;
+  const currentWeapon = equippedWeaponKey && weaponNames[equippedWeaponKey] ? equippedWeaponKey : null;
   $("defeatWeapons").innerHTML = [
     '<div class="defeatWeaponGroup"><span>이번 판 사용 무기</span><b>' + (currentWeapon ? weaponNames[currentWeapon] : "정보 없음") + '</b></div>',
     '<div class="defeatWeaponGroup"><span>보유 무기</span><b>' + (weapons.length ? weapons.map(key => weaponNames[key]).join(" · ") : "없음") + '</b></div>'
@@ -984,6 +1050,42 @@ function updateBossHud() {
     '<div class="teamHpRow"><span>' + esc(p.name) + '</span><b>' + p.hp + '/' + p.maxHp + '</b><i><em style="width:' + Math.max(0, p.hp / p.maxHp * 100) + '%"></em></i></div>'
   ).join("") : "";
 }
+function renderMythicSkillButton() {
+  const button=$("mythicSkillButton");
+  if(!button)return;
+  const player=state?.players?.find(p=>p.id===me);
+  const info=MYTHIC_WEAPON_INFO[player?.mythicWeapon];
+  button.hidden=!info || !state?.started;
+  if(!info)return;
+  $("mythicSkillName").textContent=info.skillName;
+  $("mythicSkillIcon").textContent=info.icon;
+  const left=Math.max(0,Number(player?.mythicSkillReadyAt||0)-Date.now());
+  const seconds=Math.ceil(left/1000);
+  $("mythicSkillState").textContent=seconds>0?seconds+"초":"E";
+  button.disabled=seconds>0 || Number(player?.hp)<=0;
+  button.classList.toggle("cooling",seconds>0);
+}
+function useMythicSkill() {
+  const player=state?.players?.find(p=>p.id===me);
+  if(!state?.started || !MYTHIC_WEAPON_INFO[player?.mythicWeapon])return;
+  const button=$("mythicSkillButton");
+  if(button?.disabled)return;
+  if(button)button.disabled=true;
+  $("mythicSkillFeedback").textContent="신화 스킬 발동 중...";
+  $("mythicSkillFeedback").hidden=false;
+  socket.emit("mythicSkill", result => {
+    if(!result?.ok){
+      $("mythicSkillFeedback").textContent=result?.error||"스킬을 사용할 수 없어요.";
+      renderMythicSkillButton();
+      return;
+    }
+    $("mythicSkillFeedback").textContent=result.message||"신화 스킬 발동!";
+    renderMythicSkillButton();
+  });
+}
+$("mythicSkillButton").onclick=useMythicSkill;
+setInterval(renderMythicSkillButton,250);
+
 function renderHud() {
   if (!state) return;
   $("players").textContent = state.players.length + " / 5";
@@ -1006,6 +1108,7 @@ function renderHud() {
   if (p?.weapon && p.weapon !== currentWeapon) currentWeapon = p.weapon;
   $("startGame").hidden = state.started || state.hostId !== me;
   renderRunLoadout();
+  renderMythicSkillButton();
 }
 
 function esc(s) {
@@ -1015,8 +1118,10 @@ function esc(s) {
 }
 
 window.addEventListener("keydown", e => {
-  keys[e.key.toLowerCase()] = true;
-  if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(e.key.toLowerCase())) e.preventDefault();
+  const key=e.key.toLowerCase();
+  keys[key] = true;
+  if(key==="e" && !e.repeat && !e.target?.matches("input,textarea,select")) useMythicSkill();
+  if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) e.preventDefault();
 });
 window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
 
@@ -1550,6 +1655,48 @@ function draw() {
     }
   }
 
+  // Mythic abilities use distinct holy visual effects, synchronized from the server.
+  for (let i = mythicSkillEffects.length - 1; i >= 0; i--) {
+    const effect = mythicSkillEffects[i], age = now - effect.born;
+    const duration = Number(effect.duration) || 800;
+    if (age > duration) { mythicSkillEffects.splice(i, 1); continue; }
+    const progress = Math.max(0,Math.min(1,age/duration));
+    ctx.save();
+    ctx.globalAlpha = 1 - progress * .72;
+    if (effect.kind === "beam") {
+      const from=pos({x:effect.x,y:effect.y+10}),to=pos({x:effect.tx,y:effect.ty+10});
+      ctx.lineCap="round";
+      ctx.shadowColor="#fff0a0";ctx.shadowBlur=22;
+      ctx.strokeStyle="#fff9d9";ctx.lineWidth=18*(1-progress*.45);
+      ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);ctx.stroke();
+      ctx.strokeStyle="#e4b64d";ctx.lineWidth=6*(1-progress*.35);
+      ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);ctx.stroke();
+      ctx.fillStyle="#fffbd8";ctx.beginPath();ctx.arc(from.x,from.y,9,0,Math.PI*2);ctx.fill();
+    } else if (effect.kind === "pillar") {
+      const q=pos(effect),radius=(Number(effect.radius)||118)*(0.55+progress*.45);
+      ctx.shadowColor="#ffe7a0";ctx.shadowBlur=22;
+      ctx.fillStyle="rgba(255,244,188,.24)";
+      ctx.beginPath();ctx.ellipse(q.x,q.y+8,radius*.42,radius*.34,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#f9e7a5";ctx.lineWidth=5;
+      ctx.beginPath();ctx.ellipse(q.x,q.y+8,radius,radius*.72,0,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle="rgba(255,250,216,.7)";
+      ctx.beginPath();ctx.moveTo(q.x-14,q.y+12);ctx.lineTo(q.x-9,q.y-105*(1-progress));ctx.lineTo(q.x+9,q.y-105*(1-progress));ctx.lineTo(q.x+14,q.y+12);ctx.closePath();ctx.fill();
+      ctx.strokeStyle="#fff7d0";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(q.x,q.y-130*(1-progress));ctx.lineTo(q.x,q.y+7);ctx.stroke();
+    } else {
+      const targets=Array.isArray(effect.targets)?effect.targets:[{x:effect.x,y:effect.y}];
+      for(const target of targets){
+        const q=pos(target),radius=16+progress*42;
+        ctx.shadowColor="#a9f4c8";ctx.shadowBlur=18;
+        ctx.strokeStyle="#d8ffe5";ctx.lineWidth=4;
+        ctx.beginPath();ctx.arc(q.x,q.y,radius,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle="rgba(159,255,199,.18)";
+        ctx.beginPath();ctx.arc(q.x,q.y,radius*.58,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#f7ffe0";ctx.font="bold 18px sans-serif";ctx.textAlign="center";ctx.fillText("+",q.x,q.y-8);
+      }
+    }
+    ctx.restore();
+  }
+
   // Floating damage numbers appear above the monster that was hit.
   for (let i = damageTexts.length - 1; i >= 0; i--) {
     const hit = damageTexts[i], age = now - hit.born;
@@ -1625,7 +1772,8 @@ function draw() {
       heldWeapon,
       isMe ? facing : (remoteAttackPoses.get(p.id) ? (Math.cos(remoteAttackPoses.get(p.id).angle) < 0 ? 1 : -1) : (visual.facing || -1)),
       isDefeated ? null : (isMe ? heroAttackPose : remoteAttackPoses.get(p.id) || null),
-      deathProgress
+      deathProgress,
+      p.mythicWeapon || null
     );
     if (deathProgress > 0.08) continue;
 
@@ -1891,7 +2039,7 @@ function renderGameMenu() {
   const label = key => key ? (names[key] || key) : "없음";
   const runes = Array.isArray(mePlayer?.runes) ? mePlayer.runes : [];
   $("menuEquippedItems").innerHTML =
-    '<div class="menuEquipItem"><span>⚔️ 무기</span><b>' + esc(label(mePlayer?.weapon)) + '</b></div>' +
+    '<div class="menuEquipItem"><span>⚔️ 무기</span><b>' + esc(label(mePlayer?.mythicWeapon || mePlayer?.weapon)) + '</b></div>' +
     '<div class="menuEquipItem"><span>🛡️ 갑옷</span><b>' + esc(label(mePlayer?.armor)) + '</b></div>' +
     '<div class="menuEquipItem"><span>🔮 룬</span><b>' + esc(runes.length ? runes.map(label).join(" · ") : "없음") + '</b></div>';
   $("menuPartyPlayers").innerHTML = state.players.map(p =>
@@ -1973,6 +2121,11 @@ const weaponDisplayNames={sword:"닳은 검",staff:"낡은 마법 지팡이",bow
 const transcendedWeaponNames={sword:"시작의 검",staff:"시작의 마법 지팡이",bow:"시작의 활"};
 function clientWeaponProgress(){const player=state?.players?.find(p=>p.id===me);return persistentWeaponProgress&&Object.keys(persistentWeaponProgress).length?persistentWeaponProgress:(player?.weaponProgress||{});}
 function displayWeaponName(key,progress=clientWeaponProgress()){return progress?.[key]?.transcended?transcendedWeaponNames[key]:weaponDisplayNames[key];}
+const MYTHIC_WEAPON_INFO = {
+  mythic_bow: {name:"신의 은총",baseWeapon:"bow",icon:"🔫",skillName:"관통 광선",cooldown:45,skill:"45초마다 전방으로 빛의 광선을 발사해 일직선의 몬스터를 관통 공격해."},
+  mythic_sword: {name:"신의 심판",baseWeapon:"sword",icon:"⚔️",skillName:"성스러운 기둥",cooldown:35,skill:"35초마다 가까운 적 위치에 성스러운 기둥을 내려 반경 118 범위의 적을 공격해."},
+  mythic_staff: {name:"신의 가호",baseWeapon:"staff",icon:"✨",skillName:"창조의 힘",cooldown:90,skill:"90초마다 쓰러진 아군 1명을 HP 절반으로 부활시켜. 쓰러진 아군이 없으면 생존자 전원의 HP를 완전히 회복해."}
+};
 const weaponInventoryArt = {
   sword: "/weapon-sword.png?v=90",
   staff: "/weapon-staff.png?v=90",
@@ -1988,8 +2141,10 @@ function inventoryRarityLabel(value) {
 }
 const weaponInventoryDataUris = {};
 function weaponInventoryImage(key) {
-  if (["sword","staff","bow"].includes(key)) {
-    if (!weaponInventoryDataUris[key]) weaponInventoryDataUris[key] = getFlatWeaponArt(key).toDataURL("image/png");
+  if (["sword","staff","bow"].includes(key) || MYTHIC_WEAPON_INFO[key]) {
+    if (!weaponInventoryDataUris[key]) {
+      weaponInventoryDataUris[key] = (MYTHIC_WEAPON_INFO[key] ? getMythicWeaponArt(key) : getFlatWeaponArt(key)).toDataURL("image/png");
+    }
     return '<img src="' + weaponInventoryDataUris[key] + '" alt="" draggable="false">';
   }
   const src = weaponInventoryArt[key];
@@ -1998,7 +2153,8 @@ function weaponInventoryImage(key) {
 const itemNames = {
   sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활",
   "starter-armor":"헌 옷",
-  "slime-rune":"점액 룬"
+  "slime-rune":"점액 룬",
+  "mythic_bow":"신의 은총", "mythic_sword":"신의 심판", "mythic_staff":"신의 가호"
 };
 async function loadPersistentInventory() {
   if (!authToken) return;
@@ -2070,15 +2226,17 @@ function showMainView(view) {
 function renderRunLoadout() {
   const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활", "starter-armor":"헌 옷",
     "slime-rune":"점액 룬" };
-  const label = key => key ? (names[key] || key) : "없음";
+  const label = key => key ? (MYTHIC_WEAPON_INFO[key]?.name || names[key] || key) : "없음";
   const activePlayer = state?.players.find(p => p.id === me);
-  const weapon = activePlayer?.weapon || equippedItems.weapon || currentWeapon;
-  const weaponName=displayWeaponName(weapon);
+  const weapon = activePlayer?.mythicWeapon || activePlayer?.weapon || equippedItems.weapon || currentWeapon;
+  const weaponName=MYTHIC_WEAPON_INFO[weapon]?.name || displayWeaponName(weapon);
   if ($("runWeapon")) $("runWeapon").textContent = "무기 · " + (weaponName||label(weapon));
   if ($("runWeaponName")) $("runWeaponName").textContent = weaponName||label(weapon);
+  if ($("runWeaponIcon")) $("runWeaponIcon").textContent = MYTHIC_WEAPON_INFO[weapon]?.icon || "✦";
   if ($("runArmor")) $("runArmor").textContent = "갑옷 · " + label(equippedItems.armor);
   const runes = [equippedItems.rune1, equippedItems.rune2].filter(Boolean).map(label);
   if ($("runRunes")) $("runRunes").textContent = "룬 · " + (runes.length ? runes.join(" / ") : "없음");
+  renderMythicSkillButton();
 }
 
 let activeCodex = "monsters";
@@ -2092,6 +2250,9 @@ const codexEntries = {
     {key:"sword",icon:"⚔️",name:"검",rarity:"기본 장비",detail:"가까운 적을 빠르게 베는 근접 무기.",stats:"공격력 2 · 사거리 105"},
     {key:"staff",icon:"🪄",name:"마법 지팡이",rarity:"기본 장비",detail:"중거리에서 공격하며 적중 지점 주변에 폭발 피해를 줘.",stats:"공격력 1 · 사거리 310 · 폭발 범위 105"},
     {key:"bow",icon:"🏹",name:"활",rarity:"기본 장비",detail:"먼 거리의 적을 공격하는 원거리 무기.",stats:"공격력 1 · 사거리 500"},
+    {key:"mythic_bow",icon:"🔫",name:"신의 은총",rarity:"신화 무기",detail:"리볼버 외형을 사용하지만 활의 기존 원거리 공격 시스템을 유지해.",stats:"공격력 10 · 관통 광선 · 45초 재사용"},
+    {key:"mythic_sword",icon:"⚔️",name:"신의 심판",rarity:"신화 무기",detail:"성스러운 검으로 근거리의 적을 강하게 베고 성스러운 기둥을 소환해.",stats:"공격력 20 · 성스러운 기둥 · 35초 재사용"},
+    {key:"mythic_staff",icon:"✨",name:"신의 가호",rarity:"신화 무기",detail:"생명의 빛을 품은 지팡이. 쓰러진 아군을 부활시키거나 생존자 전원을 회복해.",stats:"공격력 10 · 창조의 힘 · 90초 재사용"},
     {key:"starter-armor",icon:"🛡️",name:"헌 옷",rarity:"기본 갑옷",detail:"낡았지만 몸을 보호해 주는 기본 갑옷.",stats:"방어력 1 · 몬스터 피해 1 감소"}
   ],
   runes: [
@@ -2116,6 +2277,9 @@ const itemDetails = {
   sword:{stats:"공격력 2 · 사거리 105 · 공격 간격 0.65초",skill:"근접 강타: 가까운 적 하나를 공격해."},
   staff:{stats:"공격력 1 · 사거리 310 · 공격 간격 0.95초 · 폭발 범위 105",skill:"마력 폭발: 적중 지점 주변의 몬스터도 공격해."},
   bow:{stats:"공격력 1 · 사거리 500 · 공격 간격 0.8초",skill:"정밀 사격: 먼 거리의 적을 공격해."},
+  mythic_bow:{stats:"공격력 10 · 사거리 500 · 공격 간격 0.8초 · 기본 활 대비 10배",skill:MYTHIC_WEAPON_INFO.mythic_bow.skill},
+  mythic_sword:{stats:"공격력 20 · 사거리 105 · 공격 간격 0.65초 · 기본 검 대비 10배",skill:MYTHIC_WEAPON_INFO.mythic_sword.skill},
+  mythic_staff:{stats:"공격력 10 · 사거리 260 · 공격 간격 0.95초 · 기본 지팡이 대비 10배",skill:MYTHIC_WEAPON_INFO.mythic_staff.skill},
   "starter-armor":{stats:"방어력 1 · 몬스터 피해 1 감소",skill:"헌 옷을 장착하면 몬스터의 기본 공격 피해가 4에서 3으로 감소해."},
   "slime-rune":{stats:"점액 룬 · 희귀도 희귀",skill:"공격 적중 시 적의 발밑에 3.5초 동안 점액 장판을 생성해. 장판 위에 있는 적의 이동속도가 45% 감소해."}
 };
@@ -2133,14 +2297,19 @@ function weaponRarityForKey(key){
   return inventoryItems.weapon.find(item=>item.key===key)?.rarity||"common";
 }
 function weaponDetailStats(key){
-  const p=clientWeaponProgress()?.[key]||{};
-  const base={sword:{damage:2,range:105,cooldown:650},staff:{damage:1,range:260,cooldown:950,area:55},bow:{damage:1,range:500,cooldown:800}}[key];
+  const mythic=MYTHIC_WEAPON_INFO[key]||null;
+  const baseKey=mythic?mythic.baseWeapon:key;
+  const p=clientWeaponProgress()?.[baseKey]||{};
+  const base={sword:{damage:2,range:105,cooldown:650},staff:{damage:1,range:260,cooldown:950,area:55},bow:{damage:1,range:500,cooldown:800}}[baseKey];
   if(!base)return null;
-  return {damage:Number((base.damage+(Number(p.damageLevel)||0)*.08).toFixed(2)),range:base.range,
+  const damage=(base.damage+(Number(p.damageLevel)||0)*.08)*(mythic?10:1);
+  return {damage:Number(damage.toFixed(2)),range:base.range,
     cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.994,Number(p.speedLevel)||0))),
     level:Number(p.level)||0,materials:Number(p.materials)||0,transcended:Boolean(p.transcended),
-    special:key==="staff"?"폭발 범위 "+(base.area+(Number(p.specialLevel)||0)*1.5).toFixed(1):
-      key==="bow"?"투사체 속도 +"+((Number(p.specialLevel)||0)*1.5).toFixed(1)+"%":"근접 단일 공격"};
+    isMythic:!!mythic,
+    special:mythic?mythic.skillName+" · "+mythic.cooldown+"초":
+      baseKey==="staff"?"폭발 범위 "+(base.area+(Number(p.specialLevel)||0)*1.5).toFixed(1):
+      baseKey==="bow"?"투사체 속도 +"+((Number(p.specialLevel)||0)*1.5).toFixed(1)+"%":"근접 단일 공격"};
 }
 function renderItemDetail(){
   const item=getInventoryItem(selectedInventoryItemId),panel=$("itemDetail");
@@ -2159,8 +2328,11 @@ function renderItemDetail(){
       '<div><small>사거리</small><b>'+stats.range+'</b></div>'+
       '<div><small>공격 간격</small><b>'+(stats.cooldown/1000).toFixed(2)+'초</b></div>'+
       '<div class="itemDetailExtra"><small>특수 능력</small><b>'+esc(stats.special)+'</b></div>';
-    $("itemDetailProgress").textContent="강화 Lv. "+stats.level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":stats.materials)+"개";
-    upgradeButton.hidden=false;upgradeButton.innerHTML='<span class="anvilGlyph">⚒</span><small>강화</small>';
+    $("itemDetailProgress").textContent=stats.isMythic
+      ?"기본 무기 대비 공격력 10배 · 전용 스킬 보유"
+      :"강화 Lv. "+stats.level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":stats.materials)+"개";
+    upgradeButton.hidden=stats.isMythic;
+    if(!stats.isMythic) upgradeButton.innerHTML='<span class="anvilGlyph">⚒</span><small>강화</small>';
     equipButton.textContent=equippedItems.weapon===item.key?"장착 중":"장착";
     $("weaponUpgradeInline").hidden=true;
   }else{
@@ -2197,7 +2369,7 @@ function renderInlineWeaponUpgrade(item=getInventoryItem(selectedInventoryItemId
   });
 }
 function renderInventory(){
-  if($("equipmentAttack"))$("equipmentAttack").textContent=({sword:2,staff:1,bow:1}[equippedItems.weapon]||1);
+  if($("equipmentAttack"))$("equipmentAttack").textContent=MYTHIC_WEAPON_INFO[equippedItems.weapon]?({mythic_bow:10,mythic_sword:20,mythic_staff:10}[equippedItems.weapon]):({sword:2,staff:1,bow:1}[equippedItems.weapon]||1);
   if($("equipmentHp"))$("equipmentHp").textContent="100";
   if($("equipmentDefense"))$("equipmentDefense").textContent=equippedItems.armor?"1":"0";
   $("inventoryCategory").textContent=inventoryCategory==="weapon"?"장비":inventoryCategory==="armor"?"갑옷":"룬";
