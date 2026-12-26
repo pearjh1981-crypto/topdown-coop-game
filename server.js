@@ -520,6 +520,40 @@ app.post("/api/weapon/reset", requireDatabase, requireAccount, async (req,res) =
   }finally{client.release();}
 });
 
+
+app.post("/api/weapon/transcend", requireDatabase, requireAccount, async (req,res) => {
+  const requestedWeapon=String(req.body.weapon||"");
+  const mythic=MYTHIC_WEAPONS[requestedWeapon]||null;
+  const weapon=mythic?mythic.baseWeapon:requestedWeapon;
+  if(!STARTER_WEAPONS.includes(weapon)) return res.status(400).json({ok:false,error:"무기 정보가 올바르지 않아요."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    if(mythic){
+      const owned=await client.query("SELECT 1 FROM account_inventory WHERE account_id=$1 AND item_type='weapon' AND item_key=$2 LIMIT 1",[req.account.id,requestedWeapon]);
+      if(!owned.rowCount){await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"소유한 신화 무기만 초월할 수 있어요."});}
+    }
+    const found=await client.query("SELECT weapon_effects,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const row=found.rows[0];
+    if(!row) throw new Error("캐릭터 정보를 찾지 못했어요.");
+    const betaUnlimited=Boolean(row.beta_unlimited);
+    const progress=normalizeWeaponProgress(row.weapon_effects),entry=progress[weapon],cost=30;
+    if(entry.transcended){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"이미 초월한 무기예요."});}
+    if(entry.level<30){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"강화 레벨 30에서 초월할 수 있어요."});}
+    if(!betaUnlimited&&entry.materials<cost){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"초월 재료가 부족해요.",materialCost:cost});}
+    if(betaUnlimited){for(const key of STARTER_WEAPONS)progress[key].materials=MAX_RESOURCE_BALANCE;}
+    else entry.materials-=cost;
+    entry.transcended=true;
+    await client.query("UPDATE account_progress SET weapon_effects=$1::jsonb,updated_at=NOW() WHERE account_id=$2",[JSON.stringify(progress),req.account.id]);
+    await client.query("COMMIT");
+    res.json({ok:true,weapon:requestedWeapon,baseWeapon:weapon,weaponProgress:progress,betaUnlimited});
+  }catch(err){
+    await client.query("ROLLBACK");
+    console.error("Weapon transcend API error:",err.message);
+    res.status(500).json({ok:false,error:"무기 초월을 완료하지 못했어요."});
+  }finally{client.release();}
+});
+
 app.post("/api/redeem", requireDatabase, requireAccount, async (req,res)=>{
   const code=String(req.body.code||"").trim().toUpperCase();
   if(!/^[A-Z0-9.-]{4,24}$/.test(code)) return res.status(400).json({ok:false,error:"코드를 확인해 주세요."});
