@@ -615,6 +615,8 @@ $("join").onclick = () => {};
 $("create").onclick = () => {};
 $("join").onclick = () => {};
 async function performLogout() {
+  if (!window.confirm("로그아웃할까요? 저장된 계정과 게임 데이터는 그대로 유지됩니다.")) return;
+  if (!window.confirm("한 번 더 확인해 주세요. 지금 로그아웃하시겠습니까?")) return;
   const token = authToken;
   // Revoke the server session first; local logout still completes if the network is unavailable.
   try {
@@ -1915,7 +1917,7 @@ let activeMainView = "lobby";
 let currentRoomMode = "coop";
 function renderAccountSettings() {
   const accountId = $("homeUsername").textContent && $("homeUsername").textContent !== "저장된 계정" ? $("homeUsername").textContent : "계정 정보를 불러오는 중...";
-  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
+  $("settingsDetail").innerHTML = '<div class="accountSettings"><h3>계정 정보</h3><div class="accountBadge">🧭 모험가 계정</div><p>계정 아이디</p><strong class="accountIdValue">' + esc(accountId) + '</strong><section class="accountDataReset"><h3>계정 데이터만 삭제</h3><p>계정 아이디와 비밀번호, 로그인 상태는 유지돼. 골드·보석·장비·강화·도감·기록은 초기화돼.</p><label for="accountResetPassword">현재 비밀번호 확인</label><input id="accountResetPassword" type="password" maxlength="72" autocomplete="current-password" placeholder="현재 비밀번호 입력"><button id="settingsResetData" class="accountDataResetButton" type="button">게임 데이터 삭제</button><p id="accountResetMessage" class="accountResetMessage" role="status" aria-live="polite"></p></section><button id="settingsLogout" class="secondaryButton">로그아웃</button></div>' +
     '<section class="settingsCodePanel"><h3>🏷 이벤트 코드 입력</h3><p>이벤트 코드를 입력하고 보상을 받아.</p><div class="settingsCodeForm"><input id="settingsRedeemCodeInput" maxlength="24" placeholder="이벤트 코드 입력"><button id="settingsRedeemCodeButton" type="button">보상 받기</button></div><p id="settingsRedeemCodeMessage" class="message" aria-live="polite"></p></section>' +
     '<section class="howToPlay"><h3>플레이 방법</h3>' +
     '<div class="howToGroup"><b>1. 게임 시작</b><p>홈에서 모험 시작을 누르고 싱글 플레이 또는 협동 모드를 선택해. 협동 모드는 방 코드를 친구에게 공유해 최대 5명이 함께할 수 있어.</p></div>' +
@@ -1925,6 +1927,26 @@ function renderAccountSettings() {
     '<div class="howToGroup"><b>5. 도감과 친구</b><p>도감에서 몬스터·장비·룬 정보를 확인해. 친구 메뉴에서는 친구 검색과 요청, 장비 거래를 할 수 있어.</p></div>' +
     '<div class="howToGroup"><b>6. 게임 나가기</b><p>플레이 중 저장 후 나가기를 누르면 진행 상황을 저장하고 홈으로 돌아가.</p></div></section>';
   const logout = $("settingsLogout"); if (logout) logout.onclick = performLogout;
+  const resetButton = $("settingsResetData");
+  if (resetButton) resetButton.onclick = async () => {
+    const passwordInput = $("accountResetPassword");
+    const message = $("accountResetMessage");
+    const password = passwordInput.value;
+    if (!password) { message.textContent = "현재 비밀번호를 입력해 주세요."; passwordInput.focus(); return; }
+    if (!window.confirm("골드, 보석, 장비, 강화, 도감과 기록이 모두 초기화됩니다. 계정만 남깁니다. 계속할까요?")) return;
+    resetButton.disabled = true;
+    message.textContent = "비밀번호 확인 및 데이터 초기화 중...";
+    try {
+      await api("/api/account/reset-data", { method: "POST", body: JSON.stringify({ password }) });
+      message.textContent = "초기화 완료! 계정은 유지됩니다.";
+      passwordInput.value = "";
+      window.location.reload();
+    } catch (error) {
+      message.textContent = error.message || "데이터를 초기화하지 못했어요.";
+      passwordInput.value = "";
+      resetButton.disabled = false;
+    }
+  };
   const redeemButton = $("settingsRedeemCodeButton");
   if (redeemButton) redeemButton.onclick = async () => {
     const input = $("settingsRedeemCodeInput"), message = $("settingsRedeemCodeMessage");
