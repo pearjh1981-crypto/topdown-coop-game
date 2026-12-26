@@ -675,6 +675,39 @@ app.post("/api/equip", requireDatabase, requireAccount, async (req, res) => {
 });
 
 
+app.post("/api/account/reset-data", requireDatabase, requireAccount, async (req, res) => {
+  const password = String(req.body.password || "");
+  if (password.length < 8 || password.length > 72) return res.status(400).json({ ok: false, error: "현재 비밀번호를 입력해 주세요." });
+  const client = await pool.connect();
+  let transactionStarted = false;
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+    const found = await client.query("SELECT password_salt, password_hash FROM game_accounts WHERE id=$1 FOR UPDATE", [req.account.id]);
+    const account = found.rows[0];
+    if (!account) { await client.query("ROLLBACK"); transactionStarted = false; return res.status(404).json({ ok: false, error: "계정을 찾을 수 없어요." }); }
+    const actual = Buffer.from(passwordHash(password, account.password_salt), "hex");
+    const expected = Buffer.from(account.password_hash, "hex");
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) {
+      await client.query("ROLLBACK"); transactionStarted = false;
+      return res.status(401).json({ ok: false, error: "비밀번호가 맞지 않아요. 계정 데이터는 삭제되지 않았어요." });
+    }
+    // Keep game_accounts and game_sessions; reset only the account-owned game data.
+    await client.query("DELETE FROM account_redeemed_codes WHERE account_id=$1", [req.account.id]);
+    await client.query("DELETE FROM run_settlements WHERE account_id=$1", [req.account.id]);
+    await client.query("DELETE FROM mythic_ownership WHERE account_id=$1", [req.account.id]);
+    await client.query("DELETE FROM account_inventory WHERE account_id=$1", [req.account.id]);
+    await client.query(`INSERT INTO account_progress (account_id,player_name,x,y,hp,coins,xp,equipped_weapon,owned_weapons,equipped_armor,equipped_runes,weapon_effects,gems,beta_unlimited,monster_codex,updated_at) VALUES ($1,$2,900,600,100,0,0,'staff',$3::jsonb,NULL,'[]'::jsonb,'{}'::jsonb,0,FALSE,'[]'::jsonb,NOW()) ON CONFLICT (account_id) DO UPDATE SET player_name=EXCLUDED.player_name,x=EXCLUDED.x,y=EXCLUDED.y,hp=EXCLUDED.hp,coins=EXCLUDED.coins,xp=EXCLUDED.xp,equipped_weapon=EXCLUDED.equipped_weapon,owned_weapons=EXCLUDED.owned_weapons,equipped_armor=EXCLUDED.equipped_armor,equipped_runes=EXCLUDED.equipped_runes,weapon_effects=EXCLUDED.weapon_effects,gems=EXCLUDED.gems,beta_unlimited=EXCLUDED.beta_unlimited,monster_codex=EXCLUDED.monster_codex,updated_at=NOW()`, [req.account.id, req.account.username, JSON.stringify(STARTER_WEAPONS)]);
+    await client.query(`INSERT INTO account_inventory(account_id,item_type,item_key,rarity) VALUES ($1,'weapon','sword','common'),($1,'weapon','staff','common'),($1,'weapon','bow','common'),($1,'armor','starter-armor','common')`, [req.account.id]);
+    await client.query("COMMIT"); transactionStarted = false;
+    res.json({ ok: true, username: req.account.username, message: "게임 데이터가 초기화됐어요. 계정과 로그인 상태는 유지됩니다." });
+  } catch (err) {
+    if (transactionStarted) await client.query("ROLLBACK").catch(() => {});
+    console.error("Account data reset error:", err.message);
+    res.status(500).json({ ok: false, error: "계정 데이터를 초기화하지 못했어요. 저장된 데이터는 변경되지 않았어요." });
+  } finally { client.release(); }
+});
+
 app.post("/api/logout", requireDatabase, async (req, res) => {
   const token = String(req.body.token || "");
   if (token) await pool.query("DELETE FROM game_sessions WHERE token_hash=$1", [tokenHash(token)]);
