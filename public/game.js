@@ -1886,7 +1886,8 @@ function renderGameMenu() {
   const mePlayer = state.players.find(p => p.id === me);
   setRarityTheme($("gameMenuPanel"),weaponRarityForKey(mePlayer?.weapon));
   const names = { sword:"닳은 검", staff:"낡은 마법 지팡이", bow:"해진 활", "starter-armor":"헌 옷",
-    "slime-rune":"점액 룬" };
+    "slime-rune":"점액 룬",
+  "mythic_bow":"신의 은총", "mythic_sword":"신의 심판", "mythic_staff":"신의 가호" };
   const label = key => key ? (names[key] || key) : "없음";
   const runes = Array.isArray(mePlayer?.runes) ? mePlayer.runes : [];
   $("menuEquippedItems").innerHTML =
@@ -2259,20 +2260,32 @@ $("shopItems").addEventListener("click",async e=>{
 function renderShop(){
   const progress=clientWeaponProgress(),names={sword:"검 강화 재료",staff:"마법지팡이 강화 재료",bow:"활 강화 재료"},icons={sword:"⚔️",staff:"🪄",bow:"🏹"};
   const materials=["sword","staff","bow"].map(key=>'<article class="stallProduct"><div class="stallProductIcon">'+icons[key]+'</div><div class="stallProductInfo"><b>'+names[key]+'</b><small>보유 '+(betaUnlimited?"∞":(Number(progress?.[key]?.materials)||0))+'개 · 3개 묶음</small></div><button type="button" data-buy-material="'+key+'">'+(betaUnlimited?"무료":"🪙 200")+'</button></article>').join("");
-  const gacha='<article class="stallProduct gachaProduct"><div class="gachaProductArt" aria-hidden="true"><span>🎁</span><b>💎</b></div><div class="stallProductInfo"><b>보석 뽑기</b><small>무기 강화 재료 획득 · 1회 100개 / 10회 1,000개'+(betaUnlimited?' · 무료':'')+'</small><div class="gachaInlineActions"><button id="gachaOne" type="button">1회 뽑기</button><button id="gachaTen" type="button">10회 뽑기</button></div></div></article>';
+  const mythics=[
+    {key:"mythic_bow",name:"신의 은총",detail:"리볼버 외형 · 활 공격 방식",icon:"🔫"},
+    {key:"mythic_sword",name:"신의 심판",detail:"검 · 성스러운 기둥",icon:"⚔️"},
+    {key:"mythic_staff",name:"신의 가호",detail:"지팡이 · 생명의 빛",icon:"✨"}
+  ];
+  const owned=new Set((inventoryItems.weapon||[]).map(x=>x.key));
+  const choices=mythics.map(item=>'<button type="button" class="mythicChoice" data-mythic-choice="'+item.key+'" '+(owned.has(item.key)?"disabled":"")+'><span class="mythicChoiceIcon">'+item.icon+'</span><b>'+item.name+'</b><small>'+item.detail+'</small><em>'+(owned.has(item.key)?"보유 중":"선택")+'</em></button>').join("");
+  const gacha='<article class="stallProduct gachaProduct"><div class="gachaProductArt" aria-hidden="true"><span>✦</span><b>💎</b></div><div class="stallProductInfo"><b>신화 무기 선택</b><small>원하는 무기 1종 선택 · 1회 1,000보석'+(betaUnlimited?' · 테스트 계정 무료':'')+'</small></div></article><div class="mythicChoiceGrid">'+choices+'</div>';
   $("shopItems").innerHTML=materials+gacha;
-  $("gachaOne").onclick=()=>performGachaDraw(1);$("gachaTen").onclick=()=>performGachaDraw(10);
+  document.querySelectorAll("[data-mythic-choice]").forEach(button=>button.onclick=()=>purchaseMythic(button.dataset.mythicChoice,button));
   $("shopCoins").textContent=betaUnlimited?"∞":Number($("homeCoins").textContent||0).toLocaleString("ko-KR");
   $("shopGems").textContent=betaUnlimited?"∞":Number($("homeGems").textContent||0).toLocaleString("ko-KR");
 }
-async function performGachaDraw(count){
- const buttons=[$("gachaOne"),$("gachaTen")];buttons.forEach(b=>b.disabled=true);$("gachaMessage").textContent="뽑는 중...";
- try{const data=await api("/api/gacha/draw",{method:"POST",body:JSON.stringify({count})});
- $("homeGems").textContent=betaUnlimited?"∞":data.gems;persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
- const rarityNames={common:"일반",uncommon:"고급",rare:"희귀"};
- $("gachaResults").innerHTML=(data.rewards||[]).map(item=>'<div class="gachaResult '+esc(item.rarity)+'"><b>'+rarityNames[item.rarity]+'</b><span>'+esc(item.label)+'</span></div>').join("");
- $("gachaMessage").textContent=count+"회 뽑기 완료! "+(betaUnlimited?"보석 소모 없음":"보석 "+data.cost+"개 사용");renderShop();
- }catch(error){$("gachaMessage").textContent=error.message;}finally{buttons.forEach(b=>b.disabled=false);}
+async function purchaseMythic(itemKey,button){
+  if(!itemKey||button.disabled)return;
+  const choices=[...document.querySelectorAll("[data-mythic-choice]")];choices.forEach(b=>b.disabled=true);
+  $("gachaMessage").textContent="신화 무기를 구매하는 중...";
+  try{
+    const data=await api("/api/gacha/mythic",{method:"POST",body:JSON.stringify({itemKey})});
+    $("homeGems").textContent=betaUnlimited?"∞":data.gems;
+    inventoryItems.weapon=inventoryItems.weapon||[];
+    inventoryItems.weapon.unshift({id:data.item.id,key:data.item.key,type:"weapon",name:data.item.name,detail:"mythic",rarity:"mythic",itemData:{description:data.item.description}});
+    $("gachaResults").innerHTML='<div class="gachaResult mythic"><b>신화 무기 획득</b><span>'+esc(data.item.name)+' · '+esc(data.item.description)+'</span></div>';
+    $("gachaMessage").textContent=data.item.name+" 획득 완료! "+(betaUnlimited?"보석 소모 없음":"보석 1,000개 사용");
+    renderShop();renderInventory();
+  }catch(error){$("gachaMessage").textContent=error.message;choices.forEach(b=>b.disabled=inventoryItems.weapon?.some(x=>x.key===b.dataset.mythicChoice));}
 }
 $("homeStart").onclick=()=>{ $("modeSelect").hidden=false; $("homeScreen").hidden=false; };
 $("soloMode").onclick=()=>socket.emit("createRoom",{mode:"solo",map:selectedMap},result);
