@@ -5060,3 +5060,76 @@ html,body{
     width:18px!important;height:18px!important;max-width:18px!important;flex-basis:18px!important;
   }
 }
+
+
+/* NEXT PASS: remove home quick-shop entry, reduce forest trees and compact the item grid. */
+
+#homeScreen #shopQuickButton,
+#homeScreen .shopQuickButton{display:none!important}
+
+/* Smaller tree silhouettes, slimmer trunks and more open space around the path. */
+#homeScreen.homeScreen.map-forest::before,
+#homeScreen.homeScreen.map-forest::after{
+  width:26%!important;
+  background:
+    radial-gradient(ellipse at 13% 9%,#759a4c 0 7%,transparent 8%),
+    radial-gradient(ellipse at 58% 15%,#527f3e 0 10%,transparent 11%),
+    radial-gradient(ellipse at 26% 31%,#426f39 0 11%,transparent 12%),
+    radial-gradient(ellipse at 78% 43%,#638e45 0 10%,transparent 11%),
+    radial-gradient(ellipse at 24% 62%,#3d6b36 0 12%,transparent 13%),
+    radial-gradient(ellipse at 73% 80%,#557e3c 0 11%,transparent 12%),
+    repeating-linear-gradient(88deg,transparent 0 34px,#493523 35px 38px,#68472d 39px 42px,transparent 43px 72px),
+    linear-gradient(90deg,#183a2b 0%,#294e32 40%,#315936 72%,transparent 100%)!important;
+  clip-path:polygon(0 0,100% 0,95% 100%,0 100%)!important;
+}
+
+/* Four compact columns on mobile: smaller owned-item cards show more gear at once. */
+#equipmentScreen .inventoryList{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(42px,auto)!important;
+  gap:4px!important;
+  padding:4px!important;
+}
+#equipmentScreen .inventoryItem{
+  box-sizing:border-box!important;
+  min-width:0!important;
+  min-height:40px!important;
+  height:auto!important;
+  padding:3px 2px!important;
+  gap:1px!important;
+  border-radius:7px!important;
+  overflow:hidden!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt{
+  height:22px!important;
+  min-height:22px!important;
+  flex:0 0 22px!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt img{
+  max-height:22px!important;
+  object-fit:contain!important;
+}
+#equipmentScreen .inventoryItem .weaponItemName{
+  display:block!important;
+  max-width:100%!important;
+  font-size:7px!important;
+  line-height:1.05!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+#equipmentScreen .inventoryItem .weaponItemRarity{display:none!important}
+@media(max-width:380px){
+  #equipmentScreen .inventoryList{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(38px,auto)!important;
+    gap:3px!important;
+    padding:3px!important;
+  }
+  #equipmentScreen .inventoryItem{min-height:37px!important;padding:2px 1px!important}
+  #equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt{
+    height:19px!important;min-height:19px!important;flex-basis:19px!important;
+  }
+  #equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt img{max-height:19px!important}
+  #equipmentScreen .inventoryItem .weaponItemName{font-size:6.5px!important}
+}
