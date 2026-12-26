@@ -3729,3 +3729,17 @@ html,body{
   #shopScreen.featureScreen,#menuScreen.featureScreen{padding:13px 12px 18px!important}
   #shopScreen .shopItems{padding:8px!important}
 }
+
+
+/* The live home markup uses .popupMapPicker (not the older .homeMapPicker). */
+#homeScreen>.popupMapPicker{
+  background:
+    repeating-linear-gradient(0deg,#fff3dc 0 6px,#f1ddbd 6px 12px),
+    linear-gradient(145deg,#fff1d8,#dfbd92)!important;
+  border:2px solid #a9794f!important;
+  border-radius:15px!important;
+  box-shadow:0 5px 0 #805332,0 10px 22px #5b3a2255,inset 0 1px #fff!important;
+  color:#49301f!important;
+}
+#homeScreen>.popupMapPicker :where(b,strong){color:#4a2e1c!important}
+#homeScreen>.popupMapPicker :where(small,p){color:#76563d!important}
