@@ -2476,8 +2476,12 @@ function renderInventory(){
   $("inventoryCategory").textContent=inventoryCategory==="weapon"?"장비":inventoryCategory==="armor"?"갑옷":"룬";
   document.querySelectorAll(".inventoryTab").forEach(b=>b.classList.toggle("active",b.dataset.category===inventoryCategory));
   $("inventoryList").innerHTML=inventoryItems[inventoryCategory].map(item=>{
-    const rarity=inventoryRarityClass(item.rarity),isGear=["weapon","armor","rune"].includes(item.type);
-    const contents=isGear?inventoryCardArt(item)+'<b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+inventoryRarityLabel(item.rarity)+'</small>':'<b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small>';
+    const isGear=["weapon","armor","rune"].includes(item.type);
+    const isMythicWeapon=item.type==="weapon"&&Boolean(MYTHIC_WEAPON_INFO[item.key]);
+    // Weapon artwork follows the requested two-tone rule: divine series red, all normal weapons grey.
+    const rarity=item.type==="weapon"?(isMythicWeapon?"mythic":"common"):inventoryRarityClass(item.rarity);
+    const rarityLabel=isMythicWeapon?"신화":inventoryRarityLabel(item.rarity);
+    const contents=isGear?inventoryCardArt(item)+'<b class="weaponItemName">'+esc(item.name)+'</b><small class="weaponItemRarity">'+rarityLabel+'</small>':'<b>'+esc(item.name)+'</b><small>'+esc(item.detail)+'</small>';
     return '<button type="button" class="inventoryItem rarity-'+rarity+(isGear?' weaponInventoryItem':'')+(item.type==="rune"?' rune-item':' common-item')+(item.id===selectedInventoryItemId?' selected':'')+'" data-item="'+item.id+'">'+contents+'</button>';
   }).join("");
   const labels={weapon:"equippedWeapon",armor:"equippedArmor",rune1:"equippedRune1",rune2:"equippedRune2"};
