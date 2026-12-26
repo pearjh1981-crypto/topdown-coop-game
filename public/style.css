@@ -5608,3 +5608,308 @@ html,body{
   #game .mythicSkillButtonText b{font-size:10px}
   #game .mythicSkillFeedback{right:8px;bottom:124px;font-size:9px}
 }
+
+
+/* =========================================================
+   GLOBAL UI PALETTE — warm skin / beige is the default.
+   Keep the forest arena art and map scenery untouched.
+   ========================================================= */
+:root{
+  --ui-skin:#efc9ad;
+  --ui-skin-light:#f8e3d4;
+  --ui-skin-mid:#e5b89a;
+  --ui-skin-deep:#d39b7b;
+  --ui-skin-border:#b98262;
+  --ui-ink:#4b3024;
+  --ui-ink-soft:#684738;
+  --ui-control:#e9bfa2;
+}
+body{background-color:#f0d0ba;color:var(--ui-ink);background-image:radial-gradient(ellipse at 50% 0%,#f8e4d5 0,transparent 58%)}
+#app{color:var(--ui-ink)}
+#app .panel,
+#app .featureScreen,
+#app .startupMessage,
+#modeSelect .modeDialog,
+#waitingRoom .roomCodeBox,
+#mapVoteScreen .roomCodeBox,
+#lobby #authPanel,
+#settingsScreen .menuDetail,
+#settingsScreen .accountSettings,
+#settingsScreen .howToPlay,
+#settingsScreen .accountDataReset,
+#menuScreen .menuDetail,
+#menuScreen .friendPanel,
+#equipmentScreen .itemDetailDialog,
+#game .gameMenuPanel,
+#game .upgradeModalCard,
+#game .defeatResult,
+#game .defeatStat,
+#game .defeatWeaponGroup,
+#game .defeatLootRow{
+  background:linear-gradient(145deg,var(--ui-skin-light),var(--ui-skin-mid))!important;
+  border-color:var(--ui-skin-border)!important;
+  color:var(--ui-ink)!important;
+  box-shadow:0 7px 22px rgba(89,53,34,.16);
+}
+#lobby.startupPanel{
+  background:radial-gradient(circle at 50% 35%,#f9e5d8,#e8bda1 76%)!important;
+  color:var(--ui-ink)!important;
+}
+#app .featureScreen,
+#app .panel,
+#app .startupMessage,
+#modeSelect .modeDialog,
+#waitingRoom .roomCodeBox,
+#mapVoteScreen .roomCodeBox,
+#lobby #authPanel,
+#settingsScreen .menuDetail,
+#settingsScreen .accountSettings,
+#settingsScreen .howToPlay,
+#settingsScreen .accountDataReset,
+#menuScreen .menuDetail,
+#menuScreen .friendPanel,
+#equipmentScreen .itemDetailDialog,
+#game .gameMenuPanel,
+#game .upgradeModalCard,
+#game .defeatResult{
+  color:var(--ui-ink)!important;
+}
+#app :where(.featureScreen,.panel,.startupMessage,#authPanel,.menuDetail,.accountSettings,.howToPlay,.accountDataReset,.friendPanel,.modeDialog,.roomCodeBox,.itemDetailDialog,.gameMenuPanel,.upgradeModalCard,.defeatResult)
+  :is(h1,h2,h3,h4,p,small,label,b,strong,span,em){
+  color:var(--ui-ink)!important;
+  text-shadow:none!important;
+}
+#app button,
+#app button.primary,
+#app button.primaryButton,
+#app button.secondaryButton,
+#app .primary,
+#app .secondaryButton,
+#app .homeStart,
+#app #startGame,
+#app #startAfterVote,
+#app .homeSide button,
+#app .homeBottom button,
+#app .homeTopSettings,
+#bottomNav,
+#bottomNav button,
+#bottomNav button.active{
+  background:linear-gradient(180deg,#f8e3d3,#e3b394)!important;
+  border:1px solid var(--ui-skin-border)!important;
+  color:var(--ui-ink)!important;
+  box-shadow:0 2px 0 rgba(115,70,47,.16);
+  text-shadow:none!important;
+}
+#app button:hover:not(:disabled),
+#bottomNav button:hover:not(:disabled){
+  background:linear-gradient(180deg,#fbeadd,#eac09f)!important;
+}
+#app button:disabled{color:#805f4d!important;opacity:.72}
+#app input,#app select,#app textarea,
+#app .friendPanel select,
+#app .effectWeaponLabel select,
+#app .currentWeaponEffect{
+  background:#fff5ed!important;
+  border-color:#c99475!important;
+  color:var(--ui-ink)!important;
+}
+#app input::placeholder,#app textarea::placeholder{color:#8a6958!important;opacity:1}
+#app .waitingPlayer,
+#app .stat,
+#app .member,
+#app .equipmentStats>div,
+#app .equipSlot,
+#app .inventoryItem,
+#app .inventoryTab,
+#app .inventoryTab.active,
+#app .inventoryList,
+#app .menuDetail,
+#app .codexTab,
+#app .codexEntry,
+#app .codexIcon,
+#app .shopWallet,
+#app .shopItems,
+#app .travelerStall,
+#app .stallSign,
+#app .stallProduct,
+#app .gachaProduct,
+#app .gachaResult,
+#app .smallModalCard,
+#app .upgradeChoice,
+#app .upgradeInlineChoice,
+#app .weaponUpgradeInline,
+#app .forgeWeaponCard,
+#app .forgeStatChoice,
+#app .forgeNotice,
+#app .forgeMessage,
+#app .accountBadge,
+#app .settingsCodePanel,
+#app .howToPlay,
+#app .friendRow,
+#app .popupMapPicker{
+  background:linear-gradient(145deg,#f8e5d7,#e8c0a4)!important;
+  border-color:#c38e6e!important;
+  color:var(--ui-ink)!important;
+}
+#app :where(.waitingPlayer,.stat,.member,.equipmentStats>div,.equipSlot,.inventoryItem,.inventoryTab,.codexTab,.codexEntry,.shopWallet,.stallProduct,.gachaProduct,.gachaResult,.smallModalCard,.upgradeChoice,.upgradeInlineChoice,.forgeWeaponCard,.forgeStatChoice,.forgeNotice,.forgeMessage,.accountBadge,.settingsCodePanel,.howToPlay,.friendRow,.popupMapPicker)
+  :is(h1,h2,h3,h4,p,small,label,b,strong,span,em){
+  color:var(--ui-ink)!important;
+  text-shadow:none!important;
+}
+#homeScreen .homeTop,
+#homeScreen .homeTopSettings,
+#homeScreen .homeAvatar,
+#homeScreen .homeResources span,
+#homeScreen .homeSideCard,
+#homeScreen .homeSide button,
+#homeScreen .homeBottom button,
+#homeScreen>.popupMapPicker,
+#homeScreen .popupMapPicker{
+  background:linear-gradient(145deg,#f7e1d1,#e2b392)!important;
+  border-color:#c38e6e!important;
+  color:var(--ui-ink)!important;
+}
+#homeScreen .homeTop :is(b,strong,small,span),
+#homeScreen .homeResources :is(b,strong,small,span),
+#homeScreen .homeSideCard :is(b,strong,small,span),
+#homeScreen .popupMapPicker :is(b,strong,small,span){
+  color:var(--ui-ink)!important;
+  text-shadow:none!important;
+}
+#equipmentScreen.featureScreen,
+#shopScreen.featureScreen,
+#menuScreen.featureScreen,
+#settingsScreen.featureScreen,
+#codexScreen.featureScreen,
+#app .forgeScreen.featureScreen{
+  background:linear-gradient(145deg,#f3d7c4,#e5b99b)!important;
+  border-color:#c18b6b!important;
+}
+#equipmentScreen .inventoryList,
+#shopScreen .shopItems,
+#codexScreen .codexList,
+#settingsScreen .settingsDetail,
+#menuScreen .friendRows{
+  background:linear-gradient(145deg,#eac3a7,#dcae8f)!important;
+  border-color:#bd8767!important;
+}
+#equipmentScreen .inventoryItem,
+#equipmentScreen .equipSlot,
+#equipmentScreen .inventoryTabs button,
+#equipmentScreen .inventoryTabs button.active,
+#equipmentScreen .itemDetailDialog .itemDetailArt,
+#equipmentScreen .itemDetailDialog .itemDetailStats>div,
+#equipmentScreen .itemDetailDialog .itemDetailActions,
+#equipmentScreen .weaponUpgradeInline,
+#equipmentScreen .upgradeInlineChoice,
+#shopScreen .travelerStall,
+#shopScreen .stallProduct,
+#shopScreen .stallSign,
+#shopScreen .shopWallet,
+#shopScreen .gachaProduct,
+#shopScreen .gachaResult,
+#menuScreen .friendRow,
+#menuScreen .friendPanel,
+#settingsScreen .accountSettings,
+#settingsScreen .settingsCodePanel,
+#settingsScreen .howToPlay,
+#settingsScreen .accountDataReset,
+#codexScreen .codexTabs button,
+#codexScreen .codexTabs button.active,
+#codexScreen .codexEntry,
+#codexScreen .codexIcon,
+#app .forgeWeaponCard,
+#app .forgeStatChoice,
+#app .forgeNotice{
+  background:linear-gradient(145deg,#fff0e5,#e9c2a7)!important;
+  border-color:#c28b6b!important;
+  color:var(--ui-ink)!important;
+}
+#equipmentScreen .inventoryItem .weaponItemName,
+#equipmentScreen .inventoryItem .weaponItemRarity,
+#equipmentScreen .equipSlot .weaponItemName,
+#equipmentScreen .equipSlot .weaponItemRarity,
+#shopScreen .stallProduct :is(b,small,span),
+#shopScreen .shopWallet :is(b,small,span),
+#codexScreen .codexEntry :is(b,small,p,strong),
+#menuScreen .friendRow :is(b,small,span),
+#game .gameMenuPanel :is(b,small,span,h3),
+#game .upgradeModalCard :is(b,small,span,p,h2),
+#game .defeatResult :is(b,small,span,h3,p){
+  color:var(--ui-ink)!important;
+  text-shadow:none!important;
+}
+/* The canvas world, forest scenery, monsters and minimap artwork remain unchanged.
+   Only the surrounding HUD and control surfaces use the skin-tone base. */
+#game .bossHealthPanel,
+#game .survivalTimer,
+#game .runCurrencyHud,
+#game .playerHealthHud,
+#game .teamHpRow,
+#game .weaponHud,
+#game .mythicSkillButton,
+#game .mythicSkillFeedback,
+#game .gameMenuButton,
+#game .gameMenuPanel,
+#game .menuEquipItem,
+#game .menuPartyPlayer,
+#game .gameMenuHeader button,
+#game .upgradeModalCard,
+#game .upgradeChoice,
+#game .upgradeLater,
+#game .upgradeMaxNotice,
+#game .defeatOverlay,
+#game .defeatResult,
+#game .defeatStat,
+#game .defeatWeaponGroup,
+#game .defeatLootRow{
+  background:linear-gradient(145deg,#f8e5d7,#e8c0a4)!important;
+  border-color:#c38e6e!important;
+  color:var(--ui-ink)!important;
+  box-shadow:0 3px 12px rgba(89,53,34,.16);
+}
+#game .playerHealthHud :is(span,b,strong),
+#game .teamHpRow :is(span,b,strong),
+#game .bossHealthPanel :is(span,b,strong),
+#game .survivalTimer :is(span,b,strong),
+#game .runCurrencyHud :is(span,b,strong,small),
+#game .weaponHud :is(small,b),
+#game .mythicSkillButton :is(small,b,strong),
+#game .mythicSkillFeedback,
+#game .gameMenuPanel :is(span,b,strong,small,h3),
+#game .upgradeModalCard :is(span,b,strong,small,h2,p),
+#game .defeatResult :is(span,b,strong,small,h3,p){
+  color:var(--ui-ink)!important;
+  text-shadow:none!important;
+}
+#game .weaponHudIcon,
+#game .mythicSkillIcon{
+  background:linear-gradient(145deg,#e6b991,#c88c65)!important;
+  border-color:#b77a55!important;
+  color:#4b3024!important;
+  text-shadow:none!important;
+}
+#game .stick,
+#game .autoAttack,
+#game .mobileControls .stick{
+  background:rgba(239,201,173,.92)!important;
+  border-color:#bd8767!important;
+}
+#game .stick #knob{
+  background:linear-gradient(145deg,#fff0e5,#dcae8f)!important;
+  border-color:#b98262!important;
+}
+#game .miniMapWrap{
+  border:2px solid #bd8767!important;
+  background:rgba(239,201,173,.94)!important;
+  box-shadow:0 3px 12px rgba(89,53,34,.2)!important;
+}
+#game .miniMapWrap>span{color:#4b3024!important}
+#game .mythicSkillButton:disabled,
+#game .mythicSkillButton.cooling{
+  background:linear-gradient(145deg,#e2c1aa,#c99a7a)!important;
+}
+#game .defeatOverlay{
+  background:rgba(230,185,156,.86)!important;
+}
+#game .defeatBanner{color:#4b3024!important;text-shadow:none!important}
