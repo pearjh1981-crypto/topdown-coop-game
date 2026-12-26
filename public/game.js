@@ -2020,13 +2020,14 @@ async function loadPersistentInventory() {
   }
 }
 function hideMainScreens() {
-  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","codexScreen","menuScreen","settingsScreen","shopScreen"].forEach(id => $(id).hidden = true);
+  ["lobby","homeScreen","modeSelect","mapVoteScreen","waitingRoom","game","equipmentScreen","forgeScreen","codexScreen","menuScreen","settingsScreen","shopScreen"].forEach(id => $(id).hidden = true);
 }
 function showMainView(view) {
   activeMainView = view; hideMainScreens();
   $("bottomNav").hidden = !["home", "equipment", "codex", "menu", "settings", "shop"].includes(view);
   if (view === "home") $("homeScreen").hidden = false;
   else if (view === "equipment") { $("equipmentScreen").hidden = false; loadPersistentInventory(); }
+  else if (view === "forge") $("forgeScreen").hidden = false;
   else if (view === "codex") { $("codexScreen").hidden = false; loadPersistentInventory().then(renderCodex); renderCodex(); }
   else if (view === "menu") $("menuScreen").hidden = false;
   else if (view === "settings") { $("settingsScreen").hidden = false; renderAccountSettings(); }
@@ -2128,9 +2129,9 @@ function renderItemDetail(){
       '<div><small>공격 간격</small><b>'+(stats.cooldown/1000).toFixed(2)+'초</b></div>'+
       '<div class="itemDetailExtra"><small>특수 능력</small><b>'+esc(stats.special)+'</b></div>';
     $("itemDetailProgress").textContent="강화 Lv. "+stats.level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":stats.materials)+"개";
-    upgradeButton.hidden=false;upgradeButton.textContent=inlineWeaponUpgradeOpen?"강화 닫기":"강화";
+    upgradeButton.hidden=false;upgradeButton.innerHTML='<span class="anvilGlyph">⚒</span><small>강화</small>';
     equipButton.textContent=equippedItems.weapon===item.key?"장착 중":"장착";
-    renderInlineWeaponUpgrade(item);
+    $("weaponUpgradeInline").hidden=true;
   }else{
     $("itemDetailStats").innerHTML='<div class="itemDetailPlainStat">'+esc(info.stats)+'</div>';
     $("itemDetailProgress").textContent="";$("weaponUpgradeInline").hidden=true;upgradeButton.hidden=true;
@@ -2272,10 +2273,7 @@ $("itemDetail").addEventListener("click",e=>{if(e.target===$("itemDetail"))close
 $("itemDetail").querySelector(".itemDetailDialog").addEventListener("click",e=>e.stopPropagation());
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("itemDetail").hidden)closeItemDetailPopup();});
 $("equipSelected").addEventListener("click",equipSelectedItem);
-$("upgradeSelected").addEventListener("click",()=>{
-  const item=getInventoryItem(selectedInventoryItemId);if(!item||item.type!=="weapon")return;
-  inlineWeaponUpgradeOpen=!inlineWeaponUpgradeOpen;renderItemDetail();
-});
+$("upgradeSelected").addEventListener("click",openForgeScreen);
 
 
 const oldStateHandler = null;
@@ -2284,6 +2282,82 @@ const upgradeStatOptions={
   staff:[["damage","공격력","한 단계마다 공격력 +0.08"],["speed","공격 속도","공격 간격 약 0.6% 단축"],["area","폭발 범위","한 단계마다 폭발 반경 +1.5"]],
   bow:[["damage","공격력","한 단계마다 공격력 +0.08"],["speed","공격 속도","공격 간격 약 0.6% 단축"],["projectile","투사체 속도","한 단계마다 투사체 속도 +1.5%"]]
 };
+let forgeWeaponKey=null,forgeSelectedStat=null,forgeBusy=false,forgeMessage="";
+function openForgeScreen(){
+  const item=getInventoryItem(selectedInventoryItemId);
+  if(!item||item.type!=="weapon")return;
+  forgeWeaponKey=item.key;forgeSelectedStat=null;forgeMessage="";
+  closeItemDetailPopup();showMainView("forge");renderForgeScreen();
+}
+function renderForgeScreen(){
+  const key=forgeWeaponKey,item=inventoryItems.weapon.find(entry=>entry.key===key);
+  if(!item){$("forgeWeaponName").textContent="무기를 선택해 주세요";$("forgeStatChoices").innerHTML="";return;}
+  const progress=clientWeaponProgress()?.[key]||{level:0,materials:0,transcended:false};
+  const level=Number(progress.level)||0,stats=weaponDetailStats(key);
+  const goldCost=60+level*15,materialCost=1+Math.floor(level/5);
+  $("forgeWeaponName").textContent=item.name;$("forgeWeaponRarity").textContent=inventoryRarityLabel(item.rarity);
+  $("forgeWeaponLevel").textContent="강화 Lv. "+level+" / 30";
+  $("forgeWeaponArt").innerHTML=inventoryCardArt(item);setRarityTheme($("forgeWeaponCard"),item.rarity);
+  $("forgeWeaponStats").innerHTML=
+    '<div><small>공격력</small><b>'+stats.damage+'</b></div>'+
+    '<div><small>사거리</small><b>'+stats.range+'</b></div>'+
+    '<div><small>공격 간격</small><b>'+(stats.cooldown/1000).toFixed(2)+'초</b></div>'+
+    '<div><small>특수 능력</small><b>'+esc(stats.special)+'</b></div>';
+  $("forgeCost").textContent=betaUnlimited?"골드 · 강화 재료 무제한":"강화 비용 · "+goldCost.toLocaleString("ko-KR")+" 골드 · "+materialCost+" 재료";
+  $("forgeMaterials").textContent="보유 강화 재료 "+(betaUnlimited?"∞":Number(progress.materials||0))+"개";
+  if(progress.transcended){
+    $("forgeStatChoices").innerHTML='<p class="forgeNotice">초월한 무기는 더 이상 강화할 수 없어.</p>';forgeSelectedStat=null;
+  }else if(level>=30){
+    $("forgeStatChoices").innerHTML='<p class="forgeNotice">최대 강화 레벨이야. 초월을 진행할 수 있어.</p>';forgeSelectedStat=null;
+  }else{
+    $("forgeStatChoices").innerHTML=(upgradeStatOptions[key]||[]).map(([stat,title,detail])=>
+      '<button type="button" class="forgeStatChoice'+(forgeSelectedStat===stat?' selected':'')+'" data-forge-stat="'+stat+'"><b>'+title+'</b><small>'+detail+'</small></button>').join("");
+    $("forgeStatChoices").querySelectorAll("[data-forge-stat]").forEach(button=>button.onclick=()=>{
+      if(forgeBusy)return;forgeSelectedStat=button.dataset.forgeStat;renderForgeScreen();
+    });
+  }
+  $("forgeEnhanceButton").disabled=forgeBusy||!forgeSelectedStat||level>=30||Boolean(progress.transcended);
+  $("forgeEnhanceButton").textContent=forgeBusy?"강화 중...":forgeSelectedStat?"강화 시작":"능력치를 선택해 주세요";
+  $("forgeResetButton").hidden=level<=0&&!progress.transcended;$("forgeResetButton").disabled=forgeBusy;
+  $("forgeMessage").textContent=forgeMessage;$("forgeMessage").hidden=!forgeMessage;
+}
+async function performForgeEnhancement(){
+  if(forgeBusy||!forgeWeaponKey||!forgeSelectedStat)return;
+  const key=forgeWeaponKey,stat=forgeSelectedStat;
+  forgeBusy=true;forgeMessage="모루에 무기를 올렸어. 망치질하는 중...";
+  renderForgeScreen();$("forgeStage").classList.add("is-forging");
+  try{
+    await new Promise(resolve=>setTimeout(resolve,1050));
+    const data=await api("/api/weapon/upgrade",{method:"POST",body:JSON.stringify({weapon:key,stat})});
+    persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
+    $("homeCoins").textContent=betaUnlimited?"∞":Number(data.coins||0).toLocaleString("ko-KR");
+    forgeMessage="강화 성공! "+(displayWeaponName(key)||weaponDisplayNames[key])+" · Lv. "+data.weaponProgress[key].level;
+    forgeSelectedStat=null;
+  }catch(error){forgeMessage=error.message||"강화에 실패했어.";}
+  finally{forgeBusy=false;$("forgeStage").classList.remove("is-forging");renderForgeScreen();}
+}
+async function resetForgeEnhancement(){
+  if(forgeBusy||!forgeWeaponKey)return;
+  const progress=clientWeaponProgress()?.[forgeWeaponKey]||{level:0,transcended:false};
+  if((Number(progress.level)||0)<=0&&!progress.transcended)return;
+  const spent=betaUnlimited?0:Array.from({length:Number(progress.level)||0},(_,index)=>1+Math.floor(index/5)).reduce((sum,value)=>sum+value,0)+(progress.transcended?30:0);
+  const confirmText=betaUnlimited?"강화 능력치를 초기화할까? 무제한 강화 재료는 그대로 유지돼.":("강화를 초기화할까? 사용한 강화 재료 "+spent+"개를 100% 반환해. 골드는 반환되지 않아.");
+  if(!confirm(confirmText))return;
+  forgeBusy=true;forgeMessage="강화 기록을 정리하는 중...";renderForgeScreen();
+  try{
+    const data=await api("/api/weapon/reset",{method:"POST",body:JSON.stringify({weapon:forgeWeaponKey})});
+    persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;forgeSelectedStat=null;
+    forgeMessage="초기화 완료! 강화 재료 "+Number(data.refundedMaterials||0).toLocaleString("ko-KR")+"개를 반환했어.";
+  }catch(error){forgeMessage=error.message||"초기화에 실패했어.";}
+  finally{forgeBusy=false;renderForgeScreen();}
+}
+$("forgeBackButton").addEventListener("click",()=>{
+  showMainView("equipment");
+  const item=inventoryItems.weapon.find(entry=>entry.key===forgeWeaponKey);
+  if(item){selectedInventoryItemId=item.id;renderInventory();openItemDetailPopup();}
+});
+$("forgeEnhanceButton").addEventListener("click",performForgeEnhancement);
+$("forgeResetButton").addEventListener("click",resetForgeEnhancement);
 let activeChestReward=null;
 function openWeaponUpgradeModal(reward){activeChestReward=reward;renderWeaponUpgradeModal();$("weaponUpgradeModal").hidden=false;}
 function renderWeaponUpgradeModal(){

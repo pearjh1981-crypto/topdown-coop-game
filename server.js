@@ -484,6 +484,32 @@ app.post("/api/weapon/upgrade", requireDatabase, requireAccount, async (req,res)
   }finally{client.release();}
 });
 
+app.post("/api/weapon/reset", requireDatabase, requireAccount, async (req,res) => {
+  const weapon=String(req.body.weapon||"");
+  if(!STARTER_WEAPONS.includes(weapon)) return res.status(400).json({ok:false,error:"무기 정보가 올바르지 않아요."});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query("SELECT weapon_effects,beta_unlimited FROM account_progress WHERE account_id=$1 FOR UPDATE",[req.account.id]);
+    const row=found.rows[0];
+    if(!row) throw new Error("캐릭터 정보를 찾지 못했어요.");
+    const betaUnlimited=Boolean(row.beta_unlimited),progress=normalizeWeaponProgress(row.weapon_effects),entry=progress[weapon];
+    const levelBefore=entry.level,wasTranscended=entry.transcended;
+    if(levelBefore<=0&&!wasTranscended){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"초기화할 강화 기록이 없어요."});}
+    let spent=0;for(let level=0;level<levelBefore;level++)spent+=1+Math.floor(level/5);
+    if(wasTranscended)spent+=30;
+    const refundedMaterials=betaUnlimited?0:spent;
+    if(!betaUnlimited)entry.materials=Math.min(MAX_RESOURCE_BALANCE,entry.materials+refundedMaterials);
+    entry.level=0;entry.damageLevel=0;entry.speedLevel=0;entry.specialLevel=0;entry.transcended=false;
+    await client.query("UPDATE account_progress SET weapon_effects=$1::jsonb,updated_at=NOW() WHERE account_id=$2",[JSON.stringify(progress),req.account.id]);
+    await client.query("COMMIT");
+    res.json({ok:true,weapon,weaponProgress:progress,refundedMaterials,betaUnlimited});
+  }catch(err){
+    await client.query("ROLLBACK");console.error("Weapon reset API error:",err.message);
+    res.status(500).json({ok:false,error:"강화 초기화를 완료하지 못했어요."});
+  }finally{client.release();}
+});
+
 app.post("/api/redeem", requireDatabase, requireAccount, async (req,res)=>{
   const code=String(req.body.code||"").trim().toUpperCase();
   if(!/^[A-Z0-9.-]{4,24}$/.test(code)) return res.status(400).json({ok:false,error:"코드를 확인해 주세요."});

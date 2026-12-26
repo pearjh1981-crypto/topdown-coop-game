@@ -2357,3 +2357,42 @@ body.itemPopupOpen{overflow:hidden}
   #equipmentScreen .inventoryList .inventoryItem.weaponInventoryItem .weaponCardArt img{max-width:24px!important;max-height:27px!important}
   #equipmentScreen .inventoryList .inventoryItem.rune-item .weaponCardArt{height:29px!important;flex-basis:29px!important}
 }
+
+
+/* Blacksmith screen: warm stonework, ember light, and a readable forge workflow. */
+#app .forgeScreen.featureScreen{width:calc(100% - 28px);max-width:640px;max-height:calc(100dvh - 104px);margin:12px auto 92px;padding:18px;overflow-y:auto;overflow-x:hidden;border:1px solid #9b6846;border-radius:20px;background:radial-gradient(ellipse at 50% 28%,#73462f 0%,#38271f 43%,#211b1a 100%);color:#f9e8d5;box-shadow:0 18px 48px #090604bb,inset 0 1px #f8d0a622}
+.forgeTop{display:flex;align-items:center;gap:10px;margin-bottom:2px}.forgeTop h2{margin:0 auto 0 0;color:#ffe4c2}
+.forgeBackButton{padding:7px 10px;border:1px solid #a98260;border-radius:9px;background:#4a3328;color:#ffe5ca;font-size:11px}
+.forgeTopMark{font-size:8px;letter-spacing:2px;color:#d7a477}.forgeIntro{margin:3px 0 12px;text-align:center;color:#dfb993;font-size:11px}
+.forgeStage{position:relative;isolation:isolate;height:190px;overflow:hidden;border:1px solid #8d593d;border-radius:15px;background:radial-gradient(ellipse at 50% 78%,#f2a24b55 0%,transparent 34%),radial-gradient(ellipse at 50% 105%,#d66b2a3d 0%,transparent 48%),linear-gradient(180deg,#281d1b 0%,#38251e 58%,#4d2d20 100%);box-shadow:inset 0 0 35px #100b0a99}
+.forgeFurnace{position:absolute;left:7%;bottom:24px;display:grid;gap:0;justify-items:center;color:#e8a15e}.forgeFurnace span{font-size:38px;filter:drop-shadow(0 0 12px #ff8e35)}.forgeFurnace small{font-size:7px;letter-spacing:2px;color:#c88c5e}
+.forgeAnvil{position:absolute;z-index:2;left:50%;bottom:20px;width:235px;height:65px;transform:translateX(-50%);background:linear-gradient(180deg,#8a9295 0%,#555c60 43%,#32383d 100%);clip-path:polygon(4% 0,96% 0,100% 18%,86% 35%,72% 42%,67% 100%,32% 100%,27% 42%,13% 35%,0 18%);filter:drop-shadow(0 7px 5px #08060599)}
+.forgeAnvil i{position:absolute;top:0;left:4%;width:92%;height:13px;border-radius:5px;background:linear-gradient(180deg,#c0c6c5,#717a7d)}
+.forgeWeaponArt{position:absolute;z-index:4;left:50%;bottom:68px;width:104px;height:100px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 5px 5px #090504aa)}
+.forgeWeaponArt .weaponCardArt{display:flex;width:100%;height:100%;align-items:center;justify-content:center}.forgeWeaponArt img{width:auto!important;height:auto!important;max-width:92px!important;max-height:95px!important;object-fit:contain}.forgeWeaponArt .weaponArtFallback{font-size:74px}
+.forgeHammer{position:absolute;z-index:5;right:22%;top:8px;font-size:42px;transform:rotate(-55deg);transform-origin:75% 80%;filter:drop-shadow(0 4px 4px #07040399)}
+.forgeGlow{position:absolute;z-index:1;left:50%;bottom:56px;width:130px;height:34px;transform:translateX(-50%);border-radius:50%;background:#ff9b4540;filter:blur(14px)}
+.forgeStage.is-forging .forgeHammer{animation:forgeHammerStrike 1.05s ease-in-out}.forgeStage.is-forging .forgeWeaponArt{animation:forgeWeaponStrike 1.05s ease-in-out}.forgeStage.is-forging .forgeGlow{animation:forgeGlowPulse .38s ease-in-out 2}
+.forgeStage.is-forging:after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;background:radial-gradient(circle at 51% 64%,#fff2b855 0%,#ff9c3130 17%,transparent 48%);animation:forgeFlash .55s ease-out}
+@keyframes forgeHammerStrike{0%,20%{transform:rotate(-55deg) translateY(0)}45%{transform:rotate(24deg) translateY(25px)}62%{transform:rotate(-12deg) translateY(-3px)}78%{transform:rotate(16deg) translateY(10px)}100%{transform:rotate(-55deg) translateY(0)}}
+@keyframes forgeWeaponStrike{0%,36%,68%,100%{transform:translateX(-50%) translateY(0)}48%{transform:translateX(-50%) translateY(-8px) scale(1.06)}78%{transform:translateX(-50%) translateY(-4px)}}
+@keyframes forgeGlowPulse{0%,100%{opacity:.45;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.5)}}@keyframes forgeFlash{0%,100%{opacity:0}45%{opacity:1}}
+.forgeWeaponCard{margin-top:10px;padding:12px;border:1px solid #966a4d;border-radius:13px;background:linear-gradient(150deg,#52372b,#30241f);color:#fbe8d7}
+.forgeWeaponHeading{display:flex;align-items:center;justify-content:space-between;gap:10px}.forgeWeaponHeading>div{display:grid;gap:3px}.forgeWeaponHeading>div b{font-size:14px}.forgeWeaponHeading>div small{font-size:9px;color:#d7ad8d}.forgeWeaponHeading>strong{font-size:10px;color:#ffd79e}
+.forgeWeaponStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}.forgeWeaponStats>div{display:grid;gap:3px;min-width:0;padding:7px 5px;border-radius:8px;background:#211b18aa;text-align:center}.forgeWeaponStats small{font-size:8px;color:#c7a88f}.forgeWeaponStats b{font-size:11px;overflow-wrap:anywhere;color:#ffead8}
+.forgeResourceLine{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px solid #a17b5a55}.forgeResourceLine b{font-size:10px;color:#ffd49a}.forgeResourceLine small{font-size:9px;color:#d6b49b}
+.forgeChoicePanel{margin-top:12px}.forgeChoicePanel h3{margin:0 0 8px;font-size:12px;color:#ffe0bd}.forgeStatChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.forgeStatChoice{display:grid;gap:4px;min-height:58px;padding:9px;text-align:left;border:1px solid #a27656;border-radius:10px;background:linear-gradient(145deg,#634333,#473026);color:#f9e5d4}.forgeStatChoice b{font-size:11px}.forgeStatChoice small{font-size:9px;line-height:1.3;color:#dfbfa5}
+.forgeStatChoice.selected{border-color:#ffcf78;background:linear-gradient(145deg,#80502f,#614028);box-shadow:0 0 0 2px #f7b65730,0 0 18px #e9893b33}
+.forgeNotice{grid-column:1/-1;margin:0;padding:10px;border:1px solid #a77950;border-radius:9px;background:#2a211b;color:#f6ca8e;font-size:10px}
+.forgeActions{display:flex;align-items:center;gap:8px;margin-top:12px}.forgeResetButton{padding:10px 11px;border:1px solid #9d7c66;border-radius:10px;background:#46362e;color:#e9cdb7;font-size:10px}
+.forgeEnhanceButton{flex:1;padding:12px;border:1px solid #f8cb7a;border-radius:11px;background:linear-gradient(180deg,#d88b43,#a85c2e);color:#fff7e9;font-size:12px;font-weight:900;box-shadow:0 4px 0 #69371e}.forgeEnhanceButton:disabled{opacity:.48;box-shadow:none}
+.forgeMessage{margin:10px 2px 0;padding:9px;border-radius:9px;background:#251b17;color:#ffdda9;text-align:center;font-size:10px}
+#equipmentScreen .anvilUpgradeButton{flex:0 0 48px!important;width:48px;height:48px;padding:4px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:1px solid #a97559;border-radius:11px;background:linear-gradient(155deg,#f5d8c5,#d9a88b)!important;color:#593729!important}
+#equipmentScreen .anvilUpgradeButton .anvilGlyph{position:relative;display:block;width:25px;height:17px;background:linear-gradient(180deg,#9aa0a0,#596064);clip-path:polygon(5% 0,95% 0,100% 22%,82% 45%,67% 49%,63% 100%,37% 100%,33% 49%,18% 45%,0 22%)}#equipmentScreen .anvilUpgradeButton .anvilGlyph i{position:absolute;top:0;left:5%;width:90%;height:4px;border-radius:3px;background:#d2d4cc}#equipmentScreen .anvilUpgradeButton small{font-size:8px;font-weight:900}
+#equipmentScreen .itemDetailActions{align-items:center;justify-content:flex-end}#equipmentScreen #equipSelected{flex:1}
+#equipmentScreen .inventoryList .inventoryItem.rune-item .weaponCardArt{height:25px!important;flex-basis:25px!important}
+#equipmentScreen .inventoryList .inventoryItem.rune-item .slimeRuneMark{width:14px!important;height:18px!important}
+#equipmentScreen .inventoryList .inventoryItem.rune-item .slimeRuneMark:before{left:4px!important;top:4px!important;width:6px!important;height:10px!important}
+#equipmentScreen .inventoryList .inventoryItem.rune-item .slimeRuneMark i{left:6px!important;top:6px!important;width:3px!important;height:3px!important}
+@media(max-width:650px){#app .forgeScreen.featureScreen{width:calc(100% - 18px);max-height:calc(100dvh - 86px);margin:6px auto 78px;padding:12px}.forgeStage{height:164px}.forgeAnvil{width:205px;height:57px}.forgeWeaponArt{bottom:60px;width:88px;height:86px}.forgeWeaponStats{grid-template-columns:repeat(2,minmax(0,1fr))}.forgeActions{gap:6px}.forgeResetButton{padding:9px 8px;font-size:9px}}

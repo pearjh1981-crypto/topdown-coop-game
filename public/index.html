@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ENDLESS HUNTER</title>
-<link rel="stylesheet" href="/style.css?v=112">
+<link rel="stylesheet" href="/style.css?v=113">
 </head>
 <body>
 <div id="app">
@@ -73,10 +73,30 @@
         <div id="weaponUpgradeInlineChoices" class="weaponUpgradeInlineChoices"></div>
       </section>
       <p id="itemActionMessage" class="itemActionMessage" hidden></p>
-      <div class="itemDetailActions"><button id="upgradeSelected" type="button" hidden>강화</button><button id="equipSelected" type="button" disabled>장착</button></div>
+      <div class="itemDetailActions"><button id="equipSelected" type="button" disabled>장착</button><button id="upgradeSelected" class="anvilUpgradeButton" type="button" hidden aria-label="대장간에서 강화"><span class="anvilGlyph" aria-hidden="true"><i></i></span><small>강화</small></button></div>
     </div>
   </section>
   <p class="message">아이템을 선택한 뒤 장착하기를 눌러 줘.</p>
+</section>
+
+<section id="forgeScreen" class="panel featureScreen forgeScreen" hidden>
+  <div class="screenTop forgeTop"><button id="forgeBackButton" class="forgeBackButton" type="button">← 장비</button><h2>대장간</h2><span class="forgeTopMark">BLACKSMITH</span></div>
+  <p class="forgeIntro">불꽃과 망치로 무기의 잠재력을 깨워 보자.</p>
+  <div id="forgeStage" class="forgeStage" aria-label="대장간 모루 강화 연출">
+    <div class="forgeFurnace"><span>🔥</span><small>FORGE</small></div>
+    <div class="forgeAnvil"><i></i></div>
+    <div id="forgeWeaponArt" class="forgeWeaponArt"></div>
+    <div class="forgeHammer" aria-hidden="true">🔨</div>
+    <div class="forgeGlow"></div>
+  </div>
+  <section id="forgeWeaponCard" class="forgeWeaponCard">
+    <div class="forgeWeaponHeading"><div><b id="forgeWeaponName">무기</b><small id="forgeWeaponRarity"></small></div><strong id="forgeWeaponLevel">강화 Lv. 0 / 30</strong></div>
+    <div id="forgeWeaponStats" class="forgeWeaponStats"></div>
+    <div class="forgeResourceLine"><b id="forgeCost"></b><small id="forgeMaterials"></small></div>
+  </section>
+  <section class="forgeChoicePanel"><h3>강화할 능력 선택</h3><div id="forgeStatChoices" class="forgeStatChoices"></div></section>
+  <div class="forgeActions"><button id="forgeResetButton" class="forgeResetButton" type="button" hidden>강화 초기화 · 재료 100% 반환</button><button id="forgeEnhanceButton" class="forgeEnhanceButton" type="button" disabled>능력치를 선택해 주세요</button></div>
+  <p id="forgeMessage" class="forgeMessage" role="status" hidden></p>
 </section>
 
 <section id="shopScreen" class="panel featureScreen shopScreen" hidden>
@@ -181,6 +201,6 @@
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/hero-sprite-assets.js?v=90"></script>
-<script src="/game.js?v=129"></script>
+<script src="/game.js?v=130"></script>
 </body>
 </html>
