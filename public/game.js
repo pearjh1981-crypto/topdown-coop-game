@@ -2624,6 +2624,9 @@ function renderForgeScreen(){
   const goldCost=60+level*15,materialCost=1+Math.floor(level/5);
   $("forgeWeaponName").textContent=item.name;$("forgeWeaponRarity").textContent=inventoryRarityLabel(item.rarity);
   $("forgeWeaponLevel").textContent="강화 Lv. "+level+" / 30";
+  $("forgeTranscendButton").hidden=level<30||Boolean(progress.transcended);
+  $("forgeTranscendButton").disabled=forgeBusy;
+  $("forgeTranscendButton").textContent=betaUnlimited?"초월하기 · 재료 ∞":"초월하기 · 재료 30개";
   $("forgeWeaponArt").innerHTML=inventoryCardArt(item);setRarityTheme($("forgeWeaponCard"),item.rarity);
   $("forgeWeaponStats").innerHTML=
     '<div><small>공격력</small><b>'+stats.damage+'</b></div>'+
@@ -2645,7 +2648,7 @@ function renderForgeScreen(){
   }
   $("forgeEnhanceButton").disabled=forgeBusy||!forgeSelectedStat||level>=30||Boolean(progress.transcended);
   $("forgeEnhanceButton").textContent=forgeBusy?"강화 중...":forgeSelectedStat?"강화 시작":"능력치를 선택해 주세요";
-  $("forgeResetButton").hidden=level<=0&&!progress.transcended;$("forgeResetButton").disabled=forgeBusy;
+  $("forgeResetButton").hidden=level<=0&&!progress.transcended;$("forgeResetButton").disabled=forgeBusy;  $("forgeTranscendButton").disabled=forgeBusy;
   $("forgeMessage").textContent=forgeMessage;$("forgeMessage").hidden=!forgeMessage;
 }
 async function performForgeEnhancement(){
@@ -2662,6 +2665,20 @@ async function performForgeEnhancement(){
     forgeSelectedStat=null;
   }catch(error){forgeMessage=error.message||"강화에 실패했어.";}
   finally{forgeBusy=false;$("forgeStage").classList.remove("is-forging");renderForgeScreen();}
+}
+async function performForgeTranscend(){
+  if(forgeBusy||!forgeWeaponKey)return;
+  const key=forgeWeaponKey,progressKey=weaponProgressKey(key);
+  const progress=clientWeaponProgress()?.[progressKey]||{level:0,transcended:false,materials:0};
+  if(Number(progress.level)<30||progress.transcended)return;
+  forgeBusy=true;forgeMessage="초월의 힘을 모으는 중...";renderForgeScreen();
+  try{
+    const data=await api("/api/weapon/transcend",{method:"POST",body:JSON.stringify({weapon:key})});
+    persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
+    forgeSelectedStat=null;
+    forgeMessage="초월 완료! "+(inventoryItems.weapon.find(item=>item.key===key)?.name||"무기")+"의 봉인이 풀렸어.";
+  }catch(error){forgeMessage=error.message||"초월에 실패했어.";}
+  finally{forgeBusy=false;renderForgeScreen();}
 }
 async function resetForgeEnhancement(){
   if(forgeBusy||!forgeWeaponKey)return;
@@ -2684,6 +2701,7 @@ $("forgeBackButton").addEventListener("click",()=>{
   if(item){selectedInventoryItemId=item.id;renderInventory();openItemDetailPopup();}
 });
 $("forgeEnhanceButton").addEventListener("click",performForgeEnhancement);
+$("forgeTranscendButton").addEventListener("click",performForgeTranscend);
 $("forgeResetButton").addEventListener("click",resetForgeEnhancement);
 let activeChestReward=null;
 function openWeaponUpgradeModal(reward){activeChestReward=reward;renderWeaponUpgradeModal();$("weaponUpgradeModal").hidden=false;}
