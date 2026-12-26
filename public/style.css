@@ -5573,3 +5573,13 @@ html,body{
   padding:2px 4px!important;
   line-height:1.35!important;
 }
+
+
+/* Password-protected account data reset */
+#settingsScreen .accountDataReset{display:grid!important;gap:9px!important;margin:14px 0!important;padding:14px!important;border:2px solid #b77a57!important;border-radius:13px!important;background:linear-gradient(145deg,#fff0d9,#edd0ae)!important;color:#57391f!important}
+#settingsScreen .accountDataReset h3,#settingsScreen .accountDataReset p,#settingsScreen .accountDataReset label{margin:0!important;color:#65452d!important}
+#settingsScreen .accountDataReset p{font-size:13px!important;line-height:1.55!important}
+#settingsScreen .accountDataReset input{min-width:0!important;width:100%!important}
+#settingsScreen .accountDataReset button.accountDataResetButton{background:linear-gradient(180deg,#bd6b55,#914536)!important;border:2px solid #7e392d!important;color:#fff6ea!important;box-shadow:0 3px 0 #633027!important}
+#settingsScreen .accountDataReset button.accountDataResetButton:disabled{opacity:.6!important}
+#settingsScreen .accountDataReset .accountResetMessage{min-height:1.2em;overflow-wrap:anywhere}
