@@ -770,12 +770,15 @@ socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
   const mythicWeapon=impact.mythicWeapon||null;
   explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 55, born: Date.now(), transcended: !!impact.transcended, mythicWeapon });
-  if(mythicWeapon==="mythic_staff")mythicMapFlashBorn=Date.now();
 });
 socket.on("mythicSkillEffect", effect => {
   if (!effect || !effect.kind) return;
   mythicSkillEffects.push({...effect,born:Date.now()});
-  if(effect.mythicWeapon==="mythic_staff")mythicMapFlashBorn=Date.now();
+  // Only the unlocked, transcended divine staff's active heal/revive skill
+  // carries this marker; ordinary attacks and passive healing stay unflashed.
+  if(effect.mythicWeapon==="mythic_staff" && ["heal","revive"].includes(effect.kind)){
+    mythicMapFlashBorn=Date.now();
+  }
 });
 socket.on("playerRevived", result => {
   if (!result || result.playerId !== me) return;
@@ -1063,15 +1066,27 @@ function renderMythicSkillButton() {
   if(!info)return;
   $("mythicSkillName").textContent=info.skillName;
   $("mythicSkillIcon").textContent=info.icon;
+  const progress=player?.weaponProgress?.[info.baseWeapon];
+  const unlocked=Number(progress?.level)>=30 && progress?.transcended===true;
   const left=Math.max(0,Number(player?.mythicSkillReadyAt||0)-Date.now());
   const seconds=Math.ceil(left/1000);
-  $("mythicSkillState").textContent=seconds>0?seconds+"초":"E";
-  button.disabled=seconds>0 || Number(player?.hp)<=0;
-  button.classList.toggle("cooling",seconds>0);
+  $("mythicSkillState").textContent=!unlocked?"30강·초월":seconds>0?seconds+"초":"E";
+  button.disabled=!unlocked || seconds>0 || Number(player?.hp)<=0;
+  button.title=unlocked?info.skill:"무기 강화 30레벨과 초월이 필요해요.";
+  button.classList.toggle("locked",!unlocked);
+  button.classList.toggle("cooling",unlocked&&seconds>0);
 }
 function useMythicSkill() {
   const player=state?.players?.find(p=>p.id===me);
-  if(!state?.started || !MYTHIC_WEAPON_INFO[player?.mythicWeapon])return;
+  const info=MYTHIC_WEAPON_INFO[player?.mythicWeapon];
+  if(!state?.started || !info)return;
+  const progress=player?.weaponProgress?.[info.baseWeapon];
+  if(Number(progress?.level)<30 || progress?.transcended!==true){
+    $("mythicSkillFeedback").textContent="강화 30레벨을 달성하고 무기를 초월해야 스킬을 사용할 수 있어요.";
+    $("mythicSkillFeedback").hidden=false;
+    renderMythicSkillButton();
+    return;
+  }
   const button=$("mythicSkillButton");
   if(button?.disabled)return;
   if(button)button.disabled=true;
