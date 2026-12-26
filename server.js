@@ -105,6 +105,20 @@ const WEAPONS = {
   bow: { name: "해진 활", transcendedName: "시작의 활", range: 500, damage: 1, cooldown: 800, area: 0 }
 };
 const STARTER_WEAPONS = ["sword", "staff", "bow"];
+const MYTHIC_WEAPONS = {
+  mythic_bow: {
+    name: "신의 은총", baseWeapon: "bow", skillName: "관통 광선",
+    skillCooldown: 45000, skillDescription: "전방으로 발사해 일직선의 몬스터를 관통하는 빛의 광선"
+  },
+  mythic_sword: {
+    name: "신의 심판", baseWeapon: "sword", skillName: "성스러운 기둥",
+    skillCooldown: 35000, skillDescription: "가까운 적의 위치에 빛의 기둥을 내려 넓은 범위 공격"
+  },
+  mythic_staff: {
+    name: "신의 가호", baseWeapon: "staff", skillName: "창조의 힘",
+    skillCooldown: 90000, skillDescription: "쓰러진 아군 1명을 부활시키고, 대상이 없으면 생존자 전원을 완전 회복"
+  }
+};
 const MAX_RESOURCE_BALANCE = 2147483647;
 function emptyWeaponProgress() {
   return Object.fromEntries(STARTER_WEAPONS.map(key => [key, {level:0,damageLevel:0,speedLevel:0,specialLevel:0,materials:0,transcended:false}]));
@@ -128,13 +142,15 @@ function normalizeWeaponProgress(raw) {
 function getPlayerWeaponStats(player) {
   const base = WEAPONS[player.weapon] || WEAPONS.staff;
   const p = normalizeWeaponProgress(player.weaponProgress)[player.weapon] || emptyWeaponProgress().staff;
+  const mythic = MYTHIC_WEAPONS[player.mythicWeapon] || null;
+  const baseDamage = base.damage + p.damageLevel * .08;
   return {
     range:base.range,
-    damage:Math.round((base.damage+p.damageLevel*.08)*100)/100,
+    damage:Math.round(baseDamage*(mythic?10:1)*100)/100,
     cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.994,p.speedLevel))),
     area:player.weapon==="staff"?base.area+p.specialLevel*1.5:base.area,
     projectileSpeed:player.weapon==="bow"?1+p.specialLevel*.015:1,
-    level:p.level, transcended:p.transcended
+    level:p.level, transcended:p.transcended, mythic:!!mythic
   };
 }
 let dbReady = false;
@@ -633,7 +649,7 @@ app.post("/api/equip", requireDatabase, requireAccount, async (req, res) => {
       return res.status(400).json({ ok: false, error: "해당 슬롯에 장착할 수 없는 아이템이에요." });
     if (expectedType === "rune" && item.item_key !== "slime-rune")
       return res.status(400).json({ ok: false, error: "현재 사용할 수 있는 룬이 아니에요." });
-    if (slot === "weapon" && !WEAPONS[item.item_key])
+    if (slot === "weapon" && !WEAPONS[item.item_key] && !(MYTHIC_WEAPONS[item.item_key] && item.item_key.startsWith("mythic_")))
       return res.status(400).json({ ok: false, error: "아직 사용할 수 없는 무기예요." });
 
     let equippedRunes = null;
@@ -743,6 +759,7 @@ const publicRoom = r => ({
   players: [...r.players.values()].map(p => ({
     id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp,
     maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, gems: p.gems || 0, betaUnlimited: !!p.betaUnlimited, weapon: p.weapon,
+    mythicWeapon: p.mythicWeapon || null, mythicSkillReadyAt: Number(p.mythicSkillReadyAt) || 0,
     weaponProgress: normalizeWeaponProgress(p.weaponProgress), weaponStats: getPlayerWeaponStats(p),
     ownedWeapons: Array.isArray(p.ownedWeapons) ? p.ownedWeapons : [],
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [],
@@ -775,6 +792,18 @@ async function loadPlayer(socket) {
   if (betaUnlimited) {
     for (const key of STARTER_WEAPONS) weaponProgress[key].materials = MAX_RESOURCE_BALANCE;
   }
+  const storedWeapon = String(row.equipped_weapon || "staff");
+  let mythicWeapon = null;
+  if (MYTHIC_WEAPONS[storedWeapon]) {
+    const ownedMythic = await pool.query(
+      "SELECT 1 FROM account_inventory WHERE account_id=$1 AND item_type='weapon' AND item_key=$2 LIMIT 1",
+      [account.id, storedWeapon]
+    );
+    if (ownedMythic.rowCount) mythicWeapon = storedWeapon;
+  }
+  const weapon = mythicWeapon
+    ? MYTHIC_WEAPONS[mythicWeapon].baseWeapon
+    : (WEAPONS[storedWeapon] && owned.includes(storedWeapon) ? storedWeapon : "staff");
   return {
     id: socket.id, accountId: account.id, name: row.player_name || account.username,
     x: clamp(Number(row.x) || 900, 20, ARENA.w - 20),
@@ -785,7 +814,7 @@ async function loadPlayer(socket) {
     gems: betaUnlimited ? MAX_RESOURCE_BALANCE : Number(row.gems) || 0,
     betaUnlimited,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
-    weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
+    weapon, mythicWeapon, mythicSkillReadyAt: 0,
     armor: row.equipped_armor || null,
     runes: Array.isArray(row.equipped_runes) ? [...new Set(row.equipped_runes.filter(rune => rune === "slime-rune"))].slice(0, 2) : [],
     weaponProgress,
@@ -811,7 +840,7 @@ async function savePlayer(p) {
       hp=EXCLUDED.hp,coins=EXCLUDED.coins,xp=EXCLUDED.xp,equipped_weapon=EXCLUDED.equipped_weapon,
       owned_weapons=EXCLUDED.owned_weapons,weapon_effects=EXCLUDED.weapon_effects,gems=EXCLUDED.gems,
       beta_unlimited=EXCLUDED.beta_unlimited,monster_codex=EXCLUDED.monster_codex,updated_at=NOW()
-  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(weaponProgress),p.gems||0,Boolean(p.betaUnlimited),JSON.stringify(p.monsterCodex||[])])
+  `, [p.accountId,p.name,p.x,p.y,p.hp,p.coins||0,p.xp||0,p.mythicWeapon||p.weapon,JSON.stringify(p.ownedWeapons||STARTER_WEAPONS),JSON.stringify(weaponProgress),p.gems||0,Boolean(p.betaUnlimited),JSON.stringify(p.monsterCodex||[])])
     .catch(err => console.error("Save error:", err.message));
 }
 
@@ -932,6 +961,26 @@ function startSpawning(r) {
       }
     }
   }, 50);
+}
+function applyMythicSkillDamage(room, attacker, targets, damage) {
+  const uniqueTargets = [...new Set(targets)];
+  for (const enemy of uniqueTargets) {
+    // A single mythic skill can heavily damage a boss, but leaves the final
+    // finishing blow to normal combat so the existing boss-reward flow remains authoritative.
+    const applied = enemy.type === "boss" ? Math.min(damage, Math.max(0, enemy.hp - 1)) : damage;
+    if (applied <= 0) continue;
+    enemy.hp = Math.max(0, enemy.hp - applied);
+    io.to(room.code).emit("damageNumber", {targetId:enemy.id,x:enemy.x,y:enemy.y,damage:applied});
+  }
+  const defeated = room.enemies.filter(enemy => enemy.hp <= 0 && enemy.type !== "boss");
+  if (!defeated.length) return;
+  const defeatedIds = new Set(defeated.map(enemy => enemy.id));
+  room.enemies = room.enemies.filter(enemy => !defeatedIds.has(enemy.id));
+  for (const player of room.players.values()) {
+    player.coins = (player.coins || 0) + defeated.length * 5;
+    player.xp = (player.xp || 0) + defeated.length * 10;
+    savePlayer(player);
+  }
 }
 async function removePlayer(socket, shouldDisconnect = false) {
   const c = socket.data.room, r = rooms.get(c);
@@ -1054,6 +1103,80 @@ io.on("connection", socket => {
     moveWithCollision(r.map, p, x, y, 18);
     emitRoom(r);
   });
+  socket.on("mythicSkill", (acknowledge = () => {}) => {
+    const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
+    const reject = error => acknowledge({ ok: false, error });
+    const now = Date.now();
+    if (!r || !r.started || !p) return reject("게임 중에만 스킬을 사용할 수 있어요.");
+    if (p.hp <= 0) return reject("쓰러진 상태에서는 스킬을 사용할 수 없어요.");
+    const mythic = MYTHIC_WEAPONS[p.mythicWeapon];
+    if (!mythic) return reject("신화 무기를 장착해야 사용할 수 있어요.");
+    if (Number(p.mythicSkillReadyAt) > now) {
+      return reject("스킬 재사용 대기 중이에요. " + Math.ceil((p.mythicSkillReadyAt-now)/1000) + "초 후 다시 사용해 주세요.");
+    }
+
+    let message = "";
+    if (p.mythicWeapon === "mythic_staff") {
+      const downed = [...r.players.values()]
+        .filter(player => player.id !== p.id && player.hp <= 0)
+        .sort((a,b) => Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+      if (downed.length) {
+        const ally = downed[0];
+        ally.hp = Math.max(1, Math.floor((ally.maxHp || 10) * .5));
+        ally.defeatedAt = 0;
+        ally.lastAttack = 0;
+        savePlayer(ally);
+        io.to(r.code).emit("playerRevived", {
+          playerId: ally.id, reviverId: p.id, x: ally.x, y: ally.y,
+          hp: ally.hp, maxHp: ally.maxHp || 10, reviverName: p.name
+        });
+        message = ally.name + " 부활! (HP " + ally.hp + ")";
+        io.to(r.code).emit("mythicSkillEffect", { kind:"revive", x:ally.x, y:ally.y, targets:[{x:ally.x,y:ally.y}], duration:900 });
+      } else {
+        const targets = [];
+        for (const ally of r.players.values()) {
+          if (ally.hp <= 0) continue;
+          ally.hp = ally.maxHp || 10;
+          targets.push({x:ally.x,y:ally.y});
+          savePlayer(ally);
+        }
+        message = "창조의 힘! 생존자 전원의 체력을 회복했어요.";
+        io.to(r.code).emit("mythicSkillEffect", { kind:"heal", targets, duration:900 });
+      }
+    } else {
+      const nearest = r.enemies
+        .map(enemy => ({enemy, distance:Math.hypot(enemy.x-p.x,enemy.y-p.y)}))
+        .filter(entry => entry.distance <= (p.mythicWeapon === "mythic_bow" ? 700 : 420))
+        .sort((a,b)=>a.distance-b.distance)[0]?.enemy;
+      if (!nearest) return reject("사거리 안에 공격할 몬스터가 없어요.");
+
+      if (p.mythicWeapon === "mythic_bow") {
+        const angle = Math.atan2(nearest.y-p.y,nearest.x-p.x);
+        const length = 700, endX = p.x + Math.cos(angle)*length, endY = p.y + Math.sin(angle)*length;
+        const hits = r.enemies.filter(enemy => {
+          const dx=enemy.x-p.x,dy=enemy.y-p.y;
+          const along=dx*Math.cos(angle)+dy*Math.sin(angle);
+          const across=Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle));
+          return along>=0 && along<=length && across<=30;
+        });
+        if (!hits.length) return reject("광선 경로에 몬스터가 없어요.");
+        applyMythicSkillDamage(r, p, hits, 35);
+        io.to(r.code).emit("mythicSkillEffect", {kind:"beam",x:p.x,y:p.y,tx:endX,ty:endY,duration:650});
+        message = "관통 광선 발사! " + hits.length + "마리 공격";
+      } else {
+        const radius = 118;
+        const hits = r.enemies.filter(enemy => Math.hypot(enemy.x-nearest.x,enemy.y-nearest.y)<=radius);
+        applyMythicSkillDamage(r, p, hits, 40);
+        io.to(r.code).emit("mythicSkillEffect", {kind:"pillar",x:nearest.x,y:nearest.y,radius,duration:850});
+        message = "성스러운 기둥이 내려쳤어요! " + hits.length + "마리 공격";
+      }
+    }
+
+    p.mythicSkillReadyAt = now + mythic.skillCooldown;
+    savePlayer(p);
+    emitRoom(r);
+    acknowledge({ok:true,message,cooldownMs:mythic.skillCooldown,readyAt:p.mythicSkillReadyAt});
+  });
   socket.on("attack", async ({ targetId } = {}, acknowledge = () => {}) => {
     const r = rooms.get(socket.data.room), p = r?.players.get(socket.id);
     const reject = reason => acknowledge({ ok: false, reason });
@@ -1085,7 +1208,7 @@ io.on("connection", socket => {
     io.to(r.code).emit("playerAttack", {
       playerId: socket.id, x: p.x, y: p.y,
       targetX: target.x, targetY: target.y,
-      angle: attackAngle, weapon: p.weapon, transcended: weapon.transcended, projectileSpeed: weapon.projectileSpeed
+      angle: attackAngle, weapon: p.weapon, mythicWeapon: p.mythicWeapon || null, transcended: weapon.transcended, projectileSpeed: weapon.projectileSpeed
     });
 
     // Include enemy body radius in the wand's splash check so the visible
