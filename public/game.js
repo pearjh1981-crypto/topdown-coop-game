@@ -458,6 +458,7 @@ const attackEffects = [];
 const explosionEffects = [];
 const damageTexts = [];
 const mythicSkillEffects = [];
+let mythicMapFlashBorn = 0;
 const remoteAttackPoses = new Map();
 let heroAttackPose = null, bossArrivalEffect = null;
 let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
@@ -761,17 +762,20 @@ socket.on("playerAttack", shot => {
   const born = Date.now();
   const angle = Number.isFinite(shot.angle) ? shot.angle : Math.atan2(shot.targetY - shot.y, shot.targetX - shot.x);
   const weapon = ["sword", "staff", "bow"].includes(shot.weapon) ? shot.weapon : "staff";
-  remoteAttackPoses.set(shot.playerId, { weapon, born, angle });
-  attackEffects.push({ x: shot.x, y: shot.y, tx: shot.targetX, ty: shot.targetY, born, angle, weapon, playerId: shot.playerId, transcended: !!shot.transcended, projectileSpeed: shot.projectileSpeed || 1 });
+  remoteAttackPoses.set(shot.playerId, { weapon, born, angle, mythicWeapon:shot.mythicWeapon||null });
+  attackEffects.push({ x: shot.x, y: shot.y, tx: shot.targetX, ty: shot.targetY, born, angle, weapon, mythicWeapon:shot.mythicWeapon||null, playerId: shot.playerId, transcended: !!shot.transcended, projectileSpeed: shot.projectileSpeed || 1 });
 });
 
 socket.on("staffExplosion", impact => {
   if (!impact || !Number.isFinite(impact.x) || !Number.isFinite(impact.y)) return;
-  explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 55, born: Date.now(), transcended: !!impact.transcended });
+  const mythicWeapon=impact.mythicWeapon||null;
+  explosionEffects.push({ x: impact.x, y: impact.y, radius: impact.radius || 55, born: Date.now(), transcended: !!impact.transcended, mythicWeapon });
+  if(mythicWeapon==="mythic_staff")mythicMapFlashBorn=Date.now();
 });
 socket.on("mythicSkillEffect", effect => {
   if (!effect || !effect.kind) return;
   mythicSkillEffects.push({...effect,born:Date.now()});
+  if(effect.mythicWeapon==="mythic_staff")mythicMapFlashBorn=Date.now();
 });
 socket.on("playerRevived", result => {
   if (!result || result.playerId !== me) return;
@@ -1264,7 +1268,7 @@ function autoAttack() {
     facing = Math.cos(angle) >= 0 ? -1 : 1;
     heroAttackPose = { weapon, born, angle };
     const localWeaponState=state?.players?.find(player=>player.id===me);
-    attackEffects.push({x:attackX,y:attackY,tx:targetX,ty:targetY,born,angle,weapon,transcended:!!localWeaponState?.weaponProgress?.[weapon]?.transcended,projectileSpeed:localWeaponState?.weaponStats?.projectileSpeed||1});
+    attackEffects.push({x:attackX,y:attackY,tx:targetX,ty:targetY,born,angle,weapon,mythicWeapon:localWeaponState?.mythicWeapon||null,transcended:!!localWeaponState?.weaponProgress?.[weapon]?.transcended,projectileSpeed:localWeaponState?.weaponStats?.projectileSpeed||1});
   });
 }
 function loop() {
@@ -1414,6 +1418,16 @@ function draw() {
   const camY = cameraTarget ? Math.max(0, Math.min(1200 - viewH, cameraTarget.y - viewH / 2)) : 0;
   cameraState = { x: camX, y: camY, w: viewW, h: viewH };
   function pos(o) { return { x: o.x - camX, y: o.y - camY }; }
+function traceStar(ctx,x,y,outerRadius,innerRadius,points=5,rotation=-Math.PI/2){
+  ctx.beginPath();
+  for(let i=0;i<points*2;i++){
+    const radius=i%2===0?outerRadius:innerRadius;
+    const angle=rotation+i*Math.PI/points;
+    const px=x+Math.cos(angle)*radius,py=y+Math.sin(angle)*radius;
+    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+  }
+  ctx.closePath();
+}
 
   // Brighter map-specific ground: natural grass in the forest, hand-laid brickwork in ruins.
   if (state.map === "ruins") {
@@ -1710,29 +1724,52 @@ function draw() {
   // The old wand's area burst is a subdued moss-green pulse with broken amber runes.
   for (let i = explosionEffects.length - 1; i >= 0; i--) {
     const blast = explosionEffects[i], age = now - blast.born;
-    if (age > 470) { explosionEffects.splice(i, 1); continue; }
+    const maxAge=blast.mythicWeapon==="mythic_staff"?700:470;
+    if (age > maxAge) { explosionEffects.splice(i, 1); continue; }
     const q = pos(blast);
-    const progress = age / 470;
-    const radius = 9 + blast.radius * progress;
+    const progress = age / maxAge;
+    const radius = blast.mythicWeapon==="mythic_staff" ? 18 + blast.radius * progress : 9 + blast.radius * progress;
     ctx.save();
     ctx.globalAlpha = 1 - progress;
-    ctx.fillStyle = blast.transcended ? "#ff5267" : "#8fb9a0";
-    ctx.shadowColor = blast.transcended ? "#ff334f" : "#6da58a"; ctx.shadowBlur = 12;
-    ctx.beginPath(); ctx.arc(q.x, q.y, radius * .34, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = blast.transcended ? "#ff9aa5" : "#bdd0a7"; ctx.lineWidth = 3.5 - progress * 2;
-    ctx.setLineDash([7, 5]);
-    ctx.beginPath(); ctx.arc(q.x, q.y, radius, .2 + progress * .3, Math.PI * 1.9 + progress * .3); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.strokeStyle = "#b58c54"; ctx.lineWidth = 1.5;
-    for (let k = 0; k < 6; k++) {
-      const angle = k * Math.PI / 3 - progress * .22;
-      const inner = radius * .52, outer = radius * .72;
-      ctx.beginPath();
-      ctx.moveTo(q.x + Math.cos(angle) * inner, q.y + Math.sin(angle) * inner);
-      ctx.lineTo(q.x + Math.cos(angle) * outer, q.y + Math.sin(angle) * outer);
-      ctx.stroke();
-      ctx.fillStyle = "#c8a66c";
-      ctx.fillRect(q.x + Math.cos(angle) * outer - 1.5, q.y + Math.sin(angle) * outer - 1.5, 3, 3);
+    if(blast.mythicWeapon==="mythic_staff"){
+      // Oversized eight-point starburst and radial golden sparks.
+      ctx.shadowColor="#ffe21b";ctx.shadowBlur=30;
+      ctx.fillStyle="#ffd928";ctx.strokeStyle="#fff4a3";ctx.lineWidth=4;
+      traceStar(ctx,q.x,q.y,radius,radius*.48,8,-Math.PI/2+progress*.18);
+      ctx.fill();ctx.stroke();
+      ctx.strokeStyle="#ffdf27";ctx.lineWidth=4;ctx.shadowBlur=18;
+      for(let k=0;k<12;k++){
+        const angle=k*Math.PI/6-progress*.35;
+        ctx.beginPath();
+        ctx.moveTo(q.x+Math.cos(angle)*radius*.58,q.y+Math.sin(angle)*radius*.58);
+        ctx.lineTo(q.x+Math.cos(angle)*(radius+24),q.y+Math.sin(angle)*(radius+24));
+        ctx.stroke();
+      }
+      ctx.fillStyle="#fff6be";
+      for(let k=0;k<8;k++){
+        const angle=k*Math.PI/4+progress;
+        traceStar(ctx,q.x+Math.cos(angle)*radius*.72,q.y+Math.sin(angle)*radius*.72,8,3,4,angle);
+        ctx.fill();
+      }
+    }else{
+      ctx.fillStyle = blast.transcended ? "#ff5267" : "#8fb9a0";
+      ctx.shadowColor = blast.transcended ? "#ff334f" : "#6da58a"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(q.x, q.y, radius * .34, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = blast.transcended ? "#ff9aa5" : "#bdd0a7"; ctx.lineWidth = 3.5 - progress * 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.arc(q.x, q.y, radius, .2 + progress * .3, Math.PI * 1.9 + progress * .3); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#b58c54"; ctx.lineWidth = 1.5;
+      for (let k = 0; k < 6; k++) {
+        const angle = k * Math.PI / 3 - progress * .22;
+        const inner = radius * .52, outer = radius * .72;
+        ctx.beginPath();
+        ctx.moveTo(q.x + Math.cos(angle) * inner, q.y + Math.sin(angle) * inner);
+        ctx.lineTo(q.x + Math.cos(angle) * outer, q.y + Math.sin(angle) * outer);
+        ctx.stroke();
+        ctx.fillStyle = "#c8a66c";
+        ctx.fillRect(q.x + Math.cos(angle) * outer - 1.5, q.y + Math.sin(angle) * outer - 1.5, 3, 3);
+      }
     }
     ctx.restore();
   }
@@ -1827,7 +1864,51 @@ function draw() {
     const travelDuration = a.weapon === "staff" ? 500 : a.weapon === "bow" ? 285 / Math.max(1,a.projectileSpeed||1) : duration;
     const progress = Math.max(0, Math.min(1, age / travelDuration));
     ctx.save();
-    if (a.weapon === "sword") {
+    if (a.mythicWeapon === "mythic_sword") {
+      // Two broad black sword-energy crescents edged with bright gold.
+      const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress;
+      ctx.globalAlpha=Math.max(0,1-age/duration);
+      ctx.translate(x,y);ctx.rotate(a.angle);
+      ctx.shadowColor="#ffe21c";ctx.shadowBlur=25;
+      for(let k=0;k<2;k++){
+        const offset=k===0?-30:30;
+        ctx.beginPath();
+        ctx.moveTo(-68,offset+13);
+        ctx.quadraticCurveTo(-10,offset-27,76,offset-21);
+        ctx.quadraticCurveTo(31,offset+2,-58,offset+25);
+        ctx.quadraticCurveTo(-76,offset+25,-68,offset+13);
+        ctx.closePath();
+        ctx.fillStyle="#101015";ctx.strokeStyle="#ffd91a";ctx.lineWidth=4;
+        ctx.fill();ctx.stroke();
+        ctx.shadowBlur=10;ctx.strokeStyle="#fff1a0";ctx.lineWidth=1.8;
+        ctx.beginPath();ctx.moveTo(-52,offset+14);ctx.quadraticCurveTo(8,offset-13,60,offset-17);ctx.stroke();
+        ctx.shadowBlur=25;
+      }
+      ctx.fillStyle="#fff3a4";
+      for(let k=0;k<7;k++){const t=k*Math.PI*2/7;ctx.beginPath();ctx.arc(Math.cos(t)*92,Math.sin(t)*54,2.5,0,Math.PI*2);ctx.fill();}
+    } else if (a.mythicWeapon === "mythic_bow") {
+      // Divine revolver shot: a large yellow bullet and a bright tracer.
+      const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress;
+      ctx.globalAlpha=Math.max(0,1-age/duration);
+      ctx.translate(x,y);ctx.rotate(a.angle);ctx.lineCap="round";ctx.shadowColor="#ffe51f";ctx.shadowBlur=24;
+      ctx.strokeStyle="rgba(255,220,28,.8)";ctx.lineWidth=9;
+      ctx.beginPath();ctx.moveTo(-65,0);ctx.lineTo(-12,0);ctx.stroke();
+      ctx.fillStyle="#ffc928";ctx.strokeStyle="#fff6ac";ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.roundRect(-14,-6,30,12,6);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#fff7be";ctx.beginPath();ctx.arc(12,0,3,0,Math.PI*2);ctx.fill();
+      if(progress>.88){
+        ctx.globalAlpha*=Math.max(0,(1-progress)/.12);
+        for(let k=0;k<8;k++){const t=k*Math.PI/4;ctx.strokeStyle="#ffe044";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(23,0);ctx.lineTo(23+Math.cos(t)*22,Math.sin(t)*22);ctx.stroke();}
+      }
+    } else if (a.mythicWeapon === "mythic_staff") {
+      // A star-shaped golden projectile expands toward its impact.
+      const x=from.x+(to.x-from.x)*progress,y=from.y+(to.y-from.y)*progress;
+      ctx.globalAlpha=Math.max(0,1-age/duration);
+      const starRadius=17+Math.sin(progress*Math.PI)*10;
+      ctx.shadowColor="#ffe52b";ctx.shadowBlur=25;ctx.fillStyle="#ffd928";ctx.strokeStyle="#fff4a6";ctx.lineWidth=3;
+      traceStar(ctx,x,y,starRadius,starRadius*.43,6,age/180);ctx.fill();ctx.stroke();
+      ctx.strokeStyle="#fff0a0";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-36,y);ctx.lineTo(x-8,y);ctx.stroke();
+    } else if (a.weapon === "sword") {
       // Rounded fan-shaped sword sweep: a broad curved arc, never a pointed triangle.
       ctx.globalAlpha = Math.max(0, 1 - age / duration);
       ctx.translate(from.x + Math.cos(a.angle) * 8, from.y + Math.sin(a.angle) * 8);
@@ -1959,6 +2040,14 @@ function draw() {
       chestLootPopup = null;
       socket.emit("bossCycleReset");
     }
+  }
+  if(mythicMapFlashBorn){
+    const flashAge=now-mythicMapFlashBorn;
+    if(flashAge<2000){
+      const fade=flashAge<1400?1:Math.max(0,(2000-flashAge)/600);
+      ctx.save();ctx.globalCompositeOperation="source-over";ctx.globalAlpha=.28*fade;
+      ctx.fillStyle="#ffd51c";ctx.fillRect(0,0,viewW,viewH);ctx.restore();
+    }else mythicMapFlashBorn=0;
   }
   drawMinimap();
 }
