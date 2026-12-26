@@ -2009,7 +2009,9 @@ async function loadPersistentInventory() {
       equippedItems.weapon = profileData.progress.equipped_weapon || "staff";
       persistentWeaponProgress = profileData.progress.weapon_effects || {};
       equippedItems.armor = profileData.progress.equipped_armor || null;
-      const runes = Array.isArray(profileData.progress.equipped_runes) ? profileData.progress.equipped_runes : [];
+      const runes = Array.isArray(profileData.progress.equipped_runes)
+        ? [...new Set(profileData.progress.equipped_runes.filter(Boolean))].slice(0, 2)
+        : [];
       equippedItems.rune1 = runes[0] || null;
       equippedItems.rune2 = runes[1] || null;
           }
@@ -2205,8 +2207,17 @@ async function equipSelectedItem(){
   if(!slot)return;
   $("equipSelected").disabled=true;
   try{
-    await api("/api/equip",{method:"POST",body:JSON.stringify({slot,itemId:Number(item.id)})});
-    if(slot==="weapon")equippedItems.weapon=item.key;else if(slot==="armor")equippedItems.armor=item.key;else equippedItems[slot]=item.key;
+    const response=await api("/api/equip",{method:"POST",body:JSON.stringify({slot,itemId:Number(item.id)})});
+    if(slot==="weapon")equippedItems.weapon=item.key;
+    else if(slot==="armor")equippedItems.armor=item.key;
+    else if(Array.isArray(response.equippedRunes)){
+      equippedItems.rune1=response.equippedRunes[0]||null;
+      equippedItems.rune2=response.equippedRunes[1]||null;
+    }else{
+      const otherSlot=slot==="rune1"?"rune2":"rune1";
+      if(equippedItems[otherSlot]===item.key)equippedItems[otherSlot]=null;
+      equippedItems[slot]=item.key;
+    }
     itemActionMessage="장착 완료! "+item.name+" 장착했어.";renderInventory();closeItemDetailPopup();
   }catch(error){
     itemActionMessage=error.message||"장착에 실패했어요.";
