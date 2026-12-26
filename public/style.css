@@ -2763,3 +2763,28 @@ body{
 @media(prefers-reduced-motion:reduce){
   #app *,#app *:before,#app *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Final contrast corrections for the home map badge and older high-specificity item variants. */
+#homeScreen>.popupMapPicker{
+  background:linear-gradient(145deg,#18383a,#10282c)!important;
+  border:1px solid #91ad9b!important;border-radius:14px!important;
+  box-shadow:0 7px 20px #07151299!important;color:#fff1d1!important;
+}
+#homeScreen>.popupMapPicker b{color:#fff3d6!important}
+#homeScreen>.popupMapPicker small{color:#d1dfd4!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-common{background:linear-gradient(145deg,#45535b,#2c3b40)!important;color:#f7f8ef!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-uncommon{background:linear-gradient(145deg,#236849,#164a39)!important;color:#f0fff4!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-rare{background:linear-gradient(145deg,#245e91,#17416b)!important;color:#f0f7ff!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-epic{background:linear-gradient(145deg,#63418d,#42265f)!important;color:#fbf4ff!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-legendary{background:linear-gradient(145deg,#85551d,#5b3813)!important;color:#fff8e8!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem.rarity-mythic{background:linear-gradient(145deg,#84364b,#572538)!important;color:#fff1f4!important}
+#equipmentScreen .inventoryItem.weaponInventoryItem :where(.weaponItemName,.weaponItemRarity,b,small){color:inherit!important}
+#game .upgradeModalCard.rarity-common,#game .gameMenuPanel.rarity-common,#game .defeatResult.rarity-common{background:linear-gradient(155deg,#34464b,#1a2d32)!important;color:#f7f8ef!important}
+#game .upgradeModalCard.rarity-uncommon,#game .gameMenuPanel.rarity-uncommon,#game .defeatResult.rarity-uncommon{background:linear-gradient(155deg,#225b45,#14382d)!important;color:#f0fff4!important}
+#game .upgradeModalCard.rarity-rare,#game .gameMenuPanel.rarity-rare,#game .defeatResult.rarity-rare{background:linear-gradient(155deg,#245684,#173858)!important;color:#eff7ff!important}
+#game .upgradeModalCard.rarity-epic,#game .gameMenuPanel.rarity-epic,#game .defeatResult.rarity-epic{background:linear-gradient(155deg,#594079,#342449)!important;color:#fbf3ff!important}
+#game .upgradeModalCard.rarity-legendary,#game .gameMenuPanel.rarity-legendary,#game .defeatResult.rarity-legendary{background:linear-gradient(155deg,#76501f,#4d3314)!important;color:#fff8e8!important}
+#game .upgradeModalCard.rarity-mythic,#game .gameMenuPanel.rarity-mythic,#game .defeatResult.rarity-mythic{background:linear-gradient(155deg,#78364a,#4d2435)!important;color:#fff1f4!important}
+#game .upgradeModalCard :where(h2,b,strong),#game .gameMenuPanel :where(b,h3),#game .defeatResult :where(b,.defeatTime,.defeatChapter){color:#fff4df!important}
+#game .upgradeModalCard :where(p,small,.upgradeLevelText),#game .gameMenuPanel :where(p,small),#game .defeatResult :where(span,p){color:#e0e9e2!important}
