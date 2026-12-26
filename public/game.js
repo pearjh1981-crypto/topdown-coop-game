@@ -1516,7 +1516,7 @@ function draw() {
     const hit = damageTexts[i], age = now - hit.born;
     if (age > 850) { damageTexts.splice(i, 1); continue; }
     const q = pos(hit), rise = age / 850 * 22;
-    ctx.save(); ctx.globalAlpha = 1 - age / 850; ctx.font = "900 17px Nunito, sans-serif"; ctx.textAlign = "center";
+    ctx.save(); ctx.globalAlpha = 1 - age / 850; ctx.font = "900 17px Nunito, 'Noto Sans KR', sans-serif"; ctx.textAlign = "center";
     ctx.lineWidth = 4; ctx.strokeStyle = "#182016"; ctx.strokeText("-" + hit.damage, q.x, q.y - 24 - rise);
     ctx.fillStyle = "#fff0a8"; ctx.fillText("-" + hit.damage, q.x, q.y - 24 - rise); ctx.restore();
   }
@@ -1597,7 +1597,7 @@ function draw() {
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.font = "800 " + nameFont + "px sans-serif";
+    ctx.font = "800 " + nameFont + "px Nunito, 'Noto Sans KR', sans-serif";
     ctx.lineJoin = "round";
     ctx.lineWidth = 3;
     ctx.strokeStyle = "rgba(20,31,25,.92)";
@@ -1738,7 +1738,7 @@ function draw() {
         const glow=ctx.createRadialGradient(0,-12,2,0,-12,45+open*14);
         glow.addColorStop(0,"#fff9c5"); glow.addColorStop(.35,"#ffe27b99"); glow.addColorStop(1,"#ffcf3300");
         ctx.globalAlpha*=open; ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,-12,60,0,Math.PI*2); ctx.fill();
-        ctx.globalAlpha*=.9; ctx.fillStyle="#fff3b0"; ctx.font="bold 18px sans-serif"; ctx.textAlign="center"; ctx.fillText("✦",0,-33-open*12);
+        ctx.globalAlpha*=.9; ctx.fillStyle="#fff3b0"; ctx.font="bold 18px Nunito, 'Noto Sans KR', sans-serif"; ctx.textAlign="center"; ctx.fillText("✦",0,-33-open*12);
       }
       ctx.restore();
     }
@@ -1748,7 +1748,7 @@ function draw() {
         ctx.save();
         ctx.globalAlpha=Math.min(1,popupAge/160)*Math.max(0,1-popupAge/2450);
         ctx.textAlign="center";
-        ctx.font="bold 14px sans-serif";
+        ctx.font="bold 14px Nunito, 'Noto Sans KR', sans-serif";
         chestLootPopup.lines.forEach((line,index)=>{
           const y=q.y-43-(popupAge/2450)*18-index*17;
           ctx.lineWidth=3;
@@ -1800,7 +1800,7 @@ function drawMinimap() {
   mapCtx.fillStyle = bossActive ? "#9f3e48" : "#9b713e";
   mapCtx.strokeStyle = "#ffe49a"; mapCtx.lineWidth = 2;
   mapCtx.beginPath(); mapCtx.arc(bossX, bossY, 7, 0, Math.PI * 2); mapCtx.fill(); mapCtx.stroke();
-  mapCtx.fillStyle = "#fff2bf"; mapCtx.font = "900 9px sans-serif"; mapCtx.textAlign = "center"; mapCtx.textBaseline = "middle";
+  mapCtx.fillStyle = "#fff2bf"; mapCtx.font = "900 9px Nunito, 'Noto Sans KR', sans-serif"; mapCtx.textAlign = "center"; mapCtx.textBaseline = "middle";
   mapCtx.fillText("B", bossX, bossY + .5);
   mapCtx.restore();
 
