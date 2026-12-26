@@ -2082,3 +2082,192 @@ body.itemPopupOpen{overflow:hidden}
   border:1px solid #ffffff50;border-radius:9px;background:#0002;color:inherit;
 }
 #game .defeatStat b,#game .defeatWeapons b,#game .defeatLootRow b{color:inherit}
+
+
+/* Unified warm skin-tone theme and typography for every modal/popup. */
+:root{
+  --popup-skin:#e8bda3;
+  --popup-skin-light:#f5d8c5;
+  --popup-skin-mid:#d9a88b;
+  --popup-skin-deep:#b97f62;
+  --popup-ink:#4b3026;
+  --popup-ink-soft:#765341;
+  --popup-line:#a97559;
+  --popup-control:#d4a083;
+}
+#modeSelect .modeDialog,
+#equipmentScreen .itemDetailDialog,
+#game .upgradeModalCard,
+#game .gameMenuPanel,
+#game .defeatResult,
+.smallModalCard,
+.modalCard,
+.popupCard,
+[role="dialog"]{
+  background:linear-gradient(155deg,var(--popup-skin-light) 0%,var(--popup-skin) 58%,var(--popup-skin-mid) 100%)!important;
+  border:2px solid var(--popup-line)!important;
+  color:var(--popup-ink)!important;
+  box-shadow:0 18px 55px #24140f66,inset 0 1px #fff8!important;
+  font-family:Nunito,'Noto Sans KR',sans-serif!important;
+}
+#modeSelect .modeDialog *,
+#equipmentScreen .itemDetailDialog *,
+#game .upgradeModalCard *,
+#game .gameMenuPanel *,
+#game .defeatResult *,
+.smallModalCard *,
+.modalCard *,
+.popupCard *,
+[role="dialog"] *{
+  font-family:Nunito,'Noto Sans KR',sans-serif!important;
+}
+#modeSelect .modeDialog h2,
+#equipmentScreen .itemDetailDialog h2,
+#equipmentScreen .itemDetailDialog b,
+#game .upgradeModalCard h2,
+#game .upgradeModalCard b,
+#game .gameMenuPanel b,
+#game .gameMenuPanel h3,
+#game .defeatResult b,
+.smallModalCard h2,.smallModalCard h3,
+.modalCard h2,.modalCard h3,
+.popupCard h2,.popupCard h3,
+[role="dialog"] h2,[role="dialog"] h3{
+  color:var(--popup-ink)!important;
+}
+#modeSelect .modeDialog p,
+#modeSelect .modeDialog small,
+#equipmentScreen .itemDetailDialog p,
+#equipmentScreen .itemDetailDialog small,
+#game .upgradeModalCard p,
+#game .upgradeModalCard small,
+#game .gameMenuPanel small,
+#game .defeatResult span,
+.smallModalCard p,.smallModalCard small,
+.modalCard p,.modalCard small,
+.popupCard p,.popupCard small,
+[role="dialog"] p,[role="dialog"] small{
+  color:var(--popup-ink-soft)!important;
+}
+#equipmentScreen .itemDetailDialog .itemDetailArt,
+#equipmentScreen .itemDetailDialog .itemDetailStats>div,
+#equipmentScreen .itemDetailDialog .weaponUpgradeInline,
+#equipmentScreen .itemDetailDialog .upgradeInlineChoice,
+#game .upgradeModalCard .upgradeChoice,
+#game .upgradeModalCard .upgradeMaxNotice,
+#game .gameMenuPanel .menuEquipItem,
+#game .gameMenuPanel .menuPartyPlayer,
+#game .defeatResult .defeatStat,
+#game .defeatResult .defeatWeaponGroup,
+#game .defeatResult .defeatLootRow{
+  background:linear-gradient(145deg,#f6ddcd,#e4b89c)!important;
+  border-color:#bd8b70!important;
+  color:var(--popup-ink)!important;
+}
+#equipmentScreen .itemDetailDialog .itemDetailStats small,
+#equipmentScreen .itemDetailDialog #itemDetailSkill,
+#equipmentScreen .itemDetailDialog .itemDetailProgress,
+#equipmentScreen .itemDetailDialog .weaponUpgradeInlineHead small,
+#equipmentScreen .itemDetailDialog .upgradeInlineChoice small,
+#game .upgradeModalCard .upgradeChoice small,
+#game .upgradeModalCard .upgradeChoice span,
+#game .upgradeModalCard .upgradeLevelText,
+#game .gameMenuPanel .gameMenuSection h3,
+#game .gameMenuPanel .menuEquipItem b,
+#game .gameMenuPanel .menuPartyPlayer b,
+#game .gameMenuPanel .menuPartyPlayer small,
+#game .defeatResult .defeatStat b,
+#game .defeatResult .defeatWeapons b,
+#game .defeatResult .defeatLootRow b{
+  color:var(--popup-ink)!important;
+}
+#equipmentScreen .itemDetailDialog button,
+#game .upgradeModalCard button,
+#game .gameMenuPanel button,
+#game .defeatOverlay .defeatConfirm,
+.smallModalCard button,
+.modalCard button,
+.popupCard button,
+[role="dialog"] button{
+  font-family:Nunito,'Noto Sans KR',sans-serif!important;
+}
+#equipmentScreen .itemDetailDialog .itemDetailClose,
+#game .upgradeModalCard .upgradeModalTop button,
+#game .upgradeModalCard .upgradeLater,
+#game .gameMenuPanel .gameMenuHeader button{
+  background:var(--popup-control)!important;
+  border:1px solid var(--popup-line)!important;
+  color:var(--popup-ink)!important;
+}
+#equipmentScreen .itemDetailDialog #upgradeSelected,
+#equipmentScreen .itemDetailDialog #equipSelected,
+#game .upgradeModalCard .upgradeChoice,
+#game .upgradeModalCard .transcendButton,
+#game .gameMenuPanel .menuLeaveButton,
+#game .defeatOverlay .defeatConfirm,
+.smallModalCard .primaryButton,
+.modalCard .primaryButton,
+.popupCard .primaryButton{
+  background:linear-gradient(180deg,#c98f70,#ad7356)!important;
+  border:1px solid #8e5d45!important;
+  color:#fff8f2!important;
+  text-shadow:none!important;
+  box-shadow:0 3px 0 #89583f!important;
+}
+#game .defeatBanner{
+  background:linear-gradient(180deg,#c98f70,#ad7356)!important;
+  border:3px solid #8e5d45!important;
+  color:#fff8f2!important;
+  text-shadow:none!important;
+}
+#game .defeatChapter{
+  background:#d4a083!important;
+  color:var(--popup-ink)!important;
+}
+#equipmentScreen .itemDetailDialog input,
+#game .upgradeModalCard input,
+.smallModalCard input,
+.modalCard input,
+.popupCard input,
+[role="dialog"] input{
+  background:#f8e5d9!important;
+  border:1px solid #bd8b70!important;
+  color:var(--popup-ink)!important;
+  font:inherit!important;
+}
+#equipmentScreen .itemDetailDialog input::placeholder,
+#game .upgradeModalCard input::placeholder,
+.smallModalCard input::placeholder,
+.modalCard input::placeholder,
+.popupCard input::placeholder,
+[role="dialog"] input::placeholder{color:#98735f!important}
+
+/* Popup rarity no longer changes the shared skin-tone panel background. */
+#equipmentScreen .itemDetailDialog.rarity-common,
+#equipmentScreen .itemDetailDialog.rarity-uncommon,
+#equipmentScreen .itemDetailDialog.rarity-rare,
+#equipmentScreen .itemDetailDialog.rarity-epic,
+#equipmentScreen .itemDetailDialog.rarity-legendary,
+#equipmentScreen .itemDetailDialog.rarity-mythic,
+#game .upgradeModalCard.rarity-common,
+#game .upgradeModalCard.rarity-uncommon,
+#game .upgradeModalCard.rarity-rare,
+#game .upgradeModalCard.rarity-epic,
+#game .upgradeModalCard.rarity-legendary,
+#game .upgradeModalCard.rarity-mythic,
+#game .gameMenuPanel.rarity-common,
+#game .gameMenuPanel.rarity-uncommon,
+#game .gameMenuPanel.rarity-rare,
+#game .gameMenuPanel.rarity-epic,
+#game .gameMenuPanel.rarity-legendary,
+#game .gameMenuPanel.rarity-mythic,
+#game .defeatResult.rarity-common,
+#game .defeatResult.rarity-uncommon,
+#game .defeatResult.rarity-rare,
+#game .defeatResult.rarity-epic,
+#game .defeatResult.rarity-legendary,
+#game .defeatResult.rarity-mythic{
+  background:linear-gradient(155deg,var(--popup-skin-light) 0%,var(--popup-skin) 58%,var(--popup-skin-mid) 100%)!important;
+  border-color:var(--popup-line)!important;
+  color:var(--popup-ink)!important;
+}
