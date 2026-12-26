@@ -4408,3 +4408,441 @@ html,body{
   #equipmentScreen .equipSlot .weaponCardArt,
   #equipmentScreen .equipSlot .weaponCardArt img{width:14px!important;height:14px!important;max-width:14px!important;flex-basis:14px!important}
 }
+/* FINAL REVISION: restore the Forgotten Forest home and make collection panels use the viewport. */
+
+/* HOME — forest clearing, leafy canopies, tree trunks and a narrow dirt trail. */
+#homeScreen.homeScreen.map-forest{
+  isolation:isolate!important;
+  overflow:hidden!important;
+  background:
+    radial-gradient(ellipse at 50% 28%,#66894b 0%,#476f3e 27%,transparent 57%),
+    radial-gradient(ellipse at 8% 8%,#638b49 0%,transparent 32%),
+    radial-gradient(ellipse at 92% 12%,#527b40 0%,transparent 34%),
+    linear-gradient(180deg,#274d35 0%,#315c3d 44%,#234b33 73%,#173b2b 100%)!important;
+  color:#fff4d8!important;
+}
+#homeScreen.homeScreen.map-forest::before,
+#homeScreen.homeScreen.map-forest::after{
+  content:""!important;
+  position:absolute!important;
+  z-index:0!important;
+  top:0!important;
+  bottom:0!important;
+  width:34%!important;
+  pointer-events:none!important;
+  opacity:1!important;
+  border:0!important;
+  box-shadow:none!important;
+  background:
+    radial-gradient(ellipse at 13% 9%,#759a4c 0 11%,transparent 12%),
+    radial-gradient(ellipse at 58% 15%,#527f3e 0 16%,transparent 17%),
+    radial-gradient(ellipse at 26% 31%,#426f39 0 18%,transparent 19%),
+    radial-gradient(ellipse at 78% 43%,#638e45 0 17%,transparent 18%),
+    radial-gradient(ellipse at 24% 62%,#3d6b36 0 20%,transparent 21%),
+    radial-gradient(ellipse at 73% 80%,#557e3c 0 19%,transparent 20%),
+    repeating-linear-gradient(88deg,transparent 0 21px,#493523 22px 29px,#68472d 30px 35px,transparent 36px 58px),
+    linear-gradient(90deg,#183a2b 0%,#294e32 40%,#315936 72%,transparent 100%)!important;
+  clip-path:polygon(0 0,100% 0,93% 100%,0 100%)!important;
+}
+#homeScreen.homeScreen.map-forest::before{left:0!important;right:auto!important;transform:none!important}
+#homeScreen.homeScreen.map-forest::after{right:0!important;left:auto!important;transform:scaleX(-1)!important}
+#homeScreen .homeScene{z-index:1!important}
+#homeScreen .homePath{
+  top:24%!important;
+  bottom:0!important;
+  left:50%!important;
+  right:auto!important;
+  width:45%!important;
+  transform:translateX(-50%)!important;
+  border:0!important;
+  clip-path:polygon(39% 0,61% 0,70% 20%,57% 39%,72% 61%,60% 100%,20% 100%,39% 70%,28% 48%,41% 25%)!important;
+  background:
+    repeating-linear-gradient(0deg,#a77b48 0 13px,#b68c56 13px 25px,#9e7444 25px 27px),
+    linear-gradient(90deg,#795535,#c29a60 50%,#805838)!important;
+  box-shadow:inset 0 0 18px #59402788!important;
+}
+#homeScreen .homeCloud{
+  background:#f3e9c7!important;
+  opacity:.42!important;
+  filter:blur(2px) drop-shadow(0 4px 5px #162c1c88)!important;
+}
+#homeScreen .homeHero{filter:drop-shadow(0 6px 4px #142719aa)!important}
+#homeScreen .homeSceneCaption{
+  color:#fff2ce!important;
+  text-shadow:0 2px 4px #172d1d,0 0 7px #172d1d!important;
+}
+/* Pale home cards always use dark ink; no beige-on-beige lettering. */
+#homeScreen .homeTop,
+#homeScreen .homeTop :where(small,b,strong,span){
+  color:#382418!important;
+  text-shadow:none!important;
+}
+#homeScreen .homeTop .homeProfile small{color:#67472f!important;opacity:1!important}
+#homeScreen .homeTop .homeProfile b,
+#homeScreen .homeTop .homeResources b{color:#302014!important;opacity:1!important}
+#homeScreen>.popupMapPicker,
+#homeScreen>.popupMapPicker :where(b,strong,small,p,span){
+  color:#382418!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#homeScreen .homeStart,
+#homeScreen .homeStart :where(b,small,span){
+  color:#382418!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+#homeScreen #shopQuickButton{
+  background:linear-gradient(180deg,#f4dfbd,#d8ae7f)!important;
+  border:2px solid #fff0d8!important;
+  color:#382418!important;
+  text-shadow:none!important;
+  box-shadow:0 4px 0 #765033,0 8px 18px #152a1b88!important;
+}
+
+/* Collection pages: wider and taller, with only a small safe margin around them. */
+#shopScreen.featureScreen,
+#codexScreen.featureScreen{
+  position:fixed!important;
+  top:max(4px,env(safe-area-inset-top))!important;
+  bottom:calc(74px + env(safe-area-inset-bottom))!important;
+  left:4px!important;
+  right:4px!important;
+  width:auto!important;
+  max-width:1200px!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+#shopScreen.featureScreen{padding:8px!important}
+#codexScreen.featureScreen{padding:8px 8px 8px 15px!important}
+#shopScreen .screenTop,
+#codexScreen .screenTop{
+  flex:0 0 auto!important;
+  min-height:25px!important;
+  margin:0 0 4px!important;
+  padding:1px 4px 5px!important;
+}
+#shopScreen .travelerStall{
+  flex:0 0 auto!important;
+  margin:0 0 5px!important;
+  padding:6px 8px!important;
+}
+#shopScreen .stallAwning{margin:-6px -8px 5px!important;padding:4px!important}
+#shopScreen .stallSign{margin:0 auto 3px!important;padding:4px 8px!important}
+#shopScreen .travelerStall p{margin:3px 0 0!important;font-size:9px!important;line-height:1.25!important}
+#shopScreen .shopItems{
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(82px,auto)!important;
+  align-content:start!important;
+  gap:7px!important;
+  margin:0!important;
+  padding:6px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  scrollbar-width:none!important;
+}
+#shopScreen .shopItems::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#shopScreen .stallProduct:not(.gachaProduct){
+  display:grid!important;
+  grid-template-columns:34px minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  align-items:center!important;
+  gap:4px 6px!important;
+  min-width:0!important;
+  min-height:78px!important;
+  padding:7px!important;
+}
+#shopScreen .stallProductIcon{
+  grid-column:1!important;
+  grid-row:1 / span 2!important;
+  width:32px!important;
+  height:32px!important;
+  font-size:21px!important;
+}
+#shopScreen .stallProductInfo{
+  grid-column:2!important;
+  min-width:0!important;
+  gap:2px!important;
+}
+#shopScreen .stallProductInfo b{font-size:10px!important;line-height:1.2!important}
+#shopScreen .stallProductInfo small{
+  font-size:8px!important;
+  line-height:1.25!important;
+  overflow-wrap:anywhere!important;
+}
+#shopScreen .stallProduct:not(.gachaProduct)>button{
+  grid-column:2!important;
+  justify-self:start!important;
+  padding:4px 8px!important;
+  font-size:9px!important;
+  line-height:1.1!important;
+}
+#shopScreen .gachaProduct{
+  display:grid!important;
+  grid-template-columns:42px minmax(0,1fr)!important;
+  align-items:center!important;
+  gap:6px!important;
+  min-width:0!important;
+  min-height:100px!important;
+  padding:7px!important;
+}
+#shopScreen .gachaProduct .gachaProductArt{
+  grid-column:1!important;
+  grid-row:1!important;
+  width:40px!important;
+  height:48px!important;
+  flex-basis:40px!important;
+}
+#shopScreen .gachaProduct .gachaProductArt span{font-size:25px!important}
+#shopScreen .gachaProduct .stallProductInfo{grid-column:2!important;gap:3px!important}
+#shopScreen .gachaProduct .stallProductInfo b{font-size:11px!important}
+#shopScreen .gachaProduct .stallProductInfo small{font-size:8px!important;line-height:1.25!important}
+#shopScreen .gachaProduct .gachaInlineActions{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:4px!important;
+  margin-top:4px!important;
+}
+#shopScreen .gachaProduct .gachaInlineActions button{
+  min-width:0!important;
+  padding:5px 2px!important;
+  font-size:8px!important;
+  white-space:nowrap!important;
+}
+#shopScreen #gachaMessage,
+#shopScreen #shopMessage{
+  flex:0 0 auto!important;
+  margin:2px 0 0!important;
+  padding:4px 7px!important;
+  font-size:9px!important;
+  line-height:1.2!important;
+}
+#shopScreen #gachaMessage:empty,
+#shopScreen #shopMessage:empty,
+#shopScreen #gachaResults:empty{display:none!important}
+#shopScreen .gachaResults{
+  flex:0 1 auto!important;
+  min-height:0!important;
+  max-height:9dvh!important;
+  overflow-y:auto!important;
+  margin:2px 0 0!important;
+  scrollbar-width:none!important;
+}
+#shopScreen .gachaResults::-webkit-scrollbar{display:none!important}
+
+/* Codex: compact book cards in two columns, so more entries are visible at once. */
+#codexScreen .codexTabs{
+  flex:0 0 auto!important;
+  margin:2px 2px 5px!important;
+  padding:3px!important;
+  gap:4px!important;
+}
+#codexScreen .codexTabs button{
+  min-height:27px!important;
+  padding:4px 6px!important;
+  font-size:10px!important;
+}
+#codexScreen .codexList{
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(96px,auto)!important;
+  align-content:start!important;
+  gap:6px!important;
+  margin:0 1px!important;
+  padding:6px 5px 8px 9px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  scrollbar-width:none!important;
+}
+#codexScreen .codexList::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#codexScreen .codexEntry{
+  display:grid!important;
+  grid-template-columns:34px minmax(0,1fr)!important;
+  align-items:start!important;
+  gap:5px!important;
+  min-width:0!important;
+  min-height:94px!important;
+  padding:6px!important;
+}
+#codexScreen .codexIcon{
+  width:32px!important;
+  height:32px!important;
+  min-width:32px!important;
+  flex:0 0 32px!important;
+  font-size:19px!important;
+}
+#codexScreen .codexEntryInfo{min-width:0!important;gap:2px!important}
+#codexScreen .codexEntryInfo b{font-size:10px!important;line-height:1.2!important}
+#codexScreen .codexEntryInfo small{font-size:8px!important;line-height:1.2!important}
+#codexScreen .codexEntryInfo p{
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  overflow:hidden!important;
+  margin:1px 0!important;
+  font-size:8px!important;
+  line-height:1.2!important;
+}
+#codexScreen .codexEntryInfo strong{
+  font-size:8px!important;
+  line-height:1.2!important;
+  overflow-wrap:anywhere!important;
+}
+#codexScreen .codexEntryInfo :where(b,small,p,strong){
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#codexScreen .codexEntryInfo b{color:#382418!important}
+#codexScreen .codexEntryInfo :where(small,p){color:#62452d!important}
+#codexScreen .codexEntryInfo strong{color:#58371f!important}
+
+/* Equipment: shrink the equipped-slot / stat stack and give the inventory grid more height. */
+#equipmentScreen.featureScreen{
+  top:max(4px,env(safe-area-inset-top))!important;
+  bottom:calc(74px + env(safe-area-inset-bottom))!important;
+  left:4px!important;
+  right:4px!important;
+  width:auto!important;
+  max-width:920px!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  padding:7px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+#equipmentScreen .screenTop{min-height:21px!important;margin:0 0 3px!important;padding:0 2px 3px!important}
+#equipmentScreen .screenTop h2{font-size:15px!important;line-height:1.1!important}
+#equipmentScreen .equipmentStats{
+  gap:4px!important;
+  margin:0 0 3px!important;
+}
+#equipmentScreen .equipmentStats>div{
+  min-height:25px!important;
+  padding:2px 5px!important;
+  gap:3px!important;
+}
+#equipmentScreen .equipmentStats small{font-size:7px!important;line-height:1!important}
+#equipmentScreen .equipmentStats b{font-size:10px!important;line-height:1!important}
+#equipmentScreen .equipSlots{
+  flex:0 0 auto!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:3px!important;
+  margin:0 0 4px!important;
+  padding:3px!important;
+}
+#equipmentScreen .equipSlot,
+#equipmentScreen .equipSlot:nth-child(1),
+#equipmentScreen .equipSlot:nth-child(2),
+#equipmentScreen .equipSlot.runeSlot{
+  min-width:0!important;
+  min-height:38px!important;
+  height:38px!important;
+  max-height:40px!important;
+  padding:2px 1px!important;
+  gap:1px!important;
+  border-radius:6px!important;
+}
+#equipmentScreen .equipSlot>span,
+#equipmentScreen .equipSlot>b,
+#equipmentScreen .equipSlot>small{display:none!important}
+#equipmentScreen .equipSlot:not(.weaponInventoryItem)>strong{
+  min-height:16px!important;
+  max-height:20px!important;
+  font-size:7px!important;
+  line-height:1.05!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+#equipmentScreen .equipSlot .weaponCardArt,
+#equipmentScreen .equipSlot .weaponCardArt img{
+  width:16px!important;
+  height:16px!important;
+  max-width:16px!important;
+  flex:0 0 16px!important;
+  object-fit:contain!important;
+}
+#equipmentScreen .equipSlot .weaponItemName{font-size:7px!important;line-height:1!important}
+#equipmentScreen .equipSlot .weaponItemRarity{font-size:6px!important;line-height:1!important}
+#equipmentScreen .inventoryHead{
+  flex:0 0 auto!important;
+  margin:0 0 2px!important;
+  padding:0 2px!important;
+}
+#equipmentScreen .inventoryHead h3{font-size:11px!important}
+#equipmentScreen .inventoryHead span{font-size:8px!important}
+#equipmentScreen .inventoryTabs{
+  flex:0 0 auto!important;
+  margin:1px 0 3px!important;
+  padding:2px!important;
+  gap:3px!important;
+}
+#equipmentScreen .inventoryTabs button{
+  min-height:22px!important;
+  padding:3px!important;
+  font-size:8px!important;
+}
+#equipmentScreen .inventoryList{
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(48px,auto)!important;
+  gap:4px!important;
+  padding:4px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  scrollbar-width:none!important;
+  scrollbar-gutter:auto!important;
+}
+#equipmentScreen .inventoryList::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#equipmentScreen .inventoryItem{
+  min-width:0!important;
+  min-height:46px!important;
+  padding:3px 2px!important;
+  gap:2px!important;
+}
+#equipmentScreen .inventoryItem.weaponInventoryItem .weaponCardArt{
+  height:25px!important;
+  flex:0 0 25px!important;
+}
+#equipmentScreen .inventoryItem .weaponItemName{font-size:8px!important;line-height:1.1!important}
+#equipmentScreen .inventoryItem .weaponItemRarity{font-size:6px!important;line-height:1!important}
+
+@media(min-width:680px){
+  #shopScreen .shopItems{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #codexScreen .codexList{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #equipmentScreen .inventoryList{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(max-width:380px){
+  #homeScreen .homePath{width:50%!important}
+  #shopScreen .stallProductInfo small{font-size:7px!important}
+  #codexScreen .codexEntryInfo p{font-size:7px!important}
+}
