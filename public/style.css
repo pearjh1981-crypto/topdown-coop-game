@@ -3743,3 +3743,116 @@ html,body{
 }
 #homeScreen>.popupMapPicker :where(b,strong){color:#4a2e1c!important}
 #homeScreen>.popupMapPicker :where(small,p){color:#76563d!important}
+
+
+/* Screenshot follow-up: fix low-contrast gacha card and suppress empty status bars. */
+#shopScreen .gachaProduct{
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  background:
+    repeating-linear-gradient(0deg,#fff5e4 0 6px,#f3e1c6 6px 12px),
+    linear-gradient(120deg,#fff4df,#e5c39b)!important;
+  border:2px solid #bd9167!important;
+  border-radius:12px!important;
+  box-shadow:inset 0 1px #fff,0 3px 0 #785133!important;
+  color:#49301f!important;
+}
+#shopScreen .gachaProduct .stallProductInfo{
+  min-width:0;
+  gap:6px!important;
+  color:#49301f!important;
+}
+#shopScreen .gachaProduct .stallProductInfo b{
+  display:block;
+  color:#432a19!important;
+  font-size:15px!important;
+  line-height:1.35!important;
+  font-weight:900!important;
+  opacity:1!important;
+}
+#shopScreen .gachaProduct .stallProductInfo small{
+  display:block;
+  color:#65452d!important;
+  font-size:12px!important;
+  line-height:1.55!important;
+  font-weight:700!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#shopScreen .gachaProduct .gachaProductArt{
+  flex:0 0 66px!important;
+  border:2px solid #a58bce!important;
+  background:radial-gradient(circle at 50% 35%,#8065b4,#342b51 75%)!important;
+  box-shadow:inset 0 0 15px #d8c9ff35,0 2px 0 #9b7953!important;
+}
+#shopScreen .gachaProduct .gachaInlineActions{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin-top:9px!important;
+}
+#shopScreen .gachaProduct .gachaInlineActions button{
+  min-width:0!important;
+  padding:9px 5px!important;
+  white-space:nowrap!important;
+  background:linear-gradient(180deg,#f7e2c6,#d6a779)!important;
+  border:1px solid #fff2df!important;
+  color:#4a2d1b!important;
+  box-shadow:0 2px 0 #855a36!important;
+  font-size:12px!important;
+  font-weight:900!important;
+}
+
+/* Empty paragraphs were rendered as long dark rounded bars by the shared .message rule. */
+#shopScreen #gachaMessage:empty,
+#shopScreen #shopMessage:empty,
+#menuScreen #friendMsg:empty{
+  display:none!important;
+}
+#shopScreen .message:not(:empty),
+#menuScreen #friendMsg:not(:empty){
+  display:block!important;
+  margin:9px 0 0!important;
+  padding:10px 12px!important;
+  border:1px solid #c49a70!important;
+  border-radius:9px!important;
+  background:repeating-linear-gradient(0deg,#fff5e4 0 6px,#f1dfc3 6px 12px)!important;
+  color:#573a24!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  line-height:1.5!important;
+  opacity:1!important;
+  box-shadow:inset 0 1px #fff,0 2px 0 #87603d!important;
+}
+#shopScreen .gachaMessage:empty,
+#shopScreen .shopMessage:empty{display:none!important}
+#menuScreen .friendSearch{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 82px!important;
+  align-items:stretch!important;
+  gap:8px!important;
+}
+#menuScreen .friendSearch button{
+  min-width:82px!important;
+  padding:8px 10px!important;
+  white-space:nowrap!important;
+  word-break:keep-all!important;
+}
+#menuScreen .friendSearch input{
+  width:100%!important;
+  min-width:0!important;
+}
+#menuScreen #friendMsg:not(:empty) label{
+  display:block!important;
+  color:#573a24!important;
+  margin-bottom:6px!important;
+}
+@media(max-width:390px){
+  #shopScreen .gachaProduct{gap:9px!important;padding:9px!important}
+  #shopScreen .gachaProduct .gachaProductArt{flex-basis:58px!important;width:58px!important;height:58px!important}
+  #shopScreen .gachaProduct .gachaProductArt span{font-size:31px!important}
+  #shopScreen .gachaProduct .stallProductInfo b{font-size:13px!important}
+  #shopScreen .gachaProduct .stallProductInfo small{font-size:11px!important}
+  #shopScreen .gachaProduct .gachaInlineActions button{font-size:11px!important}
+}
