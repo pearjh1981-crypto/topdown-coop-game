@@ -148,7 +148,7 @@ function getPlayerWeaponStats(player) {
     range:base.range,
     damage:Math.round(baseDamage*(mythic?10:1)*100)/100,
     cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.994,p.speedLevel))),
-    area:player.weapon==="staff"?base.area+p.specialLevel*1.5:base.area,
+    area:player.weapon==="staff"?(mythic?.baseWeapon==="staff"?155:base.area)+p.specialLevel*1.5:base.area,
     projectileSpeed:player.weapon==="bow"?1+p.specialLevel*.015:1,
     level:p.level, transcended:p.transcended, mythic:!!mythic
   };
@@ -1165,7 +1165,7 @@ io.on("connection", socket => {
           savePlayer(ally);
         }
         message = "창조의 힘! 생존자 전원의 체력을 회복했어요.";
-        io.to(r.code).emit("mythicSkillEffect", { kind:"heal", targets, duration:900 });
+        io.to(r.code).emit("mythicSkillEffect", { kind:"heal", targets, duration:900, mythicWeapon:"mythic_staff" });
       }
     } else {
       const nearest = r.enemies
@@ -1268,7 +1268,7 @@ io.on("connection", socket => {
       enemy.hp = Math.max(0, enemy.hp - weapon.damage);
       io.to(r.code).emit("damageNumber", { targetId: enemy.id, x: enemy.x, y: enemy.y, damage: weapon.damage });
     }
-    if (p.weapon === "staff") io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: splashRadius, transcended: weapon.transcended });
+    if (p.weapon === "staff") io.to(r.code).emit("staffExplosion", { x: target.x, y: target.y, radius: splashRadius, transcended: weapon.transcended, mythicWeapon: p.mythicWeapon || null });
 
     const bossKilled = hits.some(e => e.type === "boss" && e.hp <= 0) && !r.bossDefeated;
     const defeated = r.enemies.filter(e => e.hp <= 0);
