@@ -1004,7 +1004,7 @@ io.on("connection", socket => {
       p.y = ARENA.h / 2;
       r.players.set(socket.id, p); socket.join(c); socket.data.room = c;
       for (const enemy of r.enemies) registerPlayerMonsterDiscovery(p, enemy.type === "boss" ? "king-slime" : "slime");
-      cb({ ok: true, code: c, playerId: socket.id, isHost: false, mode: r.mode, player: p });
+      cb({ ok: true, code: c, playerId: socket.id, isHost: false, mode: r.mode, player: p }); emitRoom(r);
     } catch (err) { console.error(err); cb({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." }); }
   });
   socket.on("voteMap", ({ map } = {}, cb = () => {}) => {
