@@ -2124,7 +2124,7 @@ function displayWeaponName(key,progress=clientWeaponProgress()){return progress?
 const MYTHIC_WEAPON_INFO = {
   mythic_bow: {name:"신의 은총",baseWeapon:"bow",icon:"🔫",skillName:"관통 광선",cooldown:45,skill:"45초마다 전방으로 빛의 광선을 발사해 일직선의 몬스터를 관통 공격해."},
   mythic_sword: {name:"신의 심판",baseWeapon:"sword",icon:"⚔️",skillName:"성스러운 기둥",cooldown:35,skill:"35초마다 가까운 적 위치에 성스러운 기둥을 내려 반경 118 범위의 적을 공격해."},
-  mythic_staff: {name:"신의 가호",baseWeapon:"staff",icon:"✨",skillName:"창조의 힘",cooldown:90,skill:"90초마다 쓰러진 아군 1명을 HP 절반으로 부활시켜. 쓰러진 아군이 없으면 생존자 전원의 HP를 완전히 회복해."}
+  mythic_staff: {name:"신의 가호",baseWeapon:"staff",icon:"✨",skillName:"창조의 힘",cooldown:90,skill:"패시브 생명의 빛: 10초마다 자신과 180 거리 안의 생존 아군을 HP 1 회복해. 액티브 창조의 힘: 90초마다 쓰러진 아군 1명을 HP 절반으로 부활시켜. 쓰러진 아군이 없으면 생존자 전원의 HP를 완전히 회복해."}
 };
 const weaponInventoryArt = {
   sword: "/weapon-sword.png?v=90",
