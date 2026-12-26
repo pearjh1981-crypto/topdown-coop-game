@@ -2053,7 +2053,6 @@ function renderItemDetail(){
   const item=getInventoryItem(selectedInventoryItemId),panel=$("itemDetail");
   const equipButton=$("equipSelected"),upgradeButton=$("upgradeSelected");
   if(!item){panel.hidden=true;equipButton.disabled=true;upgradeButton.hidden=true;$("weaponUpgradeInline").hidden=true;return;}
-  panel.hidden=false;
   const info=itemDetails[item.key]||{stats:"희귀도: "+(item.rarity||"일반"),skill:item.itemData?.skill||"등록된 스킬 설명이 없어."};
   const isWeapon=item.type==="weapon",rarity=inventoryRarityClass(item.rarity);
   $("itemDetailArt").innerHTML=inventoryCardArt(item);
