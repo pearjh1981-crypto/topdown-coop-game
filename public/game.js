@@ -2400,6 +2400,7 @@ function setRarityTheme(element,value){
 function weaponRarityForKey(key){
   return inventoryItems.weapon.find(item=>item.key===key)?.rarity||"common";
 }
+function weaponProgressKey(key){return MYTHIC_WEAPON_INFO[key]?.baseWeapon||key;}
 function weaponDetailStats(key){
   const mythic=MYTHIC_WEAPON_INFO[key]||null;
   const baseKey=mythic?mythic.baseWeapon:key;
@@ -2432,11 +2433,9 @@ function renderItemDetail(){
       '<div><small>사거리</small><b>'+stats.range+'</b></div>'+
       '<div><small>공격 간격</small><b>'+(stats.cooldown/1000).toFixed(2)+'초</b></div>'+
       '<div class="itemDetailExtra"><small>특수 능력</small><b>'+esc(stats.special)+'</b></div>';
-    $("itemDetailProgress").textContent=stats.isMythic
-      ?"기본 무기 대비 공격력 10배 · 전용 스킬 보유"
-      :"강화 Lv. "+stats.level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":stats.materials)+"개";
-    upgradeButton.hidden=stats.isMythic;
-    if(!stats.isMythic) upgradeButton.innerHTML='<span class="anvilGlyph">⚒</span><small>강화</small>';
+    $("itemDetailProgress").textContent=(stats.isMythic?"기본 무기 대비 공격력 10배 · 전용 스킬 보유 · ":"")+"강화 Lv. "+stats.level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":stats.materials)+"개"+(stats.transcended?" · 초월 완료":"");
+    upgradeButton.hidden=false;
+    upgradeButton.innerHTML='<span class="anvilGlyph">⚒</span><small>강화</small>';
     equipButton.textContent=equippedItems.weapon===item.key?"장착 중":"장착";
     $("weaponUpgradeInline").hidden=true;
   }else{
@@ -2452,12 +2451,13 @@ function renderInlineWeaponUpgrade(item=getInventoryItem(selectedInventoryItemId
   const wrap=$("weaponUpgradeInline");
   if(!item||item.type!=="weapon"||!inlineWeaponUpgradeOpen){wrap.hidden=true;return;}
   wrap.hidden=false;
-  const p=clientWeaponProgress()?.[item.key]||{level:0,materials:0},level=Number(p.level)||0;
+  const progressKey=weaponProgressKey(item.key);
+  const p=clientWeaponProgress()?.[progressKey]||{level:0,materials:0},level=Number(p.level)||0;
   $("weaponUpgradeInlineLevel").textContent="현재 강화 Lv. "+level+" / 30";
   $("weaponUpgradeInlineCost").textContent=betaUnlimited?"골드·강화 재료 무제한":"다음 강화 비용 · "+(60+level*15)+" 골드 · "+(1+Math.floor(level/5))+" 재료";
   if(p.transcended){$("weaponUpgradeInlineChoices").innerHTML='<p class="upgradeInlineNotice">초월한 무기는 더 이상 강화할 수 없어.</p>';return;}
   if(level>=30){$("weaponUpgradeInlineChoices").innerHTML='<p class="upgradeInlineNotice">최대 강화 레벨이야.</p>';return;}
-  $("weaponUpgradeInlineChoices").innerHTML=(upgradeStatOptions[item.key]||[]).map(([stat,title,detail])=>
+  $("weaponUpgradeInlineChoices").innerHTML=(upgradeStatOptions[progressKey]||[]).map(([stat,title,detail])=>
     '<button type="button" class="upgradeInlineChoice" data-inline-upgrade="'+stat+'"><b>'+title+'</b><small>'+detail+'</small></button>').join("");
   $("weaponUpgradeInlineChoices").querySelectorAll("[data-inline-upgrade]").forEach(button=>button.onclick=async()=>{
     button.disabled=true;
@@ -2465,7 +2465,7 @@ function renderInlineWeaponUpgrade(item=getInventoryItem(selectedInventoryItemId
       const data=await api("/api/weapon/upgrade",{method:"POST",body:JSON.stringify({weapon:item.key,stat:button.dataset.inlineUpgrade})});
       persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
       $("homeCoins").textContent=betaUnlimited?"∞":Number(data.coins||0).toLocaleString("ko-KR");
-      itemActionMessage="강화 완료! "+item.name+" · Lv. "+data.weaponProgress[item.key].level;renderInventory();
+      itemActionMessage="강화 완료! "+item.name+" · Lv. "+data.weaponProgress[progressKey].level;renderInventory();
     }catch(error){
       itemActionMessage=error.message||"강화에 실패했어.";
       $("itemActionMessage").textContent=itemActionMessage;$("itemActionMessage").hidden=false;button.disabled=false;
@@ -2618,7 +2618,8 @@ function openForgeScreen(){
 function renderForgeScreen(){
   const key=forgeWeaponKey,item=inventoryItems.weapon.find(entry=>entry.key===key);
   if(!item){$("forgeWeaponName").textContent="무기를 선택해 주세요";$("forgeStatChoices").innerHTML="";return;}
-  const progress=clientWeaponProgress()?.[key]||{level:0,materials:0,transcended:false};
+  const progressKey=weaponProgressKey(key);
+  const progress=clientWeaponProgress()?.[progressKey]||{level:0,materials:0,transcended:false};
   const level=Number(progress.level)||0,stats=weaponDetailStats(key);
   const goldCost=60+level*15,materialCost=1+Math.floor(level/5);
   $("forgeWeaponName").textContent=item.name;$("forgeWeaponRarity").textContent=inventoryRarityLabel(item.rarity);
@@ -2636,7 +2637,7 @@ function renderForgeScreen(){
   }else if(level>=30){
     $("forgeStatChoices").innerHTML='<p class="forgeNotice">최대 강화 레벨이야. 초월을 진행할 수 있어.</p>';forgeSelectedStat=null;
   }else{
-    $("forgeStatChoices").innerHTML=(upgradeStatOptions[key]||[]).map(([stat,title,detail])=>
+    $("forgeStatChoices").innerHTML=(upgradeStatOptions[progressKey]||[]).map(([stat,title,detail])=>
       '<button type="button" class="forgeStatChoice'+(forgeSelectedStat===stat?' selected':'')+'" data-forge-stat="'+stat+'"><b>'+title+'</b><small>'+detail+'</small></button>').join("");
     $("forgeStatChoices").querySelectorAll("[data-forge-stat]").forEach(button=>button.onclick=()=>{
       if(forgeBusy)return;forgeSelectedStat=button.dataset.forgeStat;renderForgeScreen();
@@ -2657,14 +2658,14 @@ async function performForgeEnhancement(){
     const data=await api("/api/weapon/upgrade",{method:"POST",body:JSON.stringify({weapon:key,stat})});
     persistentWeaponProgress=data.weaponProgress||persistentWeaponProgress;
     $("homeCoins").textContent=betaUnlimited?"∞":Number(data.coins||0).toLocaleString("ko-KR");
-    forgeMessage="강화 성공! "+(displayWeaponName(key)||weaponDisplayNames[key])+" · Lv. "+data.weaponProgress[key].level;
+    forgeMessage="강화 성공! "+item.name+" · Lv. "+data.weaponProgress[weaponProgressKey(key)].level;
     forgeSelectedStat=null;
   }catch(error){forgeMessage=error.message||"강화에 실패했어.";}
   finally{forgeBusy=false;$("forgeStage").classList.remove("is-forging");renderForgeScreen();}
 }
 async function resetForgeEnhancement(){
   if(forgeBusy||!forgeWeaponKey)return;
-  const progress=clientWeaponProgress()?.[forgeWeaponKey]||{level:0,transcended:false};
+  const progress=clientWeaponProgress()?.[weaponProgressKey(forgeWeaponKey)]||{level:0,transcended:false};
   if((Number(progress.level)||0)<=0&&!progress.transcended)return;
   const spent=betaUnlimited?0:Array.from({length:Number(progress.level)||0},(_,index)=>1+Math.floor(index/5)).reduce((sum,value)=>sum+value,0)+(progress.transcended?30:0);
   const confirmText=betaUnlimited?"강화 능력치를 초기화할까? 무제한 강화 재료는 그대로 유지돼.":("강화를 초기화할까? 사용한 강화 재료 "+spent+"개를 100% 반환해. 골드는 반환되지 않아.");
