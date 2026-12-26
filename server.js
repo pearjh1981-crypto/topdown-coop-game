@@ -148,7 +148,7 @@ function getPlayerWeaponStats(player) {
     range:base.range,
     damage:Math.round(baseDamage*(mythic?10:1)*100)/100,
     cooldown:Math.max(420,Math.round(base.cooldown*Math.pow(.994,p.speedLevel))),
-    area:player.weapon==="staff"?(mythic?.baseWeapon==="staff"?155:base.area)+p.specialLevel*1.5:base.area,
+    area:player.weapon==="staff"?(mythic?.baseWeapon==="staff"?140:base.area)+p.specialLevel*1.5:base.area,
     projectileSpeed:player.weapon==="bow"?1+p.specialLevel*.015:1,
     level:p.level, transcended:p.transcended, mythic:!!mythic
   };
@@ -925,7 +925,8 @@ function startSpawning(r) {
     // 생명의 빛: the equipped divine staff gently restores 1 HP to
     // the wielder and nearby living allies every 10 seconds.
     for (const healer of r.players.values()) {
-      if (healer.hp <= 0 || healer.mythicWeapon !== "mythic_staff") continue;
+      const staffProgress = normalizeWeaponProgress(healer.weaponProgress).staff;
+      if (healer.hp <= 0 || healer.mythicWeapon !== "mythic_staff" || staffProgress.level < 30 || !staffProgress.transcended) continue;
       if (now < (Number(healer.nextLifeLightAt) || 0)) continue;
       healer.nextLifeLightAt = now + 10000;
       const recipients = [...r.players.values()].filter(ally =>
@@ -1135,6 +1136,10 @@ io.on("connection", socket => {
     if (p.hp <= 0) return reject("쓰러진 상태에서는 스킬을 사용할 수 없어요.");
     const mythic = MYTHIC_WEAPONS[p.mythicWeapon];
     if (!mythic) return reject("신화 무기를 장착해야 사용할 수 있어요.");
+    const equippedWeaponProgress = normalizeWeaponProgress(p.weaponProgress)[mythic.baseWeapon];
+    if (!equippedWeaponProgress || equippedWeaponProgress.level < 30 || !equippedWeaponProgress.transcended) {
+      return reject("해당 무기를 강화 30레벨까지 올린 뒤 초월해야 신화 스킬을 사용할 수 있어요.");
+    }
     if (Number(p.mythicSkillReadyAt) > now) {
       return reject("스킬 재사용 대기 중이에요. " + Math.ceil((p.mythicSkillReadyAt-now)/1000) + "초 후 다시 사용해 주세요.");
     }
