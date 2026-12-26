@@ -411,7 +411,19 @@ app.get("/api/me", requireDatabase, requireAccount, async (req, res) => {
       "SELECT player_name, xp, coins, gems, equipped_weapon, equipped_armor, equipped_runes, weapon_effects, beta_unlimited, monster_codex FROM account_progress WHERE account_id=$1",
       [req.account.id]
     );
-    res.json({ ok: true, username: req.account.username, progress: result.rows[0] || null });
+    const progress = result.rows[0] || null;
+    if (progress) {
+      const storedRunes = Array.isArray(progress.equipped_runes) ? progress.equipped_runes : [];
+      const normalizedRunes = [...new Set(storedRunes.filter(rune => rune === "slime-rune"))].slice(0, 2);
+      if (JSON.stringify(storedRunes) !== JSON.stringify(normalizedRunes)) {
+        await pool.query(
+          "UPDATE account_progress SET equipped_runes=$1::jsonb, updated_at=NOW() WHERE account_id=$2",
+          [JSON.stringify(normalizedRunes), req.account.id]
+        );
+      }
+      progress.equipped_runes = normalizedRunes;
+    }
+    res.json({ ok: true, username: req.account.username, progress });
   } catch (err) {
     console.error("Profile load error:", err.message);
     res.status(500).json({ ok: false, error: "캐릭터 정보를 불러오지 못했어요." });
@@ -646,19 +658,46 @@ app.post("/api/equip", requireDatabase, requireAccount, async (req, res) => {
       return res.status(400).json({ ok: false, error: "현재 사용할 수 있는 룬이 아니에요." });
     if (slot === "weapon" && !WEAPONS[item.item_key])
       return res.status(400).json({ ok: false, error: "아직 사용할 수 없는 무기예요." });
+
+    let equippedRunes = null;
     if (slot === "weapon") {
       await pool.query("UPDATE account_progress SET equipped_weapon=$1, updated_at=NOW() WHERE account_id=$2", [item.item_key, req.account.id]);
     } else if (slot === "armor") {
       await pool.query("UPDATE account_progress SET equipped_armor=$1, updated_at=NOW() WHERE account_id=$2", [item.item_key, req.account.id]);
     } else {
-      const current = await pool.query("SELECT equipped_runes FROM account_progress WHERE account_id=$1", [req.account.id]);
-      const runes = Array.isArray(current.rows[0]?.equipped_runes) ? current.rows[0].equipped_runes : [];
-      const index = slot === "rune1" ? 0 : 1;
-      runes[index] = item.item_key;
-      const normalized = [runes[0] || null, runes[1] || null];
-      await pool.query("UPDATE account_progress SET equipped_runes=$1::jsonb, updated_at=NOW() WHERE account_id=$2", [JSON.stringify(normalized), req.account.id]);
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const current = await client.query(
+          "SELECT equipped_runes FROM account_progress WHERE account_id=$1 FOR UPDATE",
+          [req.account.id]
+        );
+        if (!current.rows[0]) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ ok: false, error: "캐릭터 정보를 찾을 수 없어요." });
+        }
+        const stored = Array.isArray(current.rows[0].equipped_runes) ? current.rows[0].equipped_runes : [];
+        const normalized = [stored[0] || null, stored[1] || null];
+        const index = slot === "rune1" ? 0 : 1;
+        const otherIndex = index === 0 ? 1 : 0;
+
+        // A rune can occupy only one slot. Re-equipping it moves it instead of cloning it.
+        if (normalized[otherIndex] === item.item_key) normalized[otherIndex] = null;
+        normalized[index] = item.item_key;
+        equippedRunes = normalized;
+        await client.query(
+          "UPDATE account_progress SET equipped_runes=$1::jsonb, updated_at=NOW() WHERE account_id=$2",
+          [JSON.stringify(normalized), req.account.id]
+        );
+        await client.query("COMMIT");
+      } catch (err) {
+        try { await client.query("ROLLBACK"); } catch (_) {}
+        throw err;
+      } finally {
+        client.release();
+      }
     }
-    res.json({ ok: true, slot, item });
+    res.json({ ok: true, slot, item, ...(equippedRunes ? { equippedRunes } : {}) });
   } catch (err) {
     console.error("Equip error:", err.message);
     res.status(500).json({ ok: false, error: "아이템을 장착하지 못했어요." });
@@ -830,7 +869,7 @@ async function loadPlayer(socket) {
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
     weapon: WEAPONS[row.equipped_weapon] && owned.includes(row.equipped_weapon) ? row.equipped_weapon : "staff",
     armor: row.equipped_armor || null,
-    runes: Array.isArray(row.equipped_runes) ? row.equipped_runes.filter(rune => rune === "slime-rune").slice(0, 2) : [],
+    runes: Array.isArray(row.equipped_runes) ? [...new Set(row.equipped_runes.filter(rune => rune === "slime-rune"))].slice(0, 2) : [],
     weaponProgress,
     monsterCodex: Array.isArray(row.monster_codex) ? row.monster_codex.filter(key => ["slime","king-slime"].includes(key)) : [],
     slimeRuneHitCount: 0,
