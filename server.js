@@ -761,7 +761,7 @@ const publicRoom = r => ({
     maxHp: p.maxHp, defeated: p.hp <= 0, coins: p.coins || 0, gems: p.gems || 0, betaUnlimited: !!p.betaUnlimited, weapon: p.weapon,
     mythicWeapon: p.mythicWeapon || null, mythicSkillReadyAt: Number(p.mythicSkillReadyAt) || 0,
     weaponProgress: normalizeWeaponProgress(p.weaponProgress), weaponStats: getPlayerWeaponStats(p),
-    ownedWeapons: Array.isArray(p.ownedWeapons) ? p.ownedWeapons : [],
+    ownedWeapons: [...(Array.isArray(p.ownedWeapons) ? p.ownedWeapons : []), ...(p.mythicWeapon ? [p.mythicWeapon] : [])],
     armor: p.armor || null, runes: Array.isArray(p.runes) ? p.runes : [],
     defeatedAt: Number(p.defeatedAt) || 0,
     monsterCodex: Array.isArray(p.monsterCodex) ? p.monsterCodex : [],
@@ -814,7 +814,7 @@ async function loadPlayer(socket) {
     gems: betaUnlimited ? MAX_RESOURCE_BALANCE : Number(row.gems) || 0,
     betaUnlimited,
     ownedWeapons: owned.filter(w => STARTER_WEAPONS.includes(w)),
-    weapon, mythicWeapon, mythicSkillReadyAt: 0,
+    weapon, mythicWeapon, mythicSkillReadyAt: 0, nextLifeLightAt: Date.now() + 10000,
     armor: row.equipped_armor || null,
     runes: Array.isArray(row.equipped_runes) ? [...new Set(row.equipped_runes.filter(rune => rune === "slime-rune"))].slice(0, 2) : [],
     weaponProgress,
@@ -921,6 +921,30 @@ function startSpawning(r) {
       emitRoom(r);
     }
     if (r.bossIntroUntil && now < r.bossIntroUntil) return;
+
+    // 생명의 빛: the equipped divine staff gently restores 1 HP to
+    // the wielder and nearby living allies every 10 seconds.
+    for (const healer of r.players.values()) {
+      if (healer.hp <= 0 || healer.mythicWeapon !== "mythic_staff") continue;
+      if (now < (Number(healer.nextLifeLightAt) || 0)) continue;
+      healer.nextLifeLightAt = now + 10000;
+      const recipients = [...r.players.values()].filter(ally =>
+        ally.hp > 0 && ally.hp < (ally.maxHp || 10) &&
+        Math.hypot(ally.x - healer.x, ally.y - healer.y) <= 180
+      );
+      for (const ally of recipients) {
+        ally.hp = Math.min(ally.maxHp || 10, ally.hp + 1);
+        savePlayer(ally);
+      }
+      if (recipients.length) {
+        io.to(r.code).emit("mythicSkillEffect", {
+          kind:"heal",
+          targets:recipients.map(ally => ({x:ally.x,y:ally.y})),
+          duration:900
+        });
+      }
+    }
+
     for (const enemy of r.enemies) {
       let target = null, nearest = Infinity;
       for (const player of r.players.values()) {
