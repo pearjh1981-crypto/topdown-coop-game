@@ -2225,7 +2225,6 @@ async function equipSelectedItem(){
 }
 $("navEquipment").onclick=()=>showMainView("equipment");
 $("navShop").onclick=()=>showMainView("shop");
-$("shopQuickButton").onclick=()=>showMainView("shop");
 $("navCodex").onclick=()=>showMainView("codex");
 $("navPlay").onclick=()=>showMainView("home");
 $("shopItems").addEventListener("click",async e=>{
