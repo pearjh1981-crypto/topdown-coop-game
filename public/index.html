@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ENDLESS HUNTER</title>
-<link rel="stylesheet" href="/style.css?v=129">
+<link rel="stylesheet" href="/style.css?v=137">
 </head>
 <body>
 <div id="app">
@@ -179,6 +179,12 @@
     <button id="menuLeaveGame" class="menuLeaveButton" type="button">게임 나가기</button>
   </div>
   <div class="mobileControls"><div id="stick" class="stick"><div id="knob"></div></div></div>
+  <button id="mythicSkillButton" class="mythicSkillButton" type="button" hidden>
+    <span id="mythicSkillIcon" class="mythicSkillIcon">✦</span>
+    <span class="mythicSkillButtonText"><small>MYTHIC SKILL</small><b id="mythicSkillName">신화 스킬</b></span>
+    <strong id="mythicSkillState">E</strong>
+  </button>
+  <p id="mythicSkillFeedback" class="mythicSkillFeedback" role="status" hidden></p>
   <div class="weaponHud" aria-label="현재 장착 무기와 자동 공격 상태">
     <div id="runWeaponIcon" class="weaponHudIcon">✦</div>
     <div><small>AUTO ATTACK</small><b id="runWeaponName">낡은 마법 지팡이</b></div>
@@ -195,6 +201,6 @@
 </div>
 <script src="/socket.io/socket.io.js"></script>
 <script src="/hero-sprite-assets.js?v=90"></script>
-<script src="/game.js?v=135"></script>
+<script src="/game.js?v=137"></script>
 </body>
 </html>
