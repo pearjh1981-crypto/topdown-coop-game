@@ -1364,7 +1364,7 @@ io.on("connection", socket => {
             console.error("Slime rune chest drop error:", dropError.message);
           }
         }
-        io.to(player.id).emit("bossChestReward", {weapon:player.weapon,tier,level:entry.level,gold:goldReward,gems:100,gemBalance:player.gems,materials:materialReward,materialCount:entry.materials,weaponProgress:progress,slimeRuneDrop});
+        io.to(player.id).emit("bossReward", {weapon:player.weapon,tier,level:entry.level,gold:goldReward,gems:100,gemBalance:player.gems,materials:materialReward,materialCount:entry.materials,weaponProgress:progress,slimeRuneDrop});
       }
       io.to(r.code).emit("bossDefeated", { x: target.x, y: target.y });
     }
@@ -1373,41 +1373,6 @@ io.on("connection", socket => {
       ok: true, x: p.x, y: p.y, targetX: target.x, targetY: target.y,
       angle: attackAngle, weapon: p.weapon, hitCount: hits.length
     });
-  });
-  socket.on("upgradeWeapon", ({stat} = {}, cb = () => {}) => {
-    const r=rooms.get(socket.data.room),p=r?.players.get(socket.id);
-    if(!r||!p)return cb({ok:false,error:"게임 방에 없습니다."});
-    const choices={sword:["damage","speed"],staff:["damage","speed","area"],bow:["damage","speed","projectile"]};
-    if(!choices[p.weapon]?.includes(stat))return cb({ok:false,error:"선택할 수 없는 강화 능력이에요."});
-    const progress=normalizeWeaponProgress(p.weaponProgress),entry=progress[p.weapon];
-    if(entry.transcended)return cb({ok:false,error:"초월한 무기는 더 이상 강화할 수 없어요."});
-    if(entry.level>=30)return cb({ok:false,error:"최대 강화 레벨이에요. 초월을 진행해 주세요."});
-    const goldCost=60+entry.level*15,materialCost=1+Math.floor(entry.level/5);
-    if(!p.betaUnlimited&&(p.coins||0)<goldCost)return cb({ok:false,error:"골드가 부족해요.",goldCost,materialCost});
-    if(!p.betaUnlimited&&entry.materials<materialCost)return cb({ok:false,error:"강화 재료가 부족해요.",goldCost,materialCost});
-    if(p.betaUnlimited){
-      p.coins=MAX_RESOURCE_BALANCE;p.gems=MAX_RESOURCE_BALANCE;
-      for(const key of STARTER_WEAPONS)progress[key].materials=MAX_RESOURCE_BALANCE;
-    }else{
-      p.coins-=goldCost;entry.materials-=materialCost;
-    }
-    entry.level++;
-    if(stat==="damage")entry.damageLevel++;else if(stat==="speed")entry.speedLevel++;else entry.specialLevel++;
-    p.weaponProgress=progress;savePlayer(p);emitRoom(r);
-    cb({ok:true,weapon:p.weapon,weaponProgress:progress,coins:p.coins,goldCost,materialCost,stats:getPlayerWeaponStats(p)});
-  });
-  socket.on("transcendWeapon",(cb=()=>{})=>{
-    const r=rooms.get(socket.data.room),p=r?.players.get(socket.id);
-    if(!r||!p)return cb({ok:false,error:"게임 방에 없습니다."});
-    const progress=normalizeWeaponProgress(p.weaponProgress),entry=progress[p.weapon],cost=30;
-    if(entry.transcended)return cb({ok:false,error:"이미 초월한 무기예요."});
-    if(entry.level<30)return cb({ok:false,error:"강화 레벨 30에서 초월할 수 있어요."});
-    if(!p.betaUnlimited&&entry.materials<cost)return cb({ok:false,error:"초월 재료가 부족해요.",materialCost:cost});
-    if(p.betaUnlimited){for(const key of STARTER_WEAPONS)progress[key].materials=MAX_RESOURCE_BALANCE;}
-    else entry.materials-=cost;
-    entry.transcended=true;p.weaponProgress=progress;
-    savePlayer(p);emitRoom(r);
-    cb({ok:true,weapon:p.weapon,weaponProgress:progress,stats:getPlayerWeaponStats(p)});
   });
   socket.on("bossCycleReset", () => {
     const r = rooms.get(socket.data.room);
