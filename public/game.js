@@ -461,9 +461,9 @@ const mythicSkillEffects = [];
 let mythicMapFlashBorn = 0;
 const remoteAttackPoses = new Map();
 let heroAttackPose = null, bossArrivalEffect = null;
-let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
+let cameraFocus = null, bossAnnouncementUntil = 0, defeatShown = false;
 let localDeathAnimationStartedAt = 0, deathScreenTimer = null;
-let betaUnlimited = false, runLoot = [], chestLootPopup = null, pendingChestLootLines = [];
+let betaUnlimited = false, runLoot = [];
 const terrain = Array.from({ length: 260 }, (_, i) => {
   const seed = (i * 9301 + 49297) % 233280;
   const rand = n => ((seed * (n + 17) * 16807) % 2147483647) / 2147483647;
@@ -722,15 +722,11 @@ socket.on("bossSpawned", point => {
   $("bossAnnouncement").textContent = "킹 슬라임";
   setTimeout(() => { if (Date.now() >= bossAnnouncementUntil) $("bossAnnouncement").hidden = true; }, 3100);
 });
-socket.on("bossDefeated", point => {
-  chestEffect = { x: point.x, y: point.y, born: Date.now() };
-  chestLootPopup = pendingChestLootLines.length
-    ? { lines: pendingChestLootLines.slice(), born: Date.now() }
-    : null;
-  pendingChestLootLines = [];
-  chestResetSent = false;
+socket.on("bossDefeated", () => {
+  // No chest interaction: start the next survival cycle immediately.
+  socket.emit("bossCycleReset");
 });
-socket.on("bossChestReward",reward=>{
+socket.on("bossReward",reward=>{
   if(!reward||!["sword","staff","bow"].includes(reward.weapon))return;
   persistentWeaponProgress=reward.weaponProgress||persistentWeaponProgress;
   if(Number.isFinite(Number(reward.gemBalance))) $("homeGems").textContent=betaUnlimited?"∞":Number(reward.gemBalance).toLocaleString("ko-KR");
@@ -741,12 +737,8 @@ socket.on("bossChestReward",reward=>{
     {label:materialNames[reward.weapon],amount:Number(reward.materials)||0}
   ];
   if(reward.slimeRuneDrop) lootRows.push({label:"점액 룬",amount:1});
-  pendingChestLootLines=lootRows.filter(item=>item.label&&item.amount>0).map(item=>"+"+item.label+" "+item.amount);
   for(const item of lootRows) if(item.label&&item.amount>0) runLoot.push(item);
   if(reward.slimeRuneDrop) loadPersistentInventory();
-  const rewardForUpgrade={...reward};
-  // Let the short chest-top reward labels finish before opening the upgrade choices.
-  setTimeout(()=>{if(state&&!defeatShown)openWeaponUpgradeModal(rewardForUpgrade);},2550);
 });
 
 socket.on("monsterDiscovered", payload => {
@@ -846,8 +838,6 @@ socket.on("state", s => {
   const wasStarted = Boolean(state?.started);
   if(s.started&&!wasStarted){
     runLoot=[];
-    pendingChestLootLines=[];
-    chestLootPopup=null;
   }
   state = s;
   const localPlayer = s.players.find(p => p.id === me);
@@ -1988,71 +1978,6 @@ function traceStar(ctx,x,y,outerRadius,innerRadius,points=5,rotation=-Math.PI/2)
     ctx.restore();
   }
 
-  // Single chest opening: ornate chest appears, opens once, fades away, then the next timer begins.
-  if (chestEffect) {
-    const age = now - chestEffect.born, q = pos(chestEffect);
-    const fadeIn = Math.min(1, age / 220), fadeOut = age < 2100 ? 1 : Math.max(0, 1 - (age - 2100) / 350);
-    ctx.save(); ctx.globalAlpha = fadeIn * fadeOut;
-    if (age < 520) {
-      for (let i=0;i<18;i++) {
-        const a=i*Math.PI*2/18, travel=Math.min(age/330,1)*(18+(i%4)*8);
-        ctx.fillStyle=i%2?"#8df16c":"#d7ff9b";
-        ctx.beginPath(); ctx.arc(q.x+Math.cos(a)*travel,q.y+Math.sin(a)*travel,2.5+(i%3),0,Math.PI*2); ctx.fill();
-      }
-    }
-    if (age >= 180 && age < 2450) {
-      const open=Math.max(0,Math.min(1,(age-650)/480));
-      ctx.save(); ctx.translate(q.x,q.y);
-      ctx.shadowColor="#f7d36d"; ctx.shadowBlur=age>650?22:8;
-      ctx.fillStyle="#42291b"; ctx.beginPath(); ctx.ellipse(0,17,31,8,0,0,Math.PI*2); ctx.fill();
-      // Reinforced lower chest with beveled corners.
-      const body=ctx.createLinearGradient(-25,0,25,0); body.addColorStop(0,"#71401f"); body.addColorStop(.45,"#c27a32"); body.addColorStop(1,"#653719");
-      ctx.fillStyle=body; ctx.beginPath(); ctx.roundRect(-27,-4,54,31,6); ctx.fill();
-      ctx.strokeStyle="#f1c66d"; ctx.lineWidth=3; ctx.stroke();
-      ctx.fillStyle="#e9bd61"; ctx.fillRect(-25,3,50,4); ctx.fillRect(-25,19,50,4);
-      ctx.fillStyle="#f5df9c"; ctx.fillRect(-4,1,8,22);
-      ctx.fillStyle="#81501f"; ctx.beginPath(); ctx.roundRect(-6,7,12,12,3); ctx.fill();
-      ctx.fillStyle="#ffe38a"; ctx.beginPath(); ctx.arc(0,12,2.5,0,Math.PI*2); ctx.fill();
-      // Hinged lid rotates open once.
-      ctx.save(); ctx.translate(0,-4); ctx.translate(0,0); ctx.rotate(-open*1.02);
-      ctx.fillStyle="#9a5a28"; ctx.beginPath(); ctx.roundRect(-27,-15,54,16,5); ctx.fill();
-      ctx.strokeStyle="#f4d27b"; ctx.lineWidth=3; ctx.stroke();
-      ctx.fillStyle="#d99b45"; ctx.fillRect(-21,-12,42,4);
-      ctx.restore();
-      if (open>0) {
-        const glow=ctx.createRadialGradient(0,-12,2,0,-12,45+open*14);
-        glow.addColorStop(0,"#fff9c5"); glow.addColorStop(.35,"#ffe27b99"); glow.addColorStop(1,"#ffcf3300");
-        ctx.globalAlpha*=open; ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,-12,60,0,Math.PI*2); ctx.fill();
-        ctx.globalAlpha*=.9; ctx.fillStyle="#fff3b0"; ctx.font="bold 18px Nunito, 'Noto Sans KR', sans-serif"; ctx.textAlign="center"; ctx.fillText("✦",0,-33-open*12);
-      }
-      ctx.restore();
-    }
-    if (chestLootPopup) {
-      const popupAge=now-chestLootPopup.born;
-      if(popupAge<2450){
-        ctx.save();
-        ctx.globalAlpha=Math.min(1,popupAge/160)*Math.max(0,1-popupAge/2450);
-        ctx.textAlign="center";
-        ctx.font="bold 14px Nunito, 'Noto Sans KR', sans-serif";
-        chestLootPopup.lines.forEach((line,index)=>{
-          const y=q.y-43-(popupAge/2450)*18-index*17;
-          ctx.lineWidth=3;
-          ctx.strokeStyle="#38220d";
-          ctx.fillStyle="#fff0a8";
-          ctx.strokeText(line,q.x,y);
-          ctx.fillText(line,q.x,y);
-        });
-        ctx.restore();
-      }
-    }
-    ctx.restore();
-    if (age >= 2450 && !chestResetSent) {
-      chestResetSent = true;
-      chestEffect = null;
-      chestLootPopup = null;
-      socket.emit("bossCycleReset");
-    }
-  }
   if(mythicMapFlashBorn){
     const flashAge=now-mythicMapFlashBorn;
     if(flashAge<2000){
@@ -2498,7 +2423,6 @@ function renderInventory(){
     }else $(id).innerHTML='<span class="emptyGearIcon">'+emptyIcons[slot]+'</span><b class="weaponItemName">비어 있음</b>';
   }
   document.querySelectorAll(".equipSlot").forEach(b=>b.classList.toggle("selectedSlot",b.dataset.slot===selectedEquipSlot));
-  renderMythicWeaponPicker();
   renderItemDetail();renderRunLoadout();
 }
 function setInventoryCategory(category){closeItemDetailPopup();inventoryCategory=category;selectedInventoryItemId=null;inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();}
@@ -2595,62 +2519,6 @@ document.querySelectorAll(".equipSlot").forEach(b=>b.addEventListener("click",()
   inlineWeaponUpgradeOpen=false;itemActionMessage="";renderInventory();
   if(selectedInventoryItemId)openItemDetailPopup();
 }));
-let mythicWeaponPickerMessage="";
-let mythicWeaponPickerBusy=false;
-function renderMythicWeaponPicker(){
-  const owned=inventoryItems.weapon.filter(item=>MYTHIC_WEAPON_INFO[item.key]);
-  const openButton=$("openMythicWeaponPicker");
-  if(openButton)openButton.hidden=owned.length===0;
-  const toolbar=document.querySelector("#equipmentScreen .mythicPickerToolbar");
-  if(toolbar)toolbar.hidden=owned.length===0;
-  const options=$("mythicWeaponPickerOptions");
-  if(!options)return;
-  options.innerHTML=owned.map(item=>{
-    const info=MYTHIC_WEAPON_INFO[item.key],selected=equippedItems.weapon===item.key;
-    return '<button type="button" class="mythicWeaponOption'+(selected?' selected':'')+'" data-mythic-item="'+esc(item.id)+'"'+(mythicWeaponPickerBusy?' disabled':'')+'>'+
-      inventoryCardArt(item)+'<span class="mythicWeaponOptionInfo"><b>'+esc(item.name)+'</b><small>'+esc(info.skillName)+' · '+info.cooldown+'초</small></span>'+
-      '<strong>'+(selected?'장착 중':'선택')+'</strong></button>';
-  }).join("");
-  const message=$("mythicWeaponPickerMessage");
-  if(message){message.textContent=mythicWeaponPickerMessage;message.hidden=!mythicWeaponPickerMessage;}
-}
-function closeMythicWeaponPicker(){$("mythicWeaponPicker").hidden=true;}
-async function equipMythicWeaponFromPicker(itemId){
-  if(mythicWeaponPickerBusy)return;
-  const item=inventoryItems.weapon.find(entry=>entry.id===String(itemId)&&MYTHIC_WEAPON_INFO[entry.key]);
-  if(!item)return;
-  mythicWeaponPickerBusy=true;
-  mythicWeaponPickerMessage="신화 무기를 장착하는 중...";
-  renderMythicWeaponPicker();
-  try{
-    await api("/api/equip",{method:"POST",body:JSON.stringify({slot:"weapon",itemId:Number(item.id)})});
-    equippedItems.weapon=item.key;
-    mythicWeaponPickerMessage=item.name+" 장착 완료!";
-    renderInventory();
-  }catch(error){
-    mythicWeaponPickerMessage=error.message||"신화 무기 장착에 실패했어.";
-  }finally{
-    mythicWeaponPickerBusy=false;
-    renderMythicWeaponPicker();
-  }
-}
-$("openMythicWeaponPicker").addEventListener("click",()=>{
-  mythicWeaponPickerMessage="";
-  renderMythicWeaponPicker();
-  $("mythicWeaponPicker").hidden=false;
-});
-$("closeMythicWeaponPicker").addEventListener("click",closeMythicWeaponPicker);
-$("mythicWeaponPicker").addEventListener("click",event=>{
-  if(event.target===$("mythicWeaponPicker"))closeMythicWeaponPicker();
-});
-$("mythicWeaponPickerOptions").addEventListener("click",event=>{
-  const button=event.target.closest("[data-mythic-item]");
-  if(button&&!button.disabled)equipMythicWeaponFromPicker(button.dataset.mythicItem);
-});
-document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"&&!$("mythicWeaponPicker").hidden)closeMythicWeaponPicker();
-});
-
 function openItemDetailPopup(){const item=getInventoryItem(selectedInventoryItemId);if(!item)return;renderItemDetail();$("itemDetail").hidden=false;document.body.classList.add("itemPopupOpen");}
 function closeItemDetailPopup(){ $("itemDetail").hidden=true;document.body.classList.remove("itemPopupOpen"); }
 $("itemDetailClose").addEventListener("click",closeItemDetailPopup);
@@ -2762,39 +2630,6 @@ $("forgeBackButton").addEventListener("click",()=>{
 $("forgeEnhanceButton").addEventListener("click",performForgeEnhancement);
 $("forgeTranscendButton").addEventListener("click",performForgeTranscend);
 $("forgeResetButton").addEventListener("click",resetForgeEnhancement);
-let activeChestReward=null;
-function openWeaponUpgradeModal(reward){activeChestReward=reward;renderWeaponUpgradeModal();$("weaponUpgradeModal").hidden=false;}
-function renderWeaponUpgradeModal(){
-  const reward=activeChestReward;if(!reward)return;
-  setRarityTheme($("weaponUpgradeModal").querySelector(".upgradeModalCard"),weaponRarityForKey(reward.weapon));
-  const progress=clientWeaponProgress()?.[reward.weapon]||{level:reward.level||0,materials:reward.materialCount||0};
-  const level=Number(progress.level)||0,mats=Number(progress.materials)||0;
-  $("upgradeWeaponTitle").textContent=displayWeaponName(reward.weapon)||weaponDisplayNames[reward.weapon];
-  $("upgradeRewardSummary").textContent="강화할 능력을 선택해.";
-  $("upgradeLevelText").textContent="무기 강화 레벨 "+level+" / 30 · 강화 재료 "+(betaUnlimited?"∞":mats)+"개";
-  const goldCost=60+level*15,materialCost=1+Math.floor(level/5);
-  $("upgradeChoices").innerHTML=level>=30?'<p class="upgradeMaxNotice">강화 최대 레벨 달성! 초월할 수 있어.</p>':
-    upgradeStatOptions[reward.weapon].map(([stat,title,detail])=>'<button type="button" class="upgradeChoice" data-upgrade-stat="'+stat+'"><b>'+title+'</b><small>'+detail+'</small><span>'+(betaUnlimited?"무료 · 자원 무제한":"🪙 "+goldCost+" · 재료 "+materialCost+"개")+'</span></button>').join("");
-  $("transcendButton").hidden=level<30||Boolean(progress.transcended);$("transcendButton").disabled=false;$("transcendButton").textContent=betaUnlimited?"초월하기 · 재료 ∞":"초월하기 · 재료 30개";
-  $("upgradeChoices").querySelectorAll("[data-upgrade-stat]").forEach(button=>button.onclick=()=>{
-    button.disabled=true;socket.emit("upgradeWeapon",{stat:button.dataset.upgradeStat},response=>{
-      if(!response?.ok){$("upgradeActionMessage").textContent=response?.error||"강화에 실패했어.";button.disabled=false;return;}
-      persistentWeaponProgress=response.weaponProgress;$("homeCoins").textContent=response.coins;
-      $("homeCoins").textContent=betaUnlimited?"∞":response.coins;$("upgradeActionMessage").textContent="강화 완료! 현재 레벨 "+response.weaponProgress[reward.weapon].level;renderWeaponUpgradeModal();
-    });
-  });
-}
-$("upgradeModalClose").onclick=()=>{$("weaponUpgradeModal").hidden=true;activeChestReward=null;};
-$("upgradeLater").onclick=()=>{$("weaponUpgradeModal").hidden=true;activeChestReward=null;};
-$("transcendButton").onclick=()=>{
-  $("transcendButton").disabled=true;socket.emit("transcendWeapon",response=>{
-    if(!response?.ok){$("upgradeActionMessage").textContent=response?.error||"초월에 실패했어.";$("transcendButton").disabled=false;return;}
-    persistentWeaponProgress=response.weaponProgress;$("upgradeActionMessage").textContent="초월 완료! "+transcendedWeaponNames[response.weapon]+"로 진화했어.";
-    $("transcendButton").hidden=true;$("upgradeWeaponTitle").textContent=transcendedWeaponNames[response.weapon];renderRunLoadout();
-  });
-};
-
-
 async function api(path,options={}){
   const response=await fetch(path,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+authToken,"Content-Type":"application/json"}});
   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"요청 실패");return data;
