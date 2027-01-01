@@ -461,7 +461,7 @@ const mythicSkillEffects = [];
 let mythicMapFlashBorn = 0;
 const remoteAttackPoses = new Map();
 let heroAttackPose = null, bossArrivalEffect = null;
-let cameraFocus = null, bossAnnouncementUntil = 0, defeatShown = false;
+let cameraFocus = null, bossAnnouncementUntil = 0, chestEffect = null, chestResetSent = false, defeatShown = false;
 let localDeathAnimationStartedAt = 0, deathScreenTimer = null;
 let betaUnlimited = false, runLoot = [];
 const terrain = Array.from({ length: 260 }, (_, i) => {
@@ -722,9 +722,10 @@ socket.on("bossSpawned", point => {
   $("bossAnnouncement").textContent = "킹 슬라임";
   setTimeout(() => { if (Date.now() >= bossAnnouncementUntil) $("bossAnnouncement").hidden = true; }, 3100);
 });
-socket.on("bossDefeated", () => {
-  // No chest interaction: start the next survival cycle immediately.
-  socket.emit("bossCycleReset");
+socket.on("bossDefeated", point => {
+  // Show a larger, visual-only reward chest. Rewards are granted automatically.
+  chestEffect = { x: point.x, y: point.y, born: Date.now() };
+  chestResetSent = false;
 });
 socket.on("bossReward",reward=>{
   if(!reward||!["sword","staff","bow"].includes(reward.weapon))return;
@@ -1978,6 +1979,45 @@ function traceStar(ctx,x,y,outerRadius,innerRadius,points=5,rotation=-Math.PI/2)
     ctx.restore();
   }
 
+  if(chestEffect){
+    const age=now-chestEffect.born, q=pos(chestEffect);
+    const fadeIn=Math.min(1,age/220),fadeOut=age<2100?1:Math.max(0,1-(age-2100)/350);
+    ctx.save();
+    ctx.globalAlpha=fadeIn*fadeOut;
+    // Reward sparkle around the chest; this is visual only and cannot be opened.
+    if(age<650){
+      for(let i=0;i<20;i++){
+        const angle=i*Math.PI*2/20,travel=Math.min(age/360,1)*(28+(i%4)*9);
+        ctx.fillStyle=i%2?"#ffe58a":"#fff4c4";
+        ctx.beginPath();ctx.arc(q.x+Math.cos(angle)*travel,q.y+Math.sin(angle)*travel,3+(i%3),0,Math.PI*2);ctx.fill();
+      }
+    }
+    ctx.save();
+    ctx.translate(q.x,q.y);
+    ctx.scale(1.65,1.65);
+    ctx.shadowColor="#f7d36d";ctx.shadowBlur=age>250?26:12;
+    // Ground shadow.
+    ctx.fillStyle="#342015";ctx.beginPath();ctx.ellipse(0,23,38,10,0,0,Math.PI*2);ctx.fill();
+    // Closed chest body.
+    const body=ctx.createLinearGradient(-30,0,30,0);
+    body.addColorStop(0,"#70401f");body.addColorStop(.45,"#c27a32");body.addColorStop(1,"#653719");
+    ctx.fillStyle=body;ctx.beginPath();ctx.roundRect(-31,-5,62,34,7);ctx.fill();
+    ctx.strokeStyle="#f1c66d";ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle="#e9bd61";ctx.fillRect(-29,3,58,5);ctx.fillRect(-29,21,58,5);
+    // Closed curved lid.
+    ctx.fillStyle="#9a5a28";ctx.beginPath();ctx.roundRect(-31,-17,62,20,8);ctx.fill();
+    ctx.strokeStyle="#f4d27b";ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle="#d99b45";ctx.fillRect(-24,-12,48,4);
+    // Center lock and metal details.
+    ctx.fillStyle="#f5df9c";ctx.fillRect(-5,-1,10,25);
+    ctx.fillStyle="#81501f";ctx.beginPath();ctx.roundRect(-8,5,16,14,4);ctx.fill();
+    ctx.fillStyle="#ffe38a";ctx.beginPath();ctx.arc(0,12,3,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    ctx.restore();
+    if(age>=2450&&!chestResetSent){
+      chestResetSent=true;chestEffect=null;socket.emit("bossCycleReset");
+    }
+  }
   if(mythicMapFlashBorn){
     const flashAge=now-mythicMapFlashBorn;
     if(flashAge<2000){
